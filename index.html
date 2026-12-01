@@ -463,7 +463,18 @@ tr:hover td{background:#f8fafc}
 .dash-modal{position:fixed;inset:0;background:rgba(16,42,67,.5);display:none;align-items:flex-start;justify-content:center;padding:4vh 14px;z-index:300;overflow:auto}
 .dash-modal.open{display:flex}
 .dash-box{background:#fff;border-radius:14px;max-width:1100px;width:100%;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
-.dash-box h2{margin:0;color:var(--navy);font-size:18px}</style>
+.dash-box h2{margin:0;color:var(--navy);font-size:18px}
+/* --- Senet: metin alanı daha yüksek --- */
+.fd-sn-text,.sn3-text,.kb-text{min-height:9.5em!important}
+.fd-senet{width:100%}
+/* --- Kasa özeti: gelir / gider / net --- */
+.kasa-gelir{border-left:5px solid #1e8e3e}
+.kasa-gider{border-left:5px solid #c62828}
+.kasa-net{border-left:5px solid #17324d}
+.kasa-gelir .num{color:#1e8e3e}
+.kasa-gider .num{color:#c62828}
+.kasa-sep{grid-column:1/-1;font-size:.85em;color:#6b7785;margin-top:4px}
+</style>
 <style id="v14css">.fd-grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .fd-grid.g4 .s2{grid-column:span 2}
 .fd-grid.g4 .s4{grid-column:1/-1}
@@ -661,7 +672,7 @@ body.noscroll{overflow:hidden}
 .vehicle-summary .due-chip{border-left:4px solid #f59e0b!important;color:#8a5300!important}
 .vehicle-summary .due-chip.over{border-left-color:#ef4444!important;color:#8b1a1a!important}
 </style>
-</head><body>
+<style>.kp-fin{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.kp-gelir{border-left:5px solid #1e8e3e}.kp-gider{border-left:5px solid #c62828}.kp-net{border-left:5px solid #17324d}.kp-gelir .num{color:#1e8e3e}.kp-gider .num{color:#c62828}.kp-fin .card{cursor:pointer}.kp-net{cursor:default!important}.kp-fin .card .num{font-size:clamp(20px,2.2vw,28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kp-fin .card span{font-size:12px;color:#5b6b7f}.kp-sep{font-size:12px;color:#5b6b7f;font-weight:700;margin:4px 0 8px;text-transform:uppercase;letter-spacing:.04em}#kpCards .card .num{font-size:clamp(17px,1.8vw,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:700px){.kp-fin{grid-template-columns:1fr}}</style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b>RENT A CAR</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
 <div class="nav-caption">GENEL YÖNETİM</div><button class="active" data-page="dashboard" data-short="▦">▦ Genel Bakış</button><button data-page="vehicles" data-short="🚘">🚘 Araçlar</button><button data-page="customers" data-short="♙">♙ Cariler / Müşteriler</button><button data-page="phonebook" data-short="📒">📒 Cari Fihrist</button><button data-page="rentals" data-short="▣">▣ Kiralamalar</button><button data-page="calendar" data-short="📅">📅 Araç Takvimi</button><button data-page="cashbox" data-short="₺">₺ Kasa</button><div class="nav-caption">FİNANS & RAPORLAMA</div><button data-page="ledger" data-short="⇄">⇄ Cari Hareketler</button><button data-page="income" data-short="₺">₺ Gelir / Gider</button><button data-page="vehicleledger" data-short="↗">↗ Araç Hareketleri</button><button data-page="statements" data-short="▤">▤ Ekstreler</button><button data-page="aging" data-short="⏱">⏱ Alacak Yaşlandırma</button><button data-page="legal" data-short="⚖">⚖ Avukat Takibi</button><button data-page="mgmt" data-short="📊">📊 Yönetim Merkezi</button><button data-page="svc" data-short="🧰">🧰 Hizmet & Servis</button><button data-page="finance" data-short="◷">◷ Finansal Özet</button><div class="nav-caption">SİSTEM</div><button data-page="formdesign" data-short="✎">✎ Form Tasarımı</button><button data-page="settings" data-short="⚙">⚙ Kurlar / Listeler</button><button data-page="help" data-short="ⓘ">ⓘ Kullanım</button>
@@ -736,7 +747,7 @@ body.noscroll{overflow:hidden}
 <section id="finance" class="section"><h1>Finansal Özet</h1><p class="sub">Gelir, gider, net sonuç ve işlem gruplarına göre özet</p><div class="cards"><div class="card"><small>Gelir</small><div class="num" id="finIncome">₺0</div></div><div class="card"><small>Gider</small><div class="num" id="finExpense">₺0</div></div><div class="card"><small>Net</small><div class="num" id="finNet">₺0</div></div><div class="card"><small>İşlem sayısı</small><div class="num" id="finCount">0</div></div></div><div class="panel"><div class="head"><h2>Kategori özeti</h2></div><div class="tablewrap"><table><thead><tr><th>GRUP / KATEGORİ</th><th>GELİR (TL)</th><th>GİDER (TL)</th><th>NET (TL)</th><th>KAYIT</th></tr></thead><tbody id="financeRows"></tbody></table></div></div></section>
 
 <div class="dash-modal" id="dashModal" onclick="if(event.target===this)dashClose()"><div class="dash-box"><div class="head"><h2 id="dashTitle"></h2><button class="btn danger" type="button" onclick="dashClose()">Kapat</button></div><div class="tablewrap" id="dashBody"></div></div></div>
-<div class="fd-modal" id="fdModal" onclick="if(event.target===this)closeFormPreview()"><div class="fd-modal-box"><div class="fd-modal-bar"><span class="grow" id="fdModalTitle">Önizleme</span><button class="btn primary" id="fdModalTabC" type="button" onclick="fdModalKind('contract')">Sözleşme</button><button class="btn" id="fdModalTabD" type="button" onclick="fdModalKind('delivery')">Teslim formu</button><button class="btn" id="fdModalTabP" type="button" onclick="fdModalKind('preinfo')">Ön bilgilendirme</button><label class="btn" style="cursor:pointer"><input type="checkbox" id="fdPreBefore" onchange="fdModalRefresh()" style="margin-right:4px">Sözleşmeden önce ön bilgilendirme</label><label class="btn" style="cursor:pointer">📄 Hazır form yükle<input type="file" accept=".html,.htm,.txt" hidden onchange="fdPreInfoUpload(this)"></label><button class="btn" type="button" onclick="fdPreInfoClear()">Hazır formu sil</button><button class="btn" id="fdModalTabR" type="button" onclick="fdModalKind('return')">İade formu</button><button class="btn primary" id="fdModalPrint" type="button" onclick="printFormDesign()">🖨 Yazdır / PDF</button><button class="btn" type="button" onclick="openFormDesignFromModal()">✎ Tasarımı düzenle</button><button class="btn danger" id="fdModalClose" type="button" onclick="closeFormPreview()">Kapat</button><div class="fd-modal-status" id="fdModalStatus" hidden></div><button class="btn primary" id="fdModalNext" type="button" hidden></button><button class="btn" id="fdModalBackC" type="button" hidden onclick="fdModalKind('contract')">↩ Sözleşmeye dön</button><button class="btn" id="fdModalHome" type="button" hidden onclick="fdHome()">⌂ Ana sayfaya dön</button></div><div class="fd-modal-body"><div class="fd-paper" id="fdModalPreview"></div></div></div></div>
+<div class="fd-modal" id="fdModal" onclick="if(event.target===this)closeFormPreview()"><div class="fd-modal-box"><div class="fd-modal-bar"><span class="grow" id="fdModalTitle">Önizleme</span><button class="btn primary" id="fdModalTabC" type="button" onclick="fdModalKind('contract')">Sözleşme</button><button class="btn" id="fdModalTabD" type="button" onclick="fdModalKind('delivery')">Teslim formu</button><button class="btn" id="fdModalTabP" type="button" onclick="fdModalKind('preinfo')">Ön bilgilendirme</button><label class="btn" style="cursor:pointer"><input type="checkbox" id="fdPreBefore" onchange="fdModalRefresh()" style="margin-right:4px">Sözleşmeden önce ön bilgilendirme</label><label class="btn" style="cursor:pointer">📄 Hazır form yükle<input type="file" accept=".html,.htm,.txt,.pdf" hidden onchange="fdPreInfoUpload(this)"></label><button class="btn" type="button" onclick="fdPreInfoClear()">Hazır formu sil</button><button class="btn" id="fdModalTabR" type="button" onclick="fdModalKind('return')">İade formu</button><button class="btn primary" id="fdModalPrint" type="button" onclick="printFormDesign()">🖨 Yazdır / PDF</button><button class="btn" type="button" onclick="openFormDesignFromModal()">✎ Tasarımı düzenle</button><button class="btn danger" id="fdModalClose" type="button" onclick="closeFormPreview()">Kapat</button><div class="fd-modal-status" id="fdModalStatus" hidden></div><button class="btn primary" id="fdModalNext" type="button" hidden></button><button class="btn" id="fdModalBackC" type="button" hidden onclick="fdModalKind('contract')">↩ Sözleşmeye dön</button><button class="btn" id="fdModalHome" type="button" hidden onclick="fdHome()">⌂ Ana sayfaya dön</button></div><div class="fd-modal-body"><div class="fd-paper" id="fdModalPreview"></div></div></div></div>
 <section id="formdesign" class="section"><h1>Form Tasarımı</h1><p class="sub">Kiralama sözleşmesi ile araç teslim / iade formunun görünümünü ve metinlerini düzenleyin, önizleyin ve yazdırın.</p>
 <div class="fd-wrap">
 <div class="panel fd-controls" id="fdPanel" data-tab="contract"><div class="head"><h2>Tasarım ayarları</h2></div>
@@ -871,6 +882,37 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
 </section>
 
 </main></div></div>
+<script id="rc-kasa-kurallari">
+(function(){
+  const gun=864e5;
+  // Gelir kaydı, aynı araç/tutar/tarih aralığında zaten bir tahsilat (ledger alacak) ise mükerrerdir
+  window.rcIsDupGelir=function(x){
+    if(!x||x.type!=='Gelir')return false;
+    const amt=Number(x.amount)||0; if(!(amt>0))return false;
+    const d0=Date.parse(x.date||'');
+    // Plaka: doğrudan alandan, yoksa sözleşme numarasından (kiralama kaydı) bulunur
+    const plateOf=o=>o.plate||((db.rentals||[]).find(r=>o.contract&&r.contract===o.contract)||{}).plate||'';
+    return (db.ledger||[]).some(l=>{
+      if(!(Number(l.credit)>0)||l.status==='İptal')return false;
+      if(Math.abs(Number(l.credit)-amt)>0.005)return false;
+      const xp=plateOf(x), lp=plateOf(l);
+      if(xp&&lp){ if(xp!==lp)return false; }
+      else if(String(x.date||'')!==String(l.date||''))return false;   // plaka ortak değilse yalnızca aynı gün
+      const d1=Date.parse(l.date||'');
+      if(!isNaN(d0)&&!isNaN(d1)&&Math.abs(d0-d1)>31*gun)return false;
+      return true;
+    });
+  };
+  window.rcDupGelir=function(x){
+    const probe=Object.assign({},x,{amount:Number(x.amount),type:'Gelir'});
+    if(window.rcIsDupGelir(probe)){
+      alert('Mükerrer kayıt engellendi: Bu tutar aynı araç için zaten tahsilat olarak kaydedilmiş. Tahsilatı Gelir olarak tekrar girmeyin.');
+      return true;
+    }
+    return false;
+  };
+})();
+</script>
 <script id="rc-cloud-db">
 /* ============================================================
    Rent A Car Pro — bulut veri katmanı (Supabase)
@@ -898,8 +940,8 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
   const promote = {
     vehicles: o => ({ plate: o.plate, brand: o.brand, model: o.model, year: num(o.year),
                       fuel: o.fuel, gear: o.gear, km: num(o.km), status: o.status || 'Aktif' }),
-    customers: o => ({ code: o.code, kind: o.kind || 'Bireysel', name: o.name || '',
-                       tc_no: o.tc || o.tcNo || null, tax_office: o.taxOffice || null,
+    customers: o => ({ code: o.code, kind: ['Bireysel','Kurumsal','Yabancı'].includes(o.type || o.kind) ? (o.type || o.kind) : 'Bireysel', name: o.name || '',
+                       tc_no: o.tcNo || o.tc || null, tax_office: o.taxOffice || null,
                        tax_no: o.taxNo || null, phone: o.phone || null, email: o.email || null,
                        address: o.address || null, foreign_address: o.foreignAddress || null,
                        nationality: o.nationality || null }),
@@ -918,10 +960,10 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
                     description: o.description || null, plate: o.plate || null, amount: num(o.amount),
                     currency: o.currency || 'TRY', method: o.method || null, bank_account: o.bankAccount || null,
                     supplier_id: uuidOrNull(o.supId) }),
-    rentalChecks: o => ({ rental_id: uuidOrNull(o.rentalId), check_type: o.type, check_at: o.at || null,
+    rentalChecks: o => ({ check_type: o.stage || o.type || 'Teslim', check_at: o.date || o.at || null,
                           km: num(o.km), fuel: o.fuel || null }),
-    reminders: o => ({ due_at: o.due || null, rental_id: uuidOrNull(o.rentalId), text: o.text || null,
-                       done: !!o.done })
+    reminders: o => ({ due_at: o.due || o.date || null, text: o.text || null,
+                       done: !!(o.completed || o.done) })
   };
 
   let sb = null, owner = null, snapshot = {};   // snapshot[k] = Map(id -> json)
@@ -1672,7 +1714,7 @@ db.customers.push(c);save('customers');e.target.reset();toggleCustomerRelations(
 $('rentalForm').onsubmit=e=>{e.preventDefault();let r=formData(e);if(!r.startDT||!r.endDT||r.endDT<=r.startDT)return alert('Bitiş tarihi ve saati, başlangıçtan sonra olmalıdır.');[r.start,r.startTime]=r.startDT.split('T');[r.end,r.endTime]=r.endDT.split('T');delete r.startDT;delete r.endDT;let days=rentSpan(r.start+'T'+r.startTime,r.end+'T'+r.endTime).days;r.days=days;r.total=days*Number(r.daily||0);r.paid=Number(r.paid||0);const invOn=r.invoiceOn==='on',invTo=String(r.invoiceTo||'').trim();delete r.invoiceOn;delete r.invoiceTo;if(r.end<r.start)return alert('İade tarihi başlangıçtan önce olamaz.');if(db.rentals.some(x=>x.contract===r.contract))return alert('Sözleşme numarası zaten kayıtlı.');if(r.status==='Aktif'||r.status==='Rezervasyon'){const cf=window.rentalConflicts(r.plate,r.start,r.startTime,r.end,r.endTime);if(cf.length)return alert(window.rentalConflictMsg(r.plate,cf))}db.rentals.push(r);let v=db.vehicles.find(x=>x.plate===r.plate);if(v&&r.status==='Aktif')v.status='Kirada';save('rentals');save('vehicles');if(r.charge==='Evet'||invOn) {const rcOwner=invOn&&window.rcBillOwnerCode?window.rcBillOwnerCode(r.code,invTo):r.code;const rcDeb={_id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)),date:r.start,code:rcOwner,kind:'Kiralama borcu',description:r.plate+' plakalı araç kiralama bedeli - Sözleşme '+r.contract,plate:r.plate,contract:r.contract,lineType:'Kiralama bedeli',debit:r.total,credit:0,currency:r.currency,rate:rates[r.currency]||1,method:'Cari borçlandırma'};db.ledger.push(rcDeb);let rcPay=null;if(r.paid>0){rcPay={date:r.start,code:rcOwner,kind:'Kiralama tahsilatı',description:'Sözleşme '+r.contract+' için ilk tahsilat',debit:0,credit:r.paid,currency:r.currency,rate:rates[r.currency]||1,method:'Kiralama tahsilatı'};db.ledger.push(rcPay)}if(invOn&&window.rcIssueRental)window.rcIssueRental(r,rcDeb,rcPay,invTo);save('ledger')}e.target.reset();render();openFormPreview(r.contract,'contract')};
 $('rentalCheckForm').onsubmit=e=>{e.preventDefault();let x=formData(e);let r=db.rentals.find(z=>z.contract===x.contract);if(!r)return alert('Önce geçerli bir kiralama sözleşmesi seçiniz.');x.km=Number(x.km);db.rentalChecks.push(x);if(x.stage==='Teslim'){r.startKm=x.km;r.delivery='Teslim edildi';}else{r.endKm=x.km;r.delivery='İade alındı';r.status='Tamamlandı';kmSettle(r);let v=db.vehicles.find(z=>z.plate===r.plate);if(v){v.status='Müsait';v.km=String(x.km);}}save('rentalChecks');save('rentals');save('vehicles');e.target.reset();render();openFormPreview(x.contract,x.stage==='İade'?'return':'delivery')};
 $('ledgerForm').onsubmit=e=>{e.preventDefault();let x=formData(e);x.debit=Number(x.debit||0);x.credit=Number(x.credit||0);if(x.debit<0||x.credit<0||(!x.debit&&!x.credit))return alert('Borç veya alacak alanlarından birine sıfırdan büyük tutar girin.');if(x.debit&&x.credit)return alert('Aynı harekette hem borç hem alacak girilemez.');if(!x.debit||!x.due)delete x.due;db.ledger.push(x);save('ledger');e.target.reset();render()};
-$('incomeForm').onsubmit=e=>{e.preventDefault();let x=formData(e);if(x.category==='Açıklamalı gider'&&!String(x.description||'').trim())return alert('Açıklamalı gider için açıklama giriniz.');x.amount=Number(x.amount);db.income.push(x);save('income');if(x.plate){db.moves.push({date:x.date,plate:x.plate,type:x.type,category:x.category,description:x.description,code:x.code,document:x.document,income:x.type==='Gelir'?x.amount:0,expense:x.type==='Gider'?x.amount:0,currency:x.currency});save('moves')}e.target.reset();render()};
+$('incomeForm').onsubmit=e=>{e.preventDefault();let x=formData(e);if(window.rcDupGelir&&window.rcDupGelir(x))return;if(x.category==='Açıklamalı gider'&&!String(x.description||'').trim())return alert('Açıklamalı gider için açıklama giriniz.');x.amount=Number(x.amount);db.income.push(x);save('income');if(x.plate){db.moves.push({date:x.date,plate:x.plate,type:x.type,category:x.category,description:x.description,code:x.code,document:x.document,income:x.type==='Gelir'?x.amount:0,expense:x.type==='Gider'?x.amount:0,currency:x.currency});save('moves')}e.target.reset();render()};
 $('vehicleMoveForm').onsubmit=e=>{e.preventDefault();let x=formData(e);x.income=Number(x.income||0);x.expense=Number(x.expense||0);db.moves.push(x);save('moves');e.target.reset();render()};
 function del(k,i){if(confirm('Kaydı silmek istiyor musunuz?')){db[k].splice(i,1);save(k);render()}}
 function completeRental(i){let r=db.rentals[i];if(!confirm('Aracı iade alınmış olarak işaretleyelim mi?'))return;r.status='Tamamlandı';r.delivery='İade alındı';let v=db.vehicles.find(x=>x.plate===r.plate);if(v)v.status='Müsait';save('rentals');save('vehicles');render()}
@@ -1888,7 +1930,7 @@ function preInfoVals(ctx){
   const cur=r?.currency||'TRY';
   return {
     AD_SOYAD:c?.name||r?.customerName||'',
-    TC:c?.taxNo||c?.identityNo||'',
+    TC:c?.tcNo||c?.taxNo||c?.identityNo||'',
     ADRES:c?.address||'',
     TELEFON:c?.phone||'',
     PLAKA:r?.plate||v?.plate||'',
@@ -1903,6 +1945,10 @@ function preInfoVals(ctx){
 
 function preInfoHtml(ctx){
   const vals=preInfoVals(ctx), head=`<div class="fd-doc-wrap fd-c pi-doc" style="--fdc:${esc(fd.color||'#1e456f')};font-size:${(Number(fd.font)||12)-1}px;line-height:1.45">`;
+  if(fd.preInfoPages&&fd.preInfoPages.length){
+    const n=fd.preInfoPages.length;
+    return head+fd.preInfoPages.map((p,k)=>`<img src="${p}" alt="Ön bilgilendirme sayfa ${k+1}" style="display:block;width:100%;height:auto;${k<n-1?'break-after:page;page-break-after:always;':''}">`).join('')+'</div>';
+  }
   if(fd.preInfo){
     const raw=String(fd.preInfo);
     const isHtml=/<\w+[^>]*>/.test(raw);
@@ -1923,23 +1969,45 @@ function preInfoHtml(ctx){
     </div></div>`;
 }
 
-function fdPreInfoUpload(input){
+async function fdPdfToPages(file){
+  if(!window.pdfjsLib){
+    await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';sc.onload=res;sc.onerror=()=>rej(new Error('PDF kitaplığı yüklenemedi. İnternet bağlantısını kontrol edin.'));document.head.appendChild(sc)});
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+  const pages=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    const page=await pdf.getPage(i);
+    const vp=page.getViewport({scale:1.8});
+    const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+    await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+    pages.push(cv.toDataURL('image/jpeg',0.85));
+  }
+  return pages;
+}
+async function fdPreInfoUpload(input){
   const file=input.files&&input.files[0];
   if(!file)return;
-  const reader=new FileReader();
-  reader.onload=()=>{
-    fd.preInfo=String(reader.result||'');
+  try{
+    const isPdf=/\.pdf$/i.test(file.name)||file.type==='application/pdf';
+    if(isPdf){
+      alert('PDF sayfalara çevriliyor, lütfen bekleyin…');
+      fd.preInfoPages=await fdPdfToPages(file);
+      delete fd.preInfo;
+    }else{
+      fd.preInfo=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result||''));r.onerror=rej;r.readAsText(file,'utf-8')});
+      delete fd.preInfoPages;
+    }
     fdSave();
     if(fdOverride)fdModalRefresh();
-    alert('Hazır ön bilgilendirme formu yüklendi.');
-  };
-  reader.readAsText(file,'utf-8');
+    alert('Hazır ön bilgilendirme formu yüklendi'+(fd.preInfoPages?' ('+fd.preInfoPages.length+' sayfa)':'')+'.');
+  }catch(e){alert('Form yüklenemedi: '+(e.message||e))}
   input.value='';
 }
 
 function fdPreInfoClear(){
   if(!confirm('Yüklenen hazır ön bilgilendirme formu silinip varsayılan form kullanılsın mı?'))return;
-  delete fd.preInfo;
+  delete fd.preInfo;delete fd.preInfoPages;
   fdSave();
   if(fdOverride)fdModalRefresh();
 }
@@ -3351,7 +3419,17 @@ $('saveAndPrintBtn').onclick=function(){
     const methods={};rows.filter(okR).forEach(x=>methods[x.method||'Diğer']=(methods[x.method||'Diğer']||0)+tl(x.credit,x.currency));
     const rfs=window.__refs?window.__refs():[];rfs.forEach(x=>{const k=x.method||'Diğer';methods[k]=(methods[k]||0)-tl(x.debit,x.currency)});
     const total2=total-rfs.reduce((a,x)=>a+tl(x.debit,x.currency),0),mN=methods['Nakit']||0,mK=(methods['Kredi kartı']||0)+(methods['Mail Order']||0),mH=methods['Banka havalesi']||0;
-    $id('cashSummary').innerHTML=operationStat('Toplam tahsilat',money(total2),'Kiralama, cari ve kasa tahsilatları (iadeler düşülmüş)')+operationStat('Nakit',money(mN),'Nakit tahsilat')+operationStat('Kart / Mail Order',money(mK),'POS ve mail order kayıtları')+operationStat('Havale',money(mH),'Banka transferi')+operationStat('Diğer',money(total2-mN-mK-mH),'Çek, kiralama ve belirtilmemiş yöntemler');
+    const incRows=(db.income||[]).filter(x=>x.status!=='Silindi');
+    const sumInc=t=>incRows.filter(x=>x.type===t).reduce((a,x)=>a+tl(x.amount,x.currency),0);
+    const gelirKayit=sumInc('Gelir'), giderKayit=sumInc('Gider');
+    const gelirToplam=total2+gelirKayit, giderToplam=giderKayit, net=gelirToplam-giderToplam;
+    const kasaCard=(cls,label,value,cap)=>`<div class="card operation-stat ${cls}"><small>${esc(label)}</small><div class="num">${esc(value)}</div><span>${esc(cap)}</span></div>`;
+    $id('cashSummary').innerHTML=
+      kasaCard('kasa-gelir','GELİR',money(gelirToplam),'Kasa tahsilatları + gelir kayıtları')+
+      kasaCard('kasa-gider','GİDER',money(giderToplam),'Gider kayıtları (bakım, sigorta, yakıt vb.)')+
+      kasaCard('kasa-net',net>=0?'NET KAR':'NET ZARAR',money(net),'Gelir eksi gider')+
+      '<div class="kasa-sep">Ödeme kanalları (kasa tahsilatları)</div>'+
+      operationStat('Nakit',money(mN),'Nakit tahsilat')+operationStat('Kart / Mail Order',money(mK),'POS ve mail order kayıtları')+operationStat('Havale',money(mH),'Banka transferi')+operationStat('Diğer',money(total2-mN-mK-mH),'Çek, kiralama ve belirtilmemiş yöntemler');
     $id('cashCount').textContent=rows.length+' tahsilat kaydı';
     host.innerHTML=rows.length?rows.map(x=>{const c=db.customers.find(z=>z.code===x.code);return `<tr><td>${esc(trD(x.date))}</td><td>${esc(x.receiptNo||'—')}</td><td>${esc(c?c.code+' · '+c.name:(x.code||'—'))}</td><td>${esc(x.method||'—')}</td><td>${esc(x.bankAccount||'—')}</td><td>${esc(x.reference||'—')}</td><td><b>${money(x.credit)} ${esc(x.currency||'TRY')}</b></td><td>${esc(x.description||'—')}</td></tr>`}).join(''):'<tr><td colspan="8" class="empty">Henüz gelen ödeme kaydı yok.</td></tr>';
   }
@@ -7540,7 +7618,7 @@ $('xvGo').onclick=async()=>{
   function kaynaklar(){
     const recv=(window.__colls?window.__colls():db.ledger.filter(x=>x.cashboxReceipt===true)).filter(x=>!x.cheque||x.cheque.status==='Tahsil edildi');
     const rfs=window.__refs?window.__refs():[];
-    const pays=db.income.filter(x=>x.firmPay&&!iptal(x));
+    const pays=db.income.filter(x=>x.type==='Gider'&&!iptal(x));
     const pf=db.ledger.filter(x=>canli(x)&&x.cheque&&x.cheque.status==='Portföyde'&&Number(x.credit)>0);
     return {recv,rfs,pays,pf};
   }
@@ -7562,10 +7640,13 @@ $('xvGo').onclick=async()=>{
     const outA=a=>a.reduce((s,x)=>s+tl(x.amount,x.currency),0);
     const kanal=f=>inA(recv.filter(x=>f(x.method||'')))-rfA(rfs.filter(x=>f(x.method||'')));
     const tin=inA(recv)-rfA(rfs), tout=outA(pays);
+    const incA=t=>db.income.filter(x=>x.type===t&&!iptal(x)&&uygun(x.date)&&!(t==='Gelir'&&window.rcIsDupGelir(x))).reduce((q,x)=>q+tl(x.amount,x.currency),0);
+    const dupN=db.income.filter(x=>x.type==='Gelir'&&!iptal(x)&&uygun(x.date)&&window.rcIsDupGelir(x)).length;
+    const gelir=tin+incA('Gelir'), gider=tout;
     return {
-      tin, nakit:kanal(m=>m==='Nakit'), kart:kanal(m=>m==='Kredi kartı'||m==='Mail Order'),
+      gelir, gider, dupN, tin, nakit:kanal(m=>m==='Nakit'), kart:kanal(m=>m==='Kredi kartı'||m==='Mail Order'),
       havale:kanal(m=>m==='Banka havalesi'), diger:kanal(m=>!KN2.includes(m)),
-      tout, net:tin-tout, cek:inA(pf)
+      tout, net:gelir-gider, cek:inA(pf)
     };
   }
 
@@ -7583,7 +7664,7 @@ $('xvGo').onclick=async()=>{
   }
 
   let secim=null, tahGoster=false;
-  const KARTLAR={tin:'Toplam tahsilat',nakit:'Nakit',kart:'Kart / Mail Order',havale:'Havale',diger:'Diğer',tout:'Kasa gider toplamı',net:'Net dönem kasa bakiyesi',cek:'Portföydeki çekler'};
+  const KARTLAR={tin:'Gelir',nakit:'Nakit',kart:'Kart / Mail Order',havale:'Havale',diger:'Diğer',tout:'Gider',net:'Net dönem kasa bakiyesi',cek:'Portföydeki çekler'};
   const KANAL={nakit:m=>m==='Nakit',kart:m=>m==='Kredi kartı'||m==='Mail Order',havale:m=>m==='Banka havalesi',diger:m=>!KN2.includes(m)};
   const cariAd=c=>{const k=(db.customers||[]).find(x=>x.code===c);if(!k)return '—';return (k.type==='Kurumsal'?(k.invoiceName||k.name):k.name)||'—'};
 
@@ -7678,10 +7759,15 @@ $('xvGo').onclick=async()=>{
     const v=hesapla();
     const kart=(k,l,x)=>`<div class="card" data-k="${k}"><small>${l}</small><div class="num">${money(x)}</div></div>`;
     const kartS=(l,x)=>`<div class="card"><small>${l}</small><div class="num">${money(x)}</div></div>`;
-    $$('kpCards').innerHTML=`<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">`
-      +kart('tin','Toplam tahsilat',v.tin)+kart('nakit','Nakit',v.nakit)+kart('kart','Kart / Mail Order',v.kart)
-      +kart('havale','Havale',v.havale)+kart('diger','Diğer',v.diger)+kart('tout','Kasa gider toplamı',v.tout)
-      +kart('net','Net dönem kasa bakiyesi',v.net)+kart('cek','Portföydeki çekler',v.cek)+'</div>';
+    $$('kpCards').innerHTML=
+      `<div class="kp-fin">`
+      +`<div class="card kp-gelir" data-k="tin"><small>GELİR</small><div class="num">${money(v.gelir)}</div><span>Tahsilatlar + gelir kayıtları${v.dupN?' · '+v.dupN+' mükerrer kayıt hariç':''} · detay için tıklayın</span></div>`
+      +`<div class="card kp-gider" data-k="tout"><small>GİDER</small><div class="num">${money(v.gider)}</div><span>Ofis, firma, bakım, sigorta ve diğer tüm giderler · detay için tıklayın</span></div>`
+      +`<div class="card kp-net"><small>${v.net>=0?'NET KAR':'NET ZARAR'}</small><div class="num">${money(v.net)}</div><span>Gelir eksi gider</span></div>`
+      +`</div><div class="kp-sep">Ödeme kanalları (tahsilat)</div>`
+      +`<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">`
+      +kart('nakit','Nakit',v.nakit)+kart('kart','Kart / Mail Order',v.kart)
+      +kart('havale','Havale',v.havale)+kart('diger','Diğer',v.diger)+kart('cek','Portföydeki çekler',v.cek)+'</div>';
     etiketler();
     try{detay()}catch(err){console.error('Kasa döküm:',err)}
     try{enforce()}catch(err){}
