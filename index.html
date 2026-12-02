@@ -9501,7 +9501,7 @@ $('xvGo').onclick=async()=>{
   };
 
   // Kiralamalar: aktif görünüm varsayılan, tamamlanmış düğmesi, müşteri adı
-  function codeName(td){const t=td.textContent.trim();if(!/^M\d{4}$/.test(t))return;if(td.dataset.rcName)return;const n=cust(t);if(!n)return;td.dataset.rcName='1';td.innerHTML=esc(n)}
+  function codeName(td){const t=td.textContent.trim();if(!/^M\d{4}$/.test(t))return;if(td.dataset.rcName)return;const n=cust(t);if(!n)return;td.dataset.rcName='1';td.innerHTML=esc(t)+'<br><small style="color:#6b7785">'+esc(n)+'</small>'}
   window.rcRentalsTweaks=function(){
     const panel=document.getElementById('rentals');if(!panel)return;
     if(!window.__rcAktifSet){
@@ -9787,70 +9787,5 @@ $('xvGo').onclick=async()=>{
 })();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
-</script>
-<script id="rc-arac-detay-v4">
-(function(){
-  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const rowsOf=k=>((typeof db!=='undefined'&&db[k])||[]).filter(x=>x);
-  const custName=code=>{const c=rowsOf('customers').find(x=>x.code===code);return c?c.name:(code||'—')};
-  const dTR=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));return m?m[3]+'.'+m[2]+'.'+m[1]:(s?esc(s):'—')};
-  function closeModal(){const m=document.getElementById('rcModal');if(m)m.remove()}
-  function modal(title,sub,body){
-    closeModal();
-    const m=document.createElement('div');m.className='rc-mod';m.id='rcModal';
-    m.innerHTML='<div class="rc-box"><div class="rc-h"><div><h3>'+title+'</h3><small>'+sub+'</small></div><button class="rc-x" data-close="1">Kapat</button></div>'+body+'</div>';
-    m.addEventListener('click',e=>{if(e.target===m||e.target.dataset.close)closeModal()});
-    document.body.appendChild(m);
-    return m;
-  }
-
-  /* Araç detayı: yalnızca kiralama geçmişi. Gelir/gider ve hasarlar kendi düğmelerinden açılır. */
-  window.rcVehicleDetay=function(p){
-    const v=rowsOf('vehicles').find(x=>x.plate===p)||{plate:p};
-    const rs=rowsOf('rentals').filter(r=>r.plate===p).sort((a,b)=>String(b.start||'').localeCompare(String(a.start||'')));
-    const info='<div style="margin-bottom:12px"><b>'+esc(v.brand||'')+' '+esc(v.model||'')+'</b> · '+esc(v.year||'')+' · '+esc(v.fuel||'')+' · '+esc(v.gear||'')+' · '+esc(v.km||'')+' km · Durum: <b>'+esc(v.status||'—')+'</b></div>';
-    const satirlar=rs.length?rs.map(r=>'<tr><td>'+esc(custName(r.code))+'</td><td>'+dTR(r.start)+' – '+dTR(r.end)+'</td><td>'+esc(r.status||'—')+'</td><td class="n"><button class="rc-det" type="button" data-ret="'+esc(r.contract)+'">Araç dönüş hasarları</button></td></tr>').join(''):'<tr><td colspan="4">Bu araca ait kiralama yok.</td></tr>';
-    const tablo='<div class="rc-sec">Kiralama geçmişi</div><table class="rc-t"><tr><th>Müşteri</th><th>Tarih</th><th>Durum</th><th></th></tr>'+satirlar+'</table>';
-    const altTus='<div style="margin-top:16px;text-align:right"><button class="btn primary" type="button" id="rcGgOpen">💰 Araç gelir / gider</button></div>';
-    const m=modal('Araç detayı · '+esc(p), esc(v.brand||'')+' '+esc(v.model||''), info+tablo+altTus);
-    const g=m.querySelector('#rcGgOpen'); if(g) g.onclick=()=>window.rcVehicleGG&&window.rcVehicleGG(p);
-    m.querySelectorAll('[data-ret]').forEach(b=>b.onclick=()=>rcReturnDetay(b.dataset.ret,p));
-  };
-
-  /* Dönüş hasarları: teslim/iade kayıtları, km, yakıt, hasar notu (tahsilat/borç yok) */
-  function rcReturnDetay(c,p){
-    const r=rowsOf('rentals').find(x=>x.contract===c);
-    if(!r){alert('Kayıt bulunamadı');return}
-    const checks=rowsOf('rentalChecks').filter(k=>k.contract===c).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-    const teslim=checks.find(k=>k.stage==='Teslim'), iade=checks.find(k=>k.stage==='İade');
-    const km=(teslim&&iade&&Number(iade.km)&&Number(teslim.km))?(Number(iade.km)-Number(teslim.km)):null;
-    const durum=iade?'<span class="rc-badge rc-ok">Araç iade edildi</span>':'<span class="rc-badge rc-warn">İade bekleniyor</span>';
-    const tablo=checks.length?'<table class="rc-t"><tr><th>Aşama</th><th>Tarih</th><th class="n">Km</th><th>Yakıt</th><th>Hasar / not</th></tr>'+checks.map(k=>'<tr><td><b>'+esc(k.stage)+'</b></td><td>'+dTR(k.date)+'</td><td class="n">'+esc(k.km||'—')+'</td><td>'+esc(k.fuel||'—')+'</td><td>'+(k.notes&&String(k.notes).trim()?'<span style="color:#c62828">'+esc(k.notes)+'</span>':'<span style="color:#6b7785">Hasar yok</span>')+'</td></tr>').join('')+'</table>':'<div>Teslim/iade kaydı yok.</div>';
-    const kmTxt=km!==null?'<div style="margin-top:8px">Kullanılan km: <b>'+km.toLocaleString('tr-TR')+'</b></div>':'';
-    const bilgi='<div>Müşteri: <b>'+esc(custName(r.code))+'</b> · Tarih: <b>'+dTR(r.start)+' – '+dTR(r.end)+'</b> · '+durum+'</div>';
-    const m=modal('Araç dönüş hasarları · '+esc(r.plate||''), esc(custName(r.code)), bilgi+'<div class="rc-sec">Teslim ve iade</div>'+tablo+kmTxt+
-      '<div style="margin-top:14px"><button class="btn" type="button" id="rcBackV">← Araç detayına dön</button></div>');
-    const bk=m.querySelector('#rcBackV'); if(bk) bk.onclick=()=>window.rcVehicleDetay(r.plate||p);
-  }
-  window.rcReturnDetay=rcReturnDetay;
-})();
-</script>
-
-<script id="rc-tarih-gg-aa-yyyy">
-(function(){
-  const RX1=/\b(\d{4})-(\d{2})-(\d{2})\b/, RXg=/\b(\d{4})-(\d{2})-(\d{2})\b/g;
-  const SKIP=/^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|NOSCRIPT)$/;
-  function fixDates(root){
-    const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
-      const p=n.parentElement; if(!p||SKIP.test(p.tagName)) return NodeFilter.FILTER_REJECT;
-      return RX1.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP;}});
-    const list=[]; while(tw.nextNode()) list.push(tw.currentNode);
-    list.forEach(n=>{n.nodeValue=n.nodeValue.replace(RXg,(m,y,mo,d)=>d+'.'+mo+'.'+y)});
-  }
-  let queued=false;
-  function queue(){ if(queued) return; queued=true; requestAnimationFrame(()=>{queued=false; try{fixDates(document.body)}catch(e){console.error(e)}}) }
-  new MutationObserver(queue).observe(document.body,{childList:true,subtree:true});
-  queue();
-})();
 </script>
 </body></html>
