@@ -465,7 +465,7 @@ tr:hover td{background:#f8fafc}
 .dash-box{background:#fff;border-radius:14px;max-width:1100px;width:100%;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .dash-box h2{margin:0;color:var(--navy);font-size:18px}
 /* --- Senet: metin alanı daha yüksek --- */
-.fd-sn-text,.sn3-text,.kb-text{min-height:9.5em!important}
+.fd-sn-text,.sn3-text,.kb-text{min-height:17.2em!important}
 .fd-senet{width:100%}
 /* --- Kasa özeti: gelir / gider / net --- */
 .kasa-gelir{border-left:5px solid #1e8e3e}
@@ -672,7 +672,36 @@ body.noscroll{overflow:hidden}
 .vehicle-summary .due-chip{border-left:4px solid #f59e0b!important;color:#8a5300!important}
 .vehicle-summary .due-chip.over{border-left-color:#ef4444!important;color:#8b1a1a!important}
 </style>
-<style>.kp-fin{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.kp-gelir{border-left:5px solid #1e8e3e}.kp-gider{border-left:5px solid #c62828}.kp-net{border-left:5px solid #17324d}.kp-gelir .num{color:#1e8e3e}.kp-gider .num{color:#c62828}.kp-fin .card{cursor:pointer}.kp-net{cursor:default!important}.kp-fin .card .num{font-size:clamp(20px,2.2vw,28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kp-fin .card span{font-size:12px;color:#5b6b7f}.kp-sep{font-size:12px;color:#5b6b7f;font-weight:700;margin:4px 0 8px;text-transform:uppercase;letter-spacing:.04em}#kpCards .card .num{font-size:clamp(17px,1.8vw,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:700px){.kp-fin{grid-template-columns:1fr}}</style></head><body>
+<style>.kp-fin{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.kp-gelir{border-left:5px solid #1e8e3e}.kp-gider{border-left:5px solid #c62828}.kp-net{border-left:5px solid #17324d}.kp-gelir .num{color:#1e8e3e}.kp-gider .num{color:#c62828}.kp-fin .card{cursor:pointer}.kp-net{cursor:default!important}.kp-fin .card .num{font-size:clamp(20px,2.2vw,28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kp-fin .card span{font-size:12px;color:#5b6b7f}.kp-sep{font-size:12px;color:#5b6b7f;font-weight:700;margin:4px 0 8px;text-transform:uppercase;letter-spacing:.04em}#kpCards .card .num{font-size:clamp(17px,1.8vw,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:700px){.kp-fin{grid-template-columns:1fr}}</style><style>
+/* --- Senet: simetrik düzen --- */
+.kb-side{display:none!important}
+.kb-main{padding:12px 18px 10px!important}
+.kb-parties{width:100%!important;margin:0!important;gap:10px!important}
+.kb-p{padding:8px 12px!important;grid-template-columns:1fr 34mm!important}
+.kb-p .kb-r b{min-height:1.9em!important;font-size:1.05em}
+.kb-p .kb-sg{height:52px!important}
+.kb-p .kb-r{margin-top:4px!important}
+</style>
+<style>
+/* --- Senet v4: sol desen şerit, orta boşluk yok, üst-alt boşluk --- */
+.fd-sn4.kb .kb-in{background:repeating-linear-gradient(45deg,rgba(23,50,77,.22) 0 2px,transparent 2px 7px) no-repeat left top/11mm 100%,#fff!important}
+.fd-sn4.kb .kb-main{padding:26px 18px 28px calc(11mm + 14px)!important}
+.kb-text{min-height:0!important;margin-bottom:0!important}
+.kb-parties{margin-top:0!important}
+</style>
+<style>
+/* --- Senet v5 --- */
+.kb-leh{display:inline-block;width:62mm;max-width:100%;border-bottom:1px dotted #555;height:1.3em;vertical-align:-3px}
+.fd-sn4.kb .kb-main{padding:12px 18px 28px calc(11mm + 14px)!important}
+.kb-text{line-height:1.8!important;margin:12px 4px 12px!important}
+</style>
+<style>
+/* --- Senet v5 --- */
+.fd-sn4.kb .kb-main{padding-top:14px!important}
+.kb-text{line-height:1.85!important;margin-top:10px!important;margin-bottom:0!important;text-align:left!important}
+.kb-leh{width:118mm!important;min-width:0}
+</style>
+</head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b>RENT A CAR</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
 <div class="nav-caption">GENEL YÖNETİM</div><button class="active" data-page="dashboard" data-short="▦">▦ Genel Bakış</button><button data-page="vehicles" data-short="🚘">🚘 Araçlar</button><button data-page="customers" data-short="♙">♙ Cariler / Müşteriler</button><button data-page="phonebook" data-short="📒">📒 Cari Fihrist</button><button data-page="rentals" data-short="▣">▣ Kiralamalar</button><button data-page="calendar" data-short="📅">📅 Araç Takvimi</button><button data-page="cashbox" data-short="₺">₺ Kasa</button><div class="nav-caption">FİNANS & RAPORLAMA</div><button data-page="ledger" data-short="⇄">⇄ Cari Hareketler</button><button data-page="income" data-short="₺">₺ Gelir / Gider</button><button data-page="vehicleledger" data-short="↗">↗ Araç Hareketleri</button><button data-page="statements" data-short="▤">▤ Ekstreler</button><button data-page="aging" data-short="⏱">⏱ Alacak Yaşlandırma</button><button data-page="legal" data-short="⚖">⚖ Avukat Takibi</button><button data-page="mgmt" data-short="📊">📊 Yönetim Merkezi</button><button data-page="svc" data-short="🧰">🧰 Hizmet & Servis</button><button data-page="finance" data-short="◷">◷ Finansal Özet</button><div class="nav-caption">SİSTEM</div><button data-page="formdesign" data-short="✎">✎ Form Tasarımı</button><button data-page="settings" data-short="⚙">⚙ Kurlar / Listeler</button><button data-page="help" data-short="ⓘ">ⓘ Kullanım</button>
@@ -911,6 +940,149 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
     }
     return false;
   };
+})();
+</script>
+<style>
+.rc-mod{position:fixed;inset:0;background:rgba(15,25,40,.45);z-index:100000;display:flex;align-items:flex-start;justify-content:center;padding:28px 14px;overflow:auto}
+.rc-box{background:#fff;border-radius:14px;max-width:980px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.25);padding:20px 22px 24px;font-size:13px;color:#1b2a3a}
+.rc-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.rc-h h3{margin:0;font-size:18px;color:#17324d}
+.rc-h small{color:#6b7785}
+.rc-x{border:1px solid #d6dde6;background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600}
+.rc-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 16px}
+.rc-c{border-radius:10px;padding:10px 12px;background:#f6f8fb;border-left:5px solid #17324d}
+.rc-c b{display:block;font-size:19px;margin-top:4px}
+.rc-c span{font-size:11px;color:#6b7785;text-transform:uppercase;letter-spacing:.04em}
+.rc-gel{border-color:#1e8e3e}.rc-gel b{color:#1e8e3e}
+.rc-gid{border-color:#c62828}.rc-gid b{color:#c62828}
+.rc-tah{border-color:#1565c0}
+.rc-bor{border-color:#e65100}.rc-bor b{color:#e65100}
+.rc-sec{font-weight:700;font-size:12px;color:#17324d;text-transform:uppercase;letter-spacing:.04em;margin:16px 0 6px}
+.rc-t{width:100%;border-collapse:collapse;font-size:12.5px}
+.rc-t th{text-align:left;color:#6b7785;font-size:11px;padding:6px 8px;border-bottom:1px solid #e3e8ef;text-transform:uppercase}
+.rc-t td{padding:7px 8px;border-bottom:1px solid #f0f3f7;vertical-align:top}
+.rc-t td.n{text-align:right;white-space:nowrap}
+.rc-badge{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700}
+.rc-ok{background:#e6f4ea;color:#1e8e3e}.rc-warn{background:#fff3e0;color:#e65100}.rc-bad{background:#fdecea;color:#c62828}
+.rc-note{background:#fff8e1;border:1px solid #ffe082;border-radius:8px;padding:8px 10px;margin-top:6px}
+.rc-det{border:1px solid #17324d;background:#fff;color:#17324d;border-radius:7px;padding:4px 10px;font-weight:700;cursor:pointer;font-size:12px;white-space:nowrap}
+.rc-det:hover{background:#17324d;color:#fff}
+#vhModal{display:none!important}
+@media(max-width:700px){.rc-cards{grid-template-columns:1fr 1fr}}
+</style>
+<script id="rc-detay">
+(function(){
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money=n=>(Number(n)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺';
+  const dTR=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));return m?m[3]+'.'+m[2]+'.'+m[1]:(s?esc(s):'—')};
+  const rowsOf=k=>((typeof db!=='undefined'&&db[k])||[]).filter(x=>x);
+  const toTL=(a,c)=>{const n=Number(a)||0; try{ if(typeof tl==='function') return tl(n,c||'TRY'); }catch(e){} return n;};
+  const plates=()=>rowsOf('vehicles').map(v=>v.plate).filter(Boolean);
+  const custName=code=>{const c=rowsOf('customers').find(x=>x.code===code);return c?c.name:(code||'—')};
+  const contractsOf=p=>rowsOf('rentals').filter(r=>r.plate===p);
+  const credits=c=>rowsOf('ledger').filter(l=>l.contract===c&&Number(l.credit)>0);
+  function fin(r){
+    const total=toTL(r.total,r.currency);
+    const cr=credits(r.contract);
+    const paid=cr.length?cr.reduce((a,l)=>a+toTL(l.credit,l.currency),0):toTL(r.paid,r.currency);
+    return {total,paid,rest:Math.max(0,total-paid)};
+  }
+  const dupOK=x=>!(window.rcIsDupGelir&&window.rcIsDupGelir(x));
+  function modal(title,sub,body){
+    closeModal();
+    const m=document.createElement('div');m.className='rc-mod';m.id='rcModal';
+    m.innerHTML='<div class="rc-box"><div class="rc-h"><div><h3>'+title+'</h3><small>'+sub+'</small></div><button class="rc-x" data-close="1">Kapat</button></div>'+body+'</div>';
+    m.addEventListener('click',e=>{if(e.target===m||e.target.dataset.close)closeModal()});
+    document.body.appendChild(m);
+  }
+  function closeModal(){const m=document.getElementById('rcModal');if(m)m.remove()}
+
+  window.rcVehicleDetay=function(p){
+    const v=rowsOf('vehicles').find(x=>x.plate===p)||{plate:p};
+    const rs=contractsOf(p);
+    const kira=rs.reduce((a,r)=>a+fin(r).total,0);
+    const tah=rs.reduce((a,r)=>a+fin(r).paid,0);
+    const bor=rs.reduce((a,r)=>a+fin(r).rest,0);
+    const ekG=rowsOf('income').filter(x=>x.type==='Gelir'&&x.plate===p&&dupOK(x)).reduce((a,x)=>a+toTL(x.amount,x.currency),0);
+    const gid=rowsOf('income').filter(x=>x.type==='Gider'&&x.plate===p).reduce((a,x)=>a+toTL(x.amount,x.currency),0);
+    const gel=kira+ekG, net=gel-gid;
+    const durum=v.status||'—';
+    const ozet='<div class="rc-cards">'+
+      '<div class="rc-c rc-gel"><span>Gelir</span><b>'+money(gel)+'</b></div>'+
+      '<div class="rc-c rc-gid"><span>Gider</span><b>'+money(gid)+'</b></div>'+
+      '<div class="rc-c rc-tah"><span>Tahsilat</span><b>'+money(tah)+'</b></div>'+
+      '<div class="rc-c rc-bor"><span>Borçlanma (kalan)</span><b>'+money(bor)+'</b></div>'+
+      '</div>';
+    const araç='<div><b>'+esc(v.brand||'')+' '+esc(v.model||'')+'</b> · '+esc(v.year||'')+' · '+esc(v.fuel||'')+' · '+esc(v.gear||'')+' · '+esc(v.km||'')+' km · Durum: <b>'+esc(durum)+'</b> · Net: <b>'+money(net)+'</b></div>';
+    const satirlar=rs.length?rs.map(r=>{const f=fin(r);return '<tr><td>'+esc(r.contract)+'</td><td>'+esc(custName(r.code))+'</td><td>'+dTR(r.start)+' – '+dTR(r.end)+'</td><td class="n">'+money(f.total)+'</td><td class="n">'+money(f.paid)+'</td><td class="n">'+money(f.rest)+'</td><td class="n"><button class="rc-det" data-rc-contract="'+esc(r.contract)+'">Detay</button></td></tr>'}).join(''):'<tr><td colspan="7">Bu araca ait kiralama yok.</td></tr>';
+    const tablo='<div class="rc-sec">Kiralamalar</div><table class="rc-t"><tr><th>Sözleşme</th><th>Müşteri</th><th>Tarih</th><th class="n">Toplam</th><th class="n">Tahsilat</th><th class="n">Borç</th><th></th></tr>'+satirlar+'</table>';
+    const gids=rowsOf('income').filter(x=>x.type==='Gider'&&x.plate===p).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    const gt=gids.length?gids.map(x=>'<tr><td>'+dTR(x.date)+'</td><td>'+esc(x.category||'')+'</td><td>'+esc(x.description||'')+'</td><td class="n">'+money(toTL(x.amount,x.currency))+'</td></tr>').join(''):'<tr><td colspan="4">Gider kaydı yok.</td></tr>';
+    const giderT='<div class="rc-sec">Giderler</div><table class="rc-t"><tr><th>Tarih</th><th>Kategori</th><th>Açıklama</th><th class="n">Tutar</th></tr>'+gt+'</table>';
+    modal('Araç detayı · '+esc(p), esc(v.brand||'')+' '+esc(v.model||''), araç+ozet+tablo+giderT);
+  };
+
+  window.rcRentalDetay=function(c){
+    const r=rowsOf('rentals').find(x=>x.contract===c);
+    if(!r){alert('Sözleşme bulunamadı');return}
+    const f=fin(r);
+    const checks=rowsOf('rentalChecks').filter(k=>k.contract===c).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    const teslim=checks.find(k=>k.stage==='Teslim'), iade=checks.find(k=>k.stage==='İade');
+    const km=(teslim&&iade&&Number(iade.km)&&Number(teslim.km))?(Number(iade.km)-Number(teslim.km)):null;
+    const hasar=checks.filter(k=>k.notes&&String(k.notes).trim());
+    const durumBadge=iade?'<span class="rc-badge rc-ok">Araç iade edildi</span>':'<span class="rc-badge rc-warn">İade bekleniyor</span>';
+    const kontrol=checks.length?'<table class="rc-t"><tr><th>Aşama</th><th>Tarih</th><th class="n">Km</th><th>Yakıt</th><th>Not / hasar</th></tr>'+checks.map(k=>'<tr><td><b>'+esc(k.stage)+'</b></td><td>'+dTR(k.date)+'</td><td class="n">'+esc(k.km||'—')+'</td><td>'+esc(k.fuel||'—')+'</td><td>'+(k.notes?esc(k.notes):'<span style="color:#6b7785">Hasar yok</span>')+'</td></tr>').join('')+'</table>':'<div>Teslim/iade kaydı yok.</div>';
+    const hasarBlok=hasar.length?'<div class="rc-note"><b>Dönüş hasarları ve notlar</b><ul style="margin:6px 0 0 18px">'+hasar.map(k=>'<li>'+esc(k.stage)+' ('+dTR(k.date)+'): '+esc(k.notes)+'</li>').join('')+'</ul></div>':'<div class="rc-note" style="background:#eef8f0;border-color:#bfe3c8">Kayıtlı hasar yok.</div>';
+    const kmTxt=km!==null?'<div style="margin-top:6px">Kullanılan km: <b>'+km.toLocaleString('tr-TR')+'</b></div>':'';
+    const mov=credits(c).concat(rowsOf('ledger').filter(l=>l.contract===c&&Number(l.debit)>0)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    const movT=mov.length?'<table class="rc-t"><tr><th>Tarih</th><th>Tür</th><th>Açıklama</th><th>Yöntem</th><th class="n">Borç</th><th class="n">Tahsilat</th></tr>'+mov.map(l=>'<tr><td>'+dTR(l.date)+'</td><td>'+esc(l.kind||'')+'</td><td>'+esc(l.description||'')+'</td><td>'+esc(l.method||'')+(l.receiptNo?' · '+esc(l.receiptNo):'')+'</td><td class="n">'+(Number(l.debit)?money(toTL(l.debit,l.currency)):'—')+'</td><td class="n">'+(Number(l.credit)?money(toTL(l.credit,l.currency)):'—')+'</td></tr>').join('')+'</table>':'<div>Kasa hareketi yok.</div>';
+    const cards='<div class="rc-cards"><div class="rc-c rc-gel"><span>Gelir (toplam)</span><b>'+money(f.total)+'</b></div><div class="rc-c rc-tah"><span>Tahsilat</span><b>'+money(f.paid)+'</b></div><div class="rc-c rc-bor"><span>Borç (kalan)</span><b>'+money(f.rest)+'</b></div><div class="rc-c"><span>Durum</span><b style="font-size:14px">'+esc(r.status||'—')+'</b></div></div>';
+    const bilgi='<div>Plaka: <b>'+esc(r.plate||'—')+'</b> · Müşteri: <b>'+esc(custName(r.code))+'</b> · Tarih: <b>'+dTR(r.start)+' – '+dTR(r.end)+'</b> · '+durumBadge+'</div>';
+    modal('Sözleşme detayı · '+esc(c), esc(r.plate||''), bilgi+cards+
+      '<div class="rc-sec">Teslim ve iade · dönüş hasarları</div>'+kontrol+kmTxt+hasarBlok+
+      '<div class="rc-sec">Kasa ve cari hareketleri</div>'+movT);
+  };
+
+  // Kiralamalar tablosuna Detay kolonu
+  function enhanceRentals(){
+    document.querySelectorAll('#rentals table').forEach(t=>{
+      const head=t.querySelector('tr');
+      if(!head||!/SÖZLEŞME/i.test(head.textContent)||!/TARİH ARALIĞI/i.test(head.textContent))return;
+      if(!head.querySelector('.rc-th')){const th=document.createElement('th');th.className='rc-th';th.textContent='DETAY';head.appendChild(th)}
+      t.querySelectorAll('tr').forEach(tr=>{
+        if(tr===head||tr.querySelector('.rc-det'))return;
+        const m=/SZL-\d{4}-\d{4}/.exec(tr.textContent);
+        if(!m)return;
+        const td=document.createElement('td');td.className='n';
+        td.innerHTML='<button class="rc-det" data-rc-contract="'+esc(m[0])+'">Detay</button>';
+        tr.appendChild(td);
+      });
+    });
+    // Kart görünümü: Cari/Araç ekstresi butonlarının yanına Detay
+    document.querySelectorAll('#rentals button').forEach(b=>{
+      if(b.textContent.trim()!=='Cari ekstresi'||b.dataset.rcDone)return;
+      let el=b,c=null;
+      for(let i=0;i<8&&el;i++){const m=/SZL-\d{4}-\d{4}/.exec(el.textContent||'');if(m){c=m[0];break}el=el.parentElement}
+      if(!c)return;
+      b.dataset.rcDone='1';
+      const nb=document.createElement('button');nb.className='rc-det';nb.dataset.rcContract=c;nb.textContent='Detay';nb.type='button';
+      b.parentElement.appendChild(nb);
+    });
+    // Araç satırları tıklanabilir
+    document.querySelectorAll('#vehicles tr').forEach(tr=>{if(!tr.dataset.rcVeh&&tr.querySelector('td')){const txt=tr.textContent;const p=plates().find(x=>txt.includes(x));if(p){tr.dataset.rcVeh=p;tr.style.cursor='pointer'}}});
+  }
+  let scheduled=false;
+  function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;try{enhanceRentals()}catch(e){console.error(e)}})}
+  new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
+
+  document.addEventListener('click',e=>{
+    const d=e.target.closest('.rc-det');
+    if(d){e.stopPropagation();rcRentalDetay(d.dataset.rcContract);return}
+    if(e.target.closest('button,a,input,select,textarea'))return;
+    const tr=e.target.closest('#vehicles tr[data-rc-veh]');
+    if(tr){e.stopPropagation();e.preventDefault();rcVehicleDetay(tr.dataset.rcVeh)}
+  },true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 })();
 </script>
 <script id="rc-cloud-db">
@@ -2635,7 +2807,7 @@ function fdBuild(){if(fdCtx().kind==='preinfo')return preInfoHtml(fdCtx());
     const rawTxt=(!fd.senetText||fd.senetText===FD_BONO_TEXT_OLD||OLDTXT.test(fd.senetText))?FD_BONO_TEXT_INIT:String(fd.senetText);
     const ttl=(!fd.senetTitle||/TAAHHÜT VE TEMİNAT/i.test(fd.senetTitle))?'EMRE MUHARRER SENET':fd.senetTitle;
     const lehtar=fd.company||'';
-    const v2={...vars,LEHTAR:'\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0',ODEME_YERI:place||'……………'};
+    const v2={...vars,LEHTAR:'\u0001LEH\u0001',ODEME_YERI:place||'……………'};
     const txt=rawTxt.replace(/\{(\w+)\}/g,(m,k)=>v2[k]!==undefined?v2[k]:m);
     const sideAddr=fdSubNoMail(fd.sub);
     const sideCols=[fd.company,sideAddr].filter(Boolean);
@@ -2643,9 +2815,9 @@ function fdBuild(){if(fdCtx().kind==='preinfo')return preInfoHtml(fdCtx());
     const g2n=r?.g2Name||'';
     const blk=(t,n,no,lab,ad,ph,sg)=>`<div class="kb-p"><h5>${t}</h5><div class="kb-r"><span>Ad Soyad / Unvan</span><b>${esc(n||'')}</b></div><div class="kb-r2"><div class="kb-r"><span>${lab}</span><b>${esc(no||'')}</b></div><div class="kb-r"><span>Telefon</span><b>${esc(ph||'')}</b></div></div><div class="kb-r"><span>Adres</span><b>${esc(ad||'')}</b></div><div class="kb-sg"><i></i><em>${sg}</em></div></div>`;
     return (cut?`<div class="fd-cut"><span>✂ Senet — buradan kesiniz</span></div>`:'')+
-    `<div class="fd-sn4 kb"><div class="kb-in"><div class="kb-side">${sideCols.map((t,i)=>`<span class="${i?'sc2':'sc1'}">${esc(t)}</span>`).join('')}</div><div class="kb-main">
-      <div class="kb-key"><div><span>DÜZENLEME TARİHİ</span><b>${esc(fdD(r?.start)||'')}</b></div><div><span>DÜZENLEME YERİ</span><b>${esc(place)}</b></div><div><span>VADE (ÖDEME TARİHİ)</span><b>${esc(due)}</b></div><div><span>SENET NO / SERİ</span><b>${esc(r?.senetNo||'')}</b></div><div class="amt"><span>TUTAR</span><b>${amt>0?esc(fdN(amt,cur)):''}</b></div></div>
-      <div class="kb-text">${esc(txt)}</div>
+    `<div class="fd-sn4 kb"><div class="kb-in"><div class="kb-side" style="display:none">${sideCols.map((t,i)=>`<span class="${i?'sc2':'sc1'}">${esc(t)}</span>`).join('')}</div><div class="kb-main">
+      <div class="kb-key"><div><span>DÜZENLEME TARİHİ</span><b>${esc(fdD(r?.start)||'')}</b></div><div><span>DÜZENLEME YERİ</span><b>${esc(place)}</b></div><div><span>VADE (ÖDEME TARİHİ)</span><b>${esc(due)}</b></div><div class="amt"><span>TUTAR</span><b>${amt>0?esc(fdN(amt,cur)):''}</b></div><div><span>SENET NO / SERİ</span><b>${esc(r?.senetNo||'')}</b></div></div>
+      <div class="kb-text">${esc(txt).replace(/\u0001LEH\u0001/,'<span class="kb-leh"></span>')}</div>
       <div class="kb-parties">${blk('BORÇLU',c?.name,c1no,idLab,c?.address,c?.phone,'Borçlu imzası / kaşe')}${blk('2. BORÇLU / MÜTESELSİL KEFİL',g2n,r?.g2Tc,'TC kimlik no',r?.g2Address,r?.g2Phone,'Müteselsil kefil imzası')}</div>
     </div></div></div>`;
   }
@@ -6952,8 +7124,8 @@ function senetHtml(contract,o){
   const keys=sn.querySelectorAll('.kb-key > div b');
   if(dt!==null&&keys[0])keys[0].textContent=dt;
   if(keys[2])keys[2].textContent=due;
-  if(keys[3])keys[3].textContent=o.no||'';
-  if(keys[4])keys[4].textContent=hasAmt?fdN(o.amt,cur):'';
+  if(keys[4])keys[4].textContent=o.no||'';
+  if(keys[3])keys[3].textContent=hasAmt?fdN(o.amt,cur):'';
   const txtEl=sn.querySelector('.kb-text');
   if(txtEl){
     const OLDTXT=/yaptığım araç kiralama sözleşmesinden doğan|firması ile yaptığım/;
@@ -9115,4 +9287,7 @@ $('xvGo').onclick=async()=>{
 })();
 </script>
 
+<script id="rc-override-openvh">
+window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
+</script>
 </body></html>
