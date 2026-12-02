@@ -701,7 +701,26 @@ body.noscroll{overflow:hidden}
 .kb-text{line-height:1.85!important;margin-top:10px!important;margin-bottom:0!important;text-align:left!important}
 .kb-leh{width:118mm!important;min-width:0}
 </style>
-</head><body>
+<style>
+.rc-half{max-height:146mm!important;overflow:hidden!important;padding:4mm 6mm 3mm!important;box-sizing:border-box;font-size:8.2px!important;line-height:1.3}
+.rc-half .fd-head{margin-bottom:1.5mm!important}
+.rc-half .fd-sec h4{margin:0!important}
+.rc-half .fd-ctitle{font-size:1.25em!important;margin:0 0 2mm!important}
+.rc-half .fd-head{padding:0 1mm 2mm!important;margin-bottom:2mm!important;align-items:flex-start}
+.rc-half .fd-head .fd-doc .fd-no{font-size:1.02em;line-height:1.5}
+.rc-half .fd-sec{margin:0 0 2.2mm!important}
+.rc-half .fd-sec h4{padding:1.2mm 3mm!important;font-size:.92em!important}
+.rc-half .fd-cust2{grid-template-columns:1fr 1.6fr!important;gap:2mm 6mm!important;padding:2mm 3mm!important}
+.rc-half .fd-cust2 .fd-f span{font-size:.78em}
+.rc-half .fd-cust2 .fd-f b{font-size:1.18em}
+.rc-half .fd-cust2 .fd-vrow{display:grid;grid-template-columns:1.2fr 2fr 1fr;gap:4mm}
+.rc-half .fd-chk .fd-ci{padding:1mm 2mm!important;font-size:1.02em!important}
+.rc-half [class*=dmg] svg,.rc-half svg{max-height:24mm!important;width:auto!important}
+.rc-half .fd-chk .fd-ci{padding:.4mm 2mm!important;line-height:1.25}
+.rc-half .fd-sign,.rc-half [class*=sign]{margin-top:2mm!important}
+.rc-half .fd-ftr,.rc-half [class*=foot]{margin-top:2mm!important}
+.rc-half .fd-note{font-size:.9em}
+</style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b>RENT A CAR</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
 <div class="nav-caption">GENEL YÖNETİM</div><button class="active" data-page="dashboard" data-short="▦">▦ Genel Bakış</button><button data-page="vehicles" data-short="🚘">🚘 Araçlar</button><button data-page="customers" data-short="♙">♙ Cariler / Müşteriler</button><button data-page="phonebook" data-short="📒">📒 Cari Fihrist</button><button data-page="rentals" data-short="▣">▣ Kiralamalar</button><button data-page="calendar" data-short="📅">📅 Araç Takvimi</button><button data-page="cashbox" data-short="₺">₺ Kasa</button><div class="nav-caption">FİNANS & RAPORLAMA</div><button data-page="ledger" data-short="⇄">⇄ Cari Hareketler</button><button data-page="income" data-short="₺">₺ Gelir / Gider</button><button data-page="vehicleledger" data-short="↗">↗ Araç Hareketleri</button><button data-page="statements" data-short="▤">▤ Ekstreler</button><button data-page="aging" data-short="⏱">⏱ Alacak Yaşlandırma</button><button data-page="legal" data-short="⚖">⚖ Avukat Takibi</button><button data-page="mgmt" data-short="📊">📊 Yönetim Merkezi</button><button data-page="svc" data-short="🧰">🧰 Hizmet & Servis</button><button data-page="finance" data-short="◷">◷ Finansal Özet</button><div class="nav-caption">SİSTEM</div><button data-page="formdesign" data-short="✎">✎ Form Tasarımı</button><button data-page="settings" data-short="⚙">⚙ Kurlar / Listeler</button><button data-page="help" data-short="ⓘ">ⓘ Kullanım</button>
@@ -737,7 +756,7 @@ body.noscroll{overflow:hidden}
 <div class="field"><label>Kayıt türü *</label><select name="recordKind" id="customerKind"><option value="Cari">Cari / Müşteri (kiralama + fatura)</option><option value="Fatura">Sadece fatura müşterisi</option><option value="Tedarikçi">Tedarikçi / Alacaklı firma</option></select></div><div class="field"><label>Cari tipi *</label><select name="type" id="customerType"><option>Bireysel</option><option>Kurumsal</option></select></div><div class="field"><label>Vatandaşlık</label><select name="citizenship" id="customerCitizen"><option value="T.C.">T.C. vatandaşı</option><option value="Yabancı">Yabancı (T.C. vatandaşı değil)</option></select></div><div class="field"><label>Cari kodu (otomatik)</label><input name="code" id="customerCode" required title="Cari kodunu değiştirebilirsiniz"></div><div class="field" id="cusNameWrap"><label>Unvan *</label><input name="name" required></div><div class="field" id="cusFirstWrap"><label>Ad *</label><input name="firstName" autocomplete="off" placeholder="Örn. Ahmet"></div><div class="field" id="cusLastWrap"><label>Soyad *</label><input name="lastName" autocomplete="off" placeholder="Örn. YILMAZ"></div><div class="field"><label>Yazım düzeni</label><label class="chk-line"><input type="checkbox" id="autoCase" checked> Otomatik büyük harf (ad: baş harf, soyad ve adres: tümü)</label></div><div class="field"><label>Telefon</label><input name="phone"></div><div class="field"><label>E-posta</label><input name="email" type="email"></div><div class="field"><label>TC kimlik no</label><input name="tcNo" maxlength="11" inputmode="numeric" pattern="[0-9]{11}" placeholder="11 haneli TCKN"></div><div class="field"><label>Vergi dairesi</label><input name="taxOffice"></div><div class="field"><label>Vergi no</label><input name="taxNo" maxlength="10" inputmode="numeric" placeholder="10 haneli vergi no"></div><div class="addr-pair"><div class="field"><label>Adres</label><input name="address" placeholder="Mahalle, cadde, sokak, no, ilçe"><input type="hidden" name="addressLine"></div><div class="field"><label>Şehir (il)</label><select name="city"><option value="">İl seçiniz</option></select></div></div><div class="field hidden" id="linkedCariWrap"><label>İlişkili cari (isteğe bağlı)</label><select name="linkedCode" id="linkedCari"><option value="">Seçiniz / Yok</option></select></div><div class="field"><label>Müşteri yapısı</label><select name="structure"><option>Şahıs</option><option>Firma</option></select></div><div class="field"><label>Ek kullanıcı var mı?</label><select name="hasExtra"><option value="Hayır">Hayır</option><option value="Evet">Evet</option></select></div><div class="field"><label>Kefil var mı?</label><select name="hasGuarantor"><option value="Hayır">Hayır</option><option value="Evet">Evet</option></select></div><div class="field hidden" id="supplierCategoryWrap"><label>Alacaklı firma hizmet türü *</label><select name="supplierCategory"><option value="Yedek parça">Yedek parça</option><option value="Tamir">Tamir</option><option value="Servis">Servis</option><option value="İşçilik">İşçilik</option><option value="Boya">Boya</option><option value="Diğer">Diğer</option></select></div><div class="field"><label>Fatura firması unvanı</label><input name="invoiceName" list="invoiceFirmList" autocomplete="off" placeholder="Fatura kesilecek firma (kayıtlı firmalardan seçilebilir)"><datalist id="invoiceFirmList"></datalist><div class="hint" id="invoiceFirmRel" style="margin-top:4px"></div></div><div class="field"><label>Fatura vergi dairesi</label><input name="invoiceOffice"></div><div class="field"><label>Fatura vergi no</label><input name="invoiceNo"></div><div class="field" id="extraCustomerWrap"><label>Ek kullanıcı seçimi (kayıtlı müşteri)</label><select name="extraCode" id="extraCustomer"><option value="">Seçiniz / Yok</option></select></div><div class="field" id="guarantorCustomerWrap"><label>Kefil seçimi (kayıtlı müşteri)</label><select name="guarantorCode" id="guarantorCustomer"><option value="">Seçiniz / Yok</option></select></div><div class="field"><label>Yetkili / not</label><input name="notes"></div></div><div class="actions"><button class="btn primary" id="customerSubmitBtn">Cari kaydet</button><button class="btn hidden" type="button" id="customerCancelBtn" onclick="cancelCustomerEdit()">Vazgeç</button></div></form></div></section>
 
 <section id="rentals" class="section"><h1>Kiralamalar</h1><p class="sub">Sözleşme, teslim/iade, depozito, tahsilat ve cari borçlandırma</p><div class="panel"><div class="head"><h2>Kiralama sözleşmesi</h2></div><form id="rentalForm"><div class="formgrid">
-<div class="field"><label>Sözleşme no *</label><input name="contract" required></div><div class="field"><label>Araç *</label><select name="plate" id="rentVehicle" required></select></div><div class="field"><label>Cari *</label><select name="code" id="rentCustomer" required></select></div><div class="field"><label>Başlangıç (tarih ve saat) *</label><input name="startDT" id="rentStart" type="datetime-local" required></div><div class="field"><label>Bitiş (tarih ve saat) *</label><input name="endDT" id="rentEnd" type="datetime-local" required></div><div class="field"><label>Kiralama süresi (otomatik)</label><input id="rentSpan" readonly placeholder="Tarih ve saat girince hesaplanır"></div><div class="field"><label>Günlük kira</label><input name="daily" type="number" min="0" step=".01"></div><div class="field"><label>Para birimi</label><select name="currency"><option>TRY</option><option>EUR</option><option>USD</option></select></div><div class="field"><label>Depozito</label><input name="deposit" type="number" step=".01"></div><div class="field"><label>Tahsil edilen</label><input name="paid" type="number" step=".01"></div><div class="field"><label>Teslim km</label><input name="startKm" type="number"></div><div class="field"><label>Dönüş km</label><input name="endKm" type="number"></div><div class="field"><label>Durum</label><select name="status"><option>Aktif</option><option>Rezervasyon</option><option>Tamamlandı</option><option>İptal</option></select></div><div class="field"><label>Teslim durumu</label><select name="delivery"><option>Teslim edildi</option><option>Bekliyor</option><option>İade alındı</option></select></div><div class="field"><label>Cari borçlandırma</label><select name="charge"><option>Evet</option><option>Hayır</option></select></div><div class="field" data-fix-step="2"><label>Fatura</label><label class="chk-line"><input type="checkbox" name="invoiceOn"> 🧾 Fatura kes (tutar cari hesaba da borç yazılır)</label></div><div class="field" data-fix-step="2"><label>Fatura kesilecek firma</label><input name="invoiceTo" list="rcBillList" autocomplete="off" placeholder="Boş = cari kendisi · farklı şirket için yazın/seçin" onfocus="window.rcFillBillList&&rcFillBillList()"></div><div class="field"><label>Km limit türü</label><select name="kmType" id="kmType"><option>Günlük</option><option>Aylık</option><option>Sınırsız</option></select></div><div class="field"><label id="kmLimitLbl">Günlük km limiti</label><input name="kmLimit" type="number" min="0" placeholder="Örn. 300"></div><div class="field"><label>Km aşım bedeli (km başına, net TL)</label><input name="kmOverFee" type="number" min="0" step=".01" value="15.00"></div>
+<div class="field"><label>Sözleşme no *</label><input name="contract" required></div><div class="field"><label>Araç *</label><select name="plate" id="rentVehicle" required></select></div><div class="field"><label>Cari *</label><select name="code" id="rentCustomer" required></select></div><div class="field"><label>Kefil (kayıtlı cari)</label><select name="guarantorCode" id="rentGuarantor"><option value="">Seçiniz / Yok</option></select></div><div class="field"><label>Başlangıç (tarih ve saat) *</label><input name="startDT" id="rentStart" type="datetime-local" required></div><div class="field"><label>Bitiş (tarih ve saat) *</label><input name="endDT" id="rentEnd" type="datetime-local" required></div><div class="field"><label>Kiralama süresi (otomatik)</label><input id="rentSpan" readonly placeholder="Tarih ve saat girince hesaplanır"></div><div class="field"><label>Günlük kira</label><input name="daily" type="number" min="0" step=".01"></div><div class="field"><label>Para birimi</label><select name="currency"><option>TRY</option><option>EUR</option><option>USD</option></select></div><div class="field"><label>Depozito</label><input name="deposit" type="number" step=".01"></div><div class="field"><label>Tahsil edilen</label><input name="paid" type="number" step=".01"></div><div class="field"><label>Teslim km</label><input name="startKm" type="number"></div><div class="field"><label>Dönüş km</label><input name="endKm" type="number"></div><div class="field"><label>Durum</label><select name="status"><option>Aktif</option><option>Rezervasyon</option><option>Tamamlandı</option><option>İptal</option></select></div><div class="field"><label>Teslim durumu</label><select name="delivery"><option>Teslim edildi</option><option>Bekliyor</option><option>İade alındı</option></select></div><div class="field"><label>Cari borçlandırma</label><select name="charge"><option>Evet</option><option>Hayır</option></select></div><div class="field" data-fix-step="2"><label>Fatura</label><label class="chk-line"><input type="checkbox" name="invoiceOn"> 🧾 Fatura kes (tutar cari hesaba da borç yazılır)</label></div><div class="field" data-fix-step="2"><label>Fatura kesilecek firma</label><input name="invoiceTo" list="rcBillList" autocomplete="off" placeholder="Boş = cari kendisi · farklı şirket için yazın/seçin" onfocus="window.rcFillBillList&&rcFillBillList()"></div><div class="field"><label>Km limit türü</label><select name="kmType" id="kmType"><option>Günlük</option><option>Aylık</option><option>Sınırsız</option></select></div><div class="field"><label id="kmLimitLbl">Günlük km limiti</label><input name="kmLimit" type="number" min="0" placeholder="Örn. 300"></div><div class="field"><label>Km aşım bedeli (km başına, net TL)</label><input name="kmOverFee" type="number" min="0" step=".01" value="15.00"></div>
 <div class="field"><label>Kasko türü</label><select name="kaskoType"><option>Muafiyetli kasko</option><option>Muafiyetsiz kasko</option><option>Kasko yok</option></select></div><div class="field"><label>Kasko muafiyet bedeli</label><input name="deductible" type="number" min="0" step=".01" value="75000.00"></div><div class="field"><label>Kambiyo senedi (bono)</label><select name="senetOn"><option value="Evet">Düzenlenecek</option><option value="Hayır">Düzenlenmeyecek</option></select></div><div class="field"><label>Senet tutarı</label><input name="senetAmount" type="number" min="0" step=".01" value="75000.00"></div><div class="field"><label>Senet vade tarihi</label><input name="senetDue" type="date"></div><div class="field"><label>Senet no / seri</label><input name="senetNo"></div>
 <div class="field"><label>Ek kullanıcı / kefil notu</label><input name="extraNote"></div><div class="field"><label>Notlar</label><input name="notes"></div></div><div class="actions"><button class="btn primary">Sözleşme kaydet</button><button class="btn" type="button" onclick="printRentalFromForm()">🖨 Sözleşmeyi yazdır</button></div><p class="hint">Toplam kira, gün sayısı ve kalan tutar kayıtta otomatik hesaplanır.</p></form></div><div class="panel"><div class="head"><h2>🚘 Araç teslim / iade kontrol formu</h2><span class="hint">Her teslim ve iade işlemi için ayrı kontrol kaydı oluşturun.</span></div>
 <form id="rentalCheckForm"><div class="formgrid">
@@ -1048,13 +1067,13 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
     document.querySelectorAll('#rentals table').forEach(t=>{
       const head=t.querySelector('tr');
       if(!head||!/SÖZLEŞME/i.test(head.textContent)||!/TARİH ARALIĞI/i.test(head.textContent))return;
-      if(!head.querySelector('.rc-th')){const th=document.createElement('th');th.className='rc-th';th.textContent='DETAY';head.appendChild(th)}
+      if(!head.querySelector('.rc-th')){const th=document.createElement('th');th.className='rc-th';th.textContent='DÖNÜŞ HASARI';head.appendChild(th)}
       t.querySelectorAll('tr').forEach(tr=>{
         if(tr===head||tr.querySelector('.rc-det'))return;
         const m=/SZL-\d{4}-\d{4}/.exec(tr.textContent);
         if(!m)return;
         const td=document.createElement('td');td.className='n';
-        td.innerHTML='<button class="rc-det" data-rc-contract="'+esc(m[0])+'">Detay</button>';
+        td.innerHTML='<button class="rc-det" data-rc-contract="'+esc(m[0])+'">Hasarlar</button>';
         tr.appendChild(td);
       });
     });
@@ -1065,14 +1084,14 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
       for(let i=0;i<8&&el;i++){const m=/SZL-\d{4}-\d{4}/.exec(el.textContent||'');if(m){c=m[0];break}el=el.parentElement}
       if(!c)return;
       b.dataset.rcDone='1';
-      const nb=document.createElement('button');nb.className='rc-det';nb.dataset.rcContract=c;nb.textContent='Detay';nb.type='button';
+      const nb=document.createElement('button');nb.className='rc-det';nb.dataset.rcContract=c;nb.textContent='Hasarlar';nb.type='button';
       b.parentElement.appendChild(nb);
     });
     // Araç satırları tıklanabilir
     document.querySelectorAll('#vehicles tr').forEach(tr=>{if(!tr.dataset.rcVeh&&tr.querySelector('td')){const txt=tr.textContent;const p=plates().find(x=>txt.includes(x));if(p){tr.dataset.rcVeh=p;tr.style.cursor='pointer'}}});
   }
   let scheduled=false;
-  function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;try{enhanceRentals()}catch(e){console.error(e)}})}
+  function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;try{enhanceRentals()}catch(e){console.error(e)}try{window.rcRentalsTweaks&&window.rcRentalsTweaks()}catch(e){console.error(e)}})}
   new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
 
   document.addEventListener('click',e=>{
@@ -2812,13 +2831,13 @@ function fdBuild(){if(fdCtx().kind==='preinfo')return preInfoHtml(fdCtx());
     const sideAddr=fdSubNoMail(fd.sub);
     const sideCols=[fd.company,sideAddr].filter(Boolean);
     const [idLab,c1no]=fdId(c);
-    const g2n=r?.g2Name||'';
+    const gk=((db.customers)||[]).find(x=>x.code&&x.code===(r?.guarantorCode||c?.guarantorCode))||null;const g2n=r?.g2Name||gk?.name||'';
     const blk=(t,n,no,lab,ad,ph,sg)=>`<div class="kb-p"><h5>${t}</h5><div class="kb-r"><span>Ad Soyad / Unvan</span><b>${esc(n||'')}</b></div><div class="kb-r2"><div class="kb-r"><span>${lab}</span><b>${esc(no||'')}</b></div><div class="kb-r"><span>Telefon</span><b>${esc(ph||'')}</b></div></div><div class="kb-r"><span>Adres</span><b>${esc(ad||'')}</b></div><div class="kb-sg"><i></i><em>${sg}</em></div></div>`;
     return (cut?`<div class="fd-cut"><span>✂ Senet — buradan kesiniz</span></div>`:'')+
     `<div class="fd-sn4 kb"><div class="kb-in"><div class="kb-side" style="display:none">${sideCols.map((t,i)=>`<span class="${i?'sc2':'sc1'}">${esc(t)}</span>`).join('')}</div><div class="kb-main">
       <div class="kb-key"><div><span>DÜZENLEME TARİHİ</span><b>${esc(fdD(r?.start)||'')}</b></div><div><span>DÜZENLEME YERİ</span><b>${esc(place)}</b></div><div><span>VADE (ÖDEME TARİHİ)</span><b>${esc(due)}</b></div><div class="amt"><span>TUTAR</span><b>${amt>0?esc(fdN(amt,cur)):''}</b></div><div><span>SENET NO / SERİ</span><b>${esc(r?.senetNo||'')}</b></div></div>
       <div class="kb-text">${esc(txt).replace(/\u0001LEH\u0001/,'<span class="kb-leh"></span>')}</div>
-      <div class="kb-parties">${blk('BORÇLU',c?.name,c1no,idLab,c?.address,c?.phone,'Borçlu imzası / kaşe')}${blk('2. BORÇLU / MÜTESELSİL KEFİL',g2n,r?.g2Tc,'TC kimlik no',r?.g2Address,r?.g2Phone,'Müteselsil kefil imzası')}</div>
+      <div class="kb-parties">${blk('BORÇLU',c?.name,c1no,idLab,c?.address,c?.phone,'Borçlu imzası / kaşe')}${blk('2. BORÇLU / MÜTESELSİL KEFİL',g2n,r?.g2Tc||gk?.tcNo||gk?.taxNo||'','TC kimlik no',r?.g2Address||gk?.address||'',r?.g2Phone||gk?.phone||'','Müteselsil kefil imzası')}</div>
     </div></div></div>`;
   }
 
@@ -9287,6 +9306,255 @@ $('xvGo').onclick=async()=>{
 })();
 </script>
 
+<style>
+.rc-gg-t{width:100%;border-collapse:collapse;font-size:12.5px}
+.rc-gg-t th{text-align:left;color:#6b7785;font-size:11px;padding:6px 8px;border-bottom:1px solid #e3e8ef;text-transform:uppercase;white-space:nowrap}
+.rc-gg-t td{padding:6px 8px;border-bottom:1px solid #f0f3f7;vertical-align:top}
+.rc-gg-t td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rc-neg{color:#c62828;font-weight:700}
+.rc-pos{color:#1e8e3e;font-weight:700}
+.rc-tur{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700}
+.rc-tur-k{background:#e8f0fb;color:#1565c0}.rc-tur-g{background:#e6f4ea;color:#1e8e3e}.rc-tur-d{background:#fdecea;color:#c62828}
+.rc-tam{border:1px solid #1e8e3e;background:#fff;color:#1e8e3e;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;margin-left:10px}
+.rc-tam:hover{background:#1e8e3e;color:#fff}
+.rc-extra{margin-left:8px;border:1px solid #17324d;background:#17324d;color:#fff;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer}
+</style>
+<script id="rc-gg">
+(function(){
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const rows=k=>((typeof db!=='undefined'&&db[k])||[]).filter(x=>x);
+  const toTL=(a,c)=>{const n=Number(a)||0;try{if(typeof tl==='function')return tl(n,c||'TRY')}catch(e){}return n};
+  const money=n=>{const v=Number(n)||0;return v.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺'};
+  const dTR=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));return m?m[3]+'.'+m[2]+'.'+m[1]:(s?esc(s):'—')};
+  const cust=code=>{const c=rows('customers').find(x=>x.code===code);return c?c.name:''};
+  const dupOK=x=>!(window.rcIsDupGelir&&window.rcIsDupGelir(x));
+  function modal(title,sub,body){
+    const old=document.getElementById('rcGG');if(old)old.remove();
+    const m=document.createElement('div');m.className='rc-mod';m.id='rcGG';
+    m.style.zIndex=100001;
+    m.innerHTML='<div class="rc-box"><div class="rc-h"><div><h3>'+title+'</h3><small>'+sub+'</small></div><button class="rc-x" data-close="1">Kapat</button></div>'+body+'</div>';
+    m.addEventListener('click',e=>{if(e.target===m||e.target.dataset.close)m.remove()});
+    document.body.appendChild(m);
+  }
+
+  // Araç gelir/gider tablosu: artan bakiye
+  window.rcVehicleGG=function(p){
+    const ev=[];
+    rows('rentals').filter(r=>r.plate===p&&r.status!=='İptal'&&!r.cancelledAt).forEach(r=>{
+      ev.push({date:r.start||'',tur:'Kiralama',desc:'Kiralama · '+(r.contract||'')+' · '+(cust(r.code)||r.code||''),gelir:toTL(r.total,r.currency),gider:0});
+    });
+    rows('income').filter(x=>x.plate===p).forEach(x=>{
+      const a=toTL(x.amount,x.currency);
+      if(x.type==='Gelir'){ if(!dupOK(x))return; ev.push({date:x.date||'',tur:'Gelir',desc:(x.category?x.category+' · ':'')+(x.description||''),gelir:a,gider:0}); }
+      else if(x.type==='Gider'){ ev.push({date:x.date||'',tur:'Gider',desc:(x.category?x.category+' · ':'')+(x.description||''),gelir:0,gider:a}); }
+    });
+    ev.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    let bak=0, tg=0, tgd=0;
+    const body=ev.map(e=>{bak+=e.gelir-e.gider;tg+=e.gelir;tgd+=e.gider;
+      const cls=e.tur==='Kiralama'?'rc-tur-k':e.tur==='Gelir'?'rc-tur-g':'rc-tur-d';
+      return '<tr><td>'+dTR(e.date)+'</td><td><span class="rc-tur '+cls+'">'+e.tur+'</span></td><td>'+esc(e.desc)+'</td><td class="n">'+(e.gelir?money(e.gelir):'—')+'</td><td class="n" style="'+(e.gider?'color:#c62828':'')+'">'+(e.gider?money(-e.gider):'—')+'</td><td class="n '+(bak<0?'rc-neg':'rc-pos')+'">'+money(bak)+'</td></tr>';
+    }).join('')||'<tr><td colspan="6">Bu araca ait gelir/gider kaydı yok.</td></tr>';
+    const ozet='<div class="rc-cards" style="grid-template-columns:repeat(4,1fr);display:grid;gap:10px;margin:10px 0 14px">'+
+      '<div class="rc-c rc-gel" style="border-left:5px solid #1e8e3e;background:#f6f8fb;border-radius:10px;padding:10px 12px"><span>Toplam gelir</span><b style="display:block;font-size:19px;color:#1e8e3e">'+money(tg)+'</b></div>'+
+      '<div class="rc-c" style="border-left:5px solid #c62828;background:#f6f8fb;border-radius:10px;padding:10px 12px"><span>Toplam gider</span><b style="display:block;font-size:19px;color:#c62828">'+money(-tgd)+'</b></div>'+
+      '<div class="rc-c" style="border-left:5px solid #17324d;background:#f6f8fb;border-radius:10px;padding:10px 12px"><span>Net</span><b style="display:block;font-size:19px;color:'+(bak<0?'#c62828':'#1e8e3e')+'">'+money(bak)+'</b></div>'+
+      '<div class="rc-c" style="border-left:5px solid #6b7785;background:#f6f8fb;border-radius:10px;padding:10px 12px"><span>Kayıt sayısı</span><b style="display:block;font-size:19px">'+ev.length+'</b></div></div>';
+    const tablo='<table class="rc-gg-t"><tr><th>Tarih</th><th>Tür</th><th>Açıklama</th><th class="n">Gelir</th><th class="n">Gider</th><th class="n">Artan bakiye</th></tr>'+body+'</table>';
+    modal('Gelir / gider tablosu · '+esc(p),'Kiralama geliri, ek gelir, bakım, hasar, sigorta ve diğer araç giderleri — tarih sırasıyla',ozet+tablo);
+  };
+
+  // Araç detayı: gelir/gider düğmesi ve araç hareketleri (dönüş hasarları)
+  const prev=window.rcVehicleDetay;
+  window.rcVehicleDetay=function(p){
+    prev(p);
+    const box=document.querySelector('#rcModal .rc-box');
+    if(!box)return;
+    const h=box.querySelector('.rc-h');
+    if(h&&!h.querySelector('.rc-gg-btn')){
+      const b=document.createElement('button');b.className='rc-extra rc-gg-btn';b.type='button';b.textContent='Gelir / gider tablosu';
+      b.onclick=()=>rcVehicleGG(p);
+      h.insertBefore(b,h.lastElementChild);
+    }
+    const contracts=rows('rentals').filter(r=>r.plate===p).map(r=>r.contract);
+    const hk=rows('rentalChecks').filter(k=>contracts.includes(k.contract)&&String(k.notes||'').trim())
+      .sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    const hasarT=hk.length?'<table class="rc-gg-t"><tr><th>Tarih</th><th>Sözleşme</th><th>Aşama</th><th class="n">Km</th><th>Dönüş hasarı / not</th></tr>'+hk.map(k=>'<tr><td>'+dTR(k.date)+'</td><td>'+esc(k.contract)+'</td><td>'+esc(k.stage)+'</td><td class="n">'+esc(k.km||'—')+'</td><td>'+esc(k.notes)+'</td></tr>').join('')+'</table>':'<div>Kayıtlı dönüş hasarı yok.</div>';
+    const sec=document.createElement('div');
+    sec.innerHTML='<div class="rc-sec">Araç hareketleri · dönüş hasarları</div>'+hasarT;
+    box.appendChild(sec);
+  };
+
+  // Kiralamalar: aktif görünüm varsayılan, tamamlanmış düğmesi, müşteri adı
+  function codeName(td){const t=td.textContent.trim();if(!/^M\d{4}$/.test(t))return;if(td.dataset.rcName)return;const n=cust(t);if(!n)return;td.dataset.rcName='1';td.innerHTML=esc(t)+'<br><small style="color:#6b7785">'+esc(n)+'</small>'}
+  window.rcRentalsTweaks=function(){
+    const panel=document.getElementById('rentals');if(!panel)return;
+    if(!window.__rcAktifSet){
+      const b=[...panel.querySelectorAll('button')].find(x=>x.textContent.trim()==='Aktif');
+      if(b){b.click();window.__rcAktifSet=true}
+    }
+    const head=[...panel.querySelectorAll('h2')].find(x=>x.textContent.trim()==='Kiralama kayıtları');
+    if(head&&!panel.querySelector('.rc-tam')){
+      const b=document.createElement('button');b.className='rc-tam';b.type='button';b.textContent='✔ Tamamlanmış kiralamalar';
+      b.onclick=()=>{const t=[...panel.querySelectorAll('button')].find(x=>x.textContent.trim()==='Tamamlandı');if(t)t.click()};
+      head.parentElement.appendChild(b);
+    }
+    panel.querySelectorAll('table td').forEach(codeName);
+    // GÜN sütunundaki "undefined" değerini tarihlerden hesapla
+    panel.querySelectorAll('table tr').forEach(tr=>{
+      const m=/SZL-\d{4}-\d{4}/.exec(tr.textContent); if(!m)return;
+      const r=rows('rentals').find(x=>x.contract===m[0]); if(!r)return;
+      [...tr.children].forEach(td=>{
+        if(td.textContent.trim()!=='undefined')return;
+        const a=Date.parse(r.start||''), b2=Date.parse(r.end||'');
+        td.textContent=(isNaN(a)||isNaN(b2))?'—':Math.max(1,Math.ceil((b2-a)/864e5))+' gün';
+      });
+    });
+  };
+})();
+</script>
+<style>
+.rc-kefil-new{margin-left:6px;border:1px solid #17324d;background:#fff;color:#17324d;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;white-space:nowrap}
+.rc-kefil-new:hover{background:#17324d;color:#fff}
+.rc-kf-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:10px}
+.rc-kf-grid label{display:block;font-size:12px;color:#6b7785;margin-bottom:3px;font-weight:600}
+.rc-kf-grid input,.rc-kf-grid textarea{width:100%;box-sizing:border-box;border:1px solid #d6dde6;border-radius:8px;padding:8px 10px;font:inherit}
+.rc-kf-grid .full{grid-column:1/-1}
+.rc-kf-info{margin-top:12px;background:#f6f8fb;border-radius:10px;padding:10px 12px;font-size:13px}
+</style>
+<script id="rc-kefil">
+(function(){
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const custs=()=>((typeof db!=='undefined'&&db.customers)||[]).filter(c=>c&&c.code&&c.recordKind!=='Tedarikçi');
+  const byName=(a,b)=>String(a.name||'').localeCompare(String(b.name||''),'tr');
+  function fillSel(sel){
+    if(!sel)return;
+    const cur=sel.value;
+    sel.innerHTML='<option value="">Seçiniz / Yok</option>'+custs().slice().sort(byName).map(c=>'<option value="'+esc(c.code)+'">'+esc(c.code)+' — '+esc(c.name||'')+'</option>').join('');
+    sel.value=cur;
+  }
+  function allSels(){return ['guarantorCustomer','rentGuarantor'].map(id=>document.getElementById(id)).filter(Boolean)}
+  function refreshAll(){allSels().forEach(fillSel)}
+  function nextCode(){let m=0;((db.customers)||[]).forEach(c=>{const x=/^M(\d+)$/.exec(c.code||'');if(x)m=Math.max(m,+x[1])});return 'M'+String(m+1).padStart(4,'0')}
+
+  function kefilModal(target){
+    const old=document.getElementById('rcKefil');if(old)old.remove();
+    const m=document.createElement('div');m.className='rc-mod';m.id='rcKefil';m.style.zIndex=100002;
+    m.innerHTML='<div class="rc-box" style="max-width:640px"><div class="rc-h"><div><h3>Yeni kefil kaydı</h3><small>Kefil bilgisi kayıtlı cari olarak eklenir ve bu kayda bağlanır</small></div><button class="rc-x" data-close="1">Kapat</button></div>'+
+      '<div class="rc-kf-grid">'+
+      '<div class="full"><label>Ad soyad / unvan *</label><input id="kfName" placeholder="Örn: Mehmet Kaya"></div>'+
+      '<div><label>TC kimlik / vergi no</label><input id="kfId" maxlength="11"></div>'+
+      '<div><label>Telefon</label><input id="kfPhone" placeholder="0532 ..."></div>'+
+      '<div class="full"><label>Adres</label><input id="kfAddr"></div>'+
+      '<div><label>Yakınlık / ilişki</label><input id="kfRel" placeholder="Örn: Baba, Ortak, Yakın akraba"></div>'+
+      '<div><label>E-posta</label><input id="kfMail"></div>'+
+      '<div class="full"><label>Not</label><textarea id="kfNote" rows="2"></textarea></div>'+
+      '</div><div class="actions" style="margin-top:14px;display:flex;gap:10px;justify-content:flex-end"><button class="btn" type="button" data-close="1">Vazgeç</button><button class="btn primary" type="button" id="kfSave">Kefili kaydet ve seç</button></div></div>';
+    m.addEventListener('click',e=>{if(e.target===m||e.target.dataset.close)m.remove()});
+    document.body.appendChild(m);
+    setTimeout(()=>document.getElementById('kfName').focus(),50);
+    document.getElementById('kfSave').onclick=()=>{
+      const name=document.getElementById('kfName').value.trim();
+      if(!name){alert('Kefilin ad soyad / unvanını yazın.');return}
+      const c={code:nextCode(),recordKind:'Cari',type:'Bireysel',citizenship:'T.C.',structure:'Şahıs',
+        name,tcNo:document.getElementById('kfId').value.trim(),phone:document.getElementById('kfPhone').value.trim(),
+        address:document.getElementById('kfAddr').value.trim(),email:document.getElementById('kfMail').value.trim(),
+        hasExtra:'Hayır',hasGuarantor:'Hayır',invoiceName:'',invoiceOffice:'',invoiceNo:'',
+        notes:['Kefil kaydı',document.getElementById('kfRel').value.trim(),document.getElementById('kfNote').value.trim()].filter(Boolean).join(' · '),
+        kefilKaydi:true};
+      db.customers.push(c);
+      try{save('customers')}catch(e){console.error(e)}
+      refreshAll();
+      if(target){target.value=c.code;target.dispatchEvent(new Event('change'))}
+      m.remove();
+      alert('Kefil kaydedildi: '+c.code+' — '+name);
+    };
+  }
+
+  function addButtons(){
+    const cs=document.getElementById('guarantorCustomer');
+    if(cs&&!cs.parentElement.querySelector('.rc-kefil-new')){
+      const b=document.createElement('button');b.type='button';b.className='rc-kefil-new';b.textContent='+ Yeni kefil';
+      b.onclick=()=>kefilModal(document.getElementById('guarantorCustomer'));
+      cs.insertAdjacentElement('afterend',b);
+    }
+    const rg=document.getElementById('rentGuarantor');
+    if(rg&&!rg.parentElement.querySelector('.rc-kefil-new')){
+      const b=document.createElement('button');b.type='button';b.className='rc-kefil-new';b.textContent='+ Yeni kefil';
+      b.onclick=()=>kefilModal(document.getElementById('rentGuarantor'));
+      rg.insertAdjacentElement('afterend',b);
+    }
+  }
+  let t=null;
+  function init(){addButtons();refreshAll()}
+  new MutationObserver(()=>{clearTimeout(t);t=setTimeout(()=>{addButtons();allSels().forEach(s=>{if(s.options.length<2)fillSel(s)})},60)}).observe(document.body,{childList:true,subtree:true});
+  document.getElementById('rentGuarantor')&&0;
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else setTimeout(init,0);
+  document.addEventListener('focusin',e=>{if(e.target&&(e.target.id==='guarantorCustomer'||e.target.id==='rentGuarantor'))fillSel(e.target)});
+
+  // Kiralama detayında kefil bilgisi
+  const prevDetay=window.rcRentalDetay;
+  window.rcRentalDetay=function(c){
+    prevDetay(c);
+    const box=document.querySelector('#rcModal .rc-box');if(!box)return;
+    const r=((db.rentals)||[]).find(x=>x.contract===c);if(!r)return;
+    const g=custs().find(x=>x.code===r.guarantorCode);
+    const info=document.createElement('div');info.className='rc-kf-info';
+    info.innerHTML=g?('<b>Kefil:</b> '+esc(g.name)+' · '+esc(g.code)+' · TC/VN: '+esc(g.tcNo||g.taxNo||'—')+' · Tel: '+esc(g.phone||'—')+' · '+esc(g.address||'')):'<b>Kefil:</b> Kayıtlı değil';
+    const h=box.querySelector('.rc-h');
+    h?h.insertAdjacentElement('afterend',info):box.prepend(info);
+  };
+})();
+</script>
+<style>
+.fd-cust2{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px;padding:6px 10px 8px}
+.fd-cust2 .fd-f{display:block!important;margin:0 0 5px}
+.fd-cust2 .fd-f span{display:block;font-size:.8em;color:#6b7785;text-transform:uppercase;letter-spacing:.03em}
+.fd-cust2 .fd-f b{display:block;font-size:1.22em;color:#111}
+.fd-cust2 .fd-f.big b{font-size:1.4em}
+.fd-chk .fd-ci{font-size:1.14em;padding:5px 7px}
+.fd-doc .fd-no{font-size:1.05em}
+</style>
+<script id="rc-teslim-form">
+(function(){
+  const orig=window.fdBuild;
+  if(typeof orig!=='function')return;
+  const fmtD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));return m?m[3]+'.'+m[2]+'.'+m[1]:''};
+  window.fdBuild=function(){
+    const html=orig().replace(/(\d{2})T(\d{2}):(\d{2})\.(\d{2})\.(\d{4})/g,(m,d,hh,mm,mo,y)=>d+'.'+mo+'.'+y+' '+hh+':'+mm);
+    let ctx=null;try{ctx=fdCtx()}catch(e){return html}
+    if(!ctx||(ctx.kind!=='delivery'&&ctx.kind!=='return'))return html;
+    const r=ctx.r||{},isRet=ctx.kind==='return';
+    const t=document.createElement('template');t.innerHTML=html;
+    const root=t.content.firstElementChild;if(!root)return html;
+    if(isRet)[...root.querySelectorAll('.fd-ci')].forEach(ci=>{if(/^\s*Kilometre\s*$/i.test(ci.querySelector('b')?.textContent||''))ci.remove()});
+    const secs=[...root.querySelectorAll('.fd-sec')];
+    const cust=secs.find(s=>/MÜŞTERİ/.test(s.querySelector('h4')?.textContent||''));
+    const veh=secs.find(s=>/ARAÇ BİLGİLERİ/.test(s.querySelector('h4')?.textContent||''));
+    // Başlık tarih/saat düzeltmesi (20T10:00.11.2026 -> 20.11.2026 10:00)
+    root.querySelectorAll('.fd-doc .fd-no').forEach(n=>{n.innerHTML=n.innerHTML.replace(/(\d{2})T(\d{2}):(\d{2})\.(\d{2})\.(\d{4})/,(m,d,hh,mm,mo,y)=>d+'.'+mo+'.'+y+' '+hh+':'+mm)});
+    if(!cust)return root.outerHTML;
+    const d=isRet?r.end:r.start, hh=isRet?r.endTime:r.startTime;
+    const tarih=(fmtD(d)||'—')+(hh?' '+hh:'');
+    const name=(()=>{const f=[...cust.querySelectorAll('.fd-f')].find(x=>/Ünvan/.test(x.querySelector('span')?.textContent||''));return f?f.querySelector('b').textContent:(ctx.c?.name||'')})();
+    const vals={};
+    if(veh)[...veh.querySelectorAll('.fd-one span')].forEach(sp=>{const k=sp.querySelector('i')?.textContent.trim();const v=sp.querySelector('b')?.textContent||'';if(k)vals[k]=v});
+    const kmLab=isRet?'İade km':'Teslim km';
+    const kmVal=vals['Teslim km']||vals['İade km']||(r.startKm?r.startKm+' km':'');
+    const sozl=r.contract||'';
+    const inner='<div class="fd-cust2"><div>'+
+      '<div class="fd-f big"><span>Müşteri / Firma Ünvanı</span><b>'+esc(name)+'</b></div></div><div>'+
+      '<div class="fd-vrow"><div class="fd-f big"><span>Plaka</span><b>'+esc(vals['Plaka']||r.plate||'')+'</b></div>'+
+      '<div class="fd-f"><span>Araç bilgisi</span><b>'+esc(vals['Araç bilgisi']||'')+'</b></div>'+
+      '<div class="fd-f"><span>'+kmLab+'</span><b>'+esc(kmVal)+'</b></div></div></div></div>';
+    const body=cust.querySelector('.fd-grid')||cust.querySelector('div');
+    if(body)body.outerHTML=inner;
+    if(veh)veh.remove();
+    root.classList.add('rc-half');
+    return root.outerHTML;
+  };
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+})();
+</script>
 <script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
