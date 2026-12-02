@@ -9890,4 +9890,88 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
+
+<style id="ui-refresh-v1">
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+/* === KIRALA GO! — ARAYÜZ YENİLEME KATMANI (ui-refresh-v1) ===
+   Yalnızca görünümü değiştirir; HTML ve JavaScript'e dokunmaz.
+   Geri almak için bu <style id="ui-refresh-v1"> bloğunu silmek yeterlidir. */
+:root{--rf-ink:#101A28;--rf-muted:#5B6878;--rf-line:#E1E6ED;--rf-bg:#F2F4F7;--rf-pri:#1A56DB;--rf-nav:#0F1E33}
+html body{font-family:Manrope,"Segoe UI",Arial,sans-serif!important;background:var(--rf-bg)!important;color:var(--rf-ink)!important;font-variant-numeric:tabular-nums}
+html body button,html body input,html body select,html body textarea{font-family:inherit}
+/* Üst çubuk */
+html body header{background:#fff!important;border-bottom:1px solid var(--rf-line)!important;box-shadow:none!important}
+html body header .logo{background:var(--rf-pri)!important;box-shadow:none!important;border-radius:11px!important}
+html body .brand b{letter-spacing:.2px!important;font-weight:800!important;color:var(--rf-ink)!important}
+html body .brand small{color:var(--rf-muted)!important;font-size:12px}
+html body .global-search,html body .search{background:#fff!important;border:1px solid var(--rf-line)!important;border-radius:11px!important;min-height:40px;color:var(--rf-ink)!important}
+html body .user-chip,html body .date-chip{background:#fff!important;border:1px solid var(--rf-line)!important;border-radius:18px!important;color:#3A4757!important;font-size:12px!important;font-weight:600!important}
+/* Yan menü */
+html body .layout .side{background:var(--rf-nav)!important;border:0!important;border-radius:16px!important;box-shadow:none!important;padding:12px 10px!important}
+html body .layout .nav-caption{background:none!important;border:0!important;border-radius:0!important;color:#8496AD!important;font-size:11px!important;font-weight:700!important;letter-spacing:.6px!important;margin:0!important;padding:16px 10px 6px!important}
+html body .layout .side button{background:transparent!important;color:#B9C5D6!important;border:0!important;border-left:0!important;box-shadow:none!important;border-radius:10px!important;font-weight:600!important;margin:1px 0!important;min-height:40px;transform:none!important}
+html body .layout:not(.sidebar-collapsed) .side button{font-size:13px!important;padding:9px 12px!important}
+html body .layout .side button:hover{background:#17304F!important;color:#fff!important}
+html body .layout .side button.active,html body .layout .side button.active:hover{background:#1D3D66!important;color:#fff!important;box-shadow:none!important}
+html body .layout .side button:focus-visible{outline:3px solid #9DBBFF!important;outline-offset:1px}
+/* Başlıklar */
+html body .content h1{font-size:28px!important;font-weight:800!important;letter-spacing:-.5px!important;color:var(--rf-ink)!important}
+html body .sub{color:var(--rf-muted)!important}
+/* Kartlar: gökkuşağı yerine sade beyaz kart, yalnızca anlamlı renkli rakam */
+html body .cards>.card,html body .operation-stat{background:#fff!important;border:1px solid var(--rf-line)!important;border-left:1px solid var(--rf-line)!important;border-radius:16px!important;box-shadow:none!important;padding:18px!important}
+html body .cards>.card:after{display:none!important}
+html body .cards>.card small,html body .operation-stat small{color:var(--rf-muted)!important;font-weight:600!important;font-size:13px}
+html body .cards>.card .num,html body .operation-stat .num{color:var(--c)!important;font-weight:800!important;letter-spacing:-1px!important;font-size:30px}
+html body .cards>.card.clickable:hover{border-color:#B8C7E6!important;box-shadow:0 6px 18px rgba(16,26,40,.06)!important}
+html body .cards>.card:has(#statVehicles){--c:#101A28}
+html body .cards>.card:has(#statRented){--c:#1A56DB}
+html body .cards>.card:has(#statFree){--c:#0B7A55}
+html body .cards>.card:has(#statRentals){--c:#1A56DB}
+html body .cards>.card:has(#statReceivable){--c:#8A5300}
+html body .cards>.card:has(#statIncome){--c:#0B7A55}
+html body .cards>.card:has(#statExpense){--c:#A3231B}
+html body .cards>.card:has(#statNet){--c:#101A28}
+html body .cards>.card:has(#finIncome){--c:#0B7A55}
+html body .cards>.card:has(#finExpense){--c:#A3231B}
+/* Paneller */
+html body .panel,html body .dashboard-pulse-panel{background:#fff!important;border:1px solid var(--rf-line)!important;border-radius:16px!important;box-shadow:none!important;padding:22px!important}
+html body .head h2{font-size:16px!important;font-weight:700!important;color:var(--rf-ink)!important}
+html body .hint{color:var(--rf-muted)!important}
+html body .quick-label,html body .pulse-live{display:none!important}
+/* Hızlı işlemler */
+html body .quick-action{border:1px solid var(--rf-line)!important;border-radius:13px!important;background:#F8FAFC!important;padding:14px!important;transform:none!important;box-shadow:none!important}
+html body .quick-action:hover{background:#EEF3FC!important;border-color:#BFD0F5!important}
+html body .quick-action-icon{background:#fff!important;border:1px solid #DDE3EC!important;color:var(--rf-pri)!important;border-radius:9px!important}
+html body .quick-action b{font-size:13px!important;color:var(--rf-ink)!important}
+html body .quick-action small{font-size:11px!important;color:var(--rf-muted)!important}
+/* Operasyon kontrolü kartları */
+html body .pulse-card{background:#fff!important;border:1px solid var(--rf-line)!important;border-top:1px solid var(--rf-line)!important;border-radius:13px!important;padding:14px!important}
+html body .pulse-card b{color:var(--rf-ink)!important;font-size:24px!important;font-weight:800!important}
+html body .pulse-card small{color:var(--rf-muted)!important;font-size:12px!important;font-weight:600!important}
+html body .pulse-card em{color:var(--rf-muted)!important;font-size:11px!important}
+html body .pulse-card.alert b{color:#A3231B!important}
+html body .pulse-card.good b{color:#0B7A55!important}
+html body .pulse-card:hover{border-color:#B8C7E6!important;background:#F8FAFC!important}
+/* Düğmeler ve formlar */
+html body .btn{border:1px solid #D3DAE4!important;border-radius:11px!important;background:#fff!important;color:var(--rf-ink)!important;font-weight:700!important;min-height:40px;box-shadow:none!important;transform:none!important}
+html body .btn:hover{background:#F5F7FA!important;border-color:#BAC4D3!important}
+html body .btn.primary{background:var(--rf-pri)!important;border-color:var(--rf-pri)!important;color:#fff!important}
+html body .btn.primary:hover{background:#1647B8!important;border-color:#1647B8!important}
+html body .btn.danger{color:#A3231B!important}
+html body .btn:focus-visible,html body .quick-action:focus-visible,html body .pulse-card:focus-visible,html body .card:focus-visible{outline:3px solid #9DBBFF!important;outline-offset:1px}
+html body .field label{color:var(--rf-muted)!important;font-weight:600!important}
+html body .field input,html body .field select,html body .field textarea{background:#fff!important;border:1px solid #D3DAE4!important;border-radius:10px!important;min-height:40px;color:var(--rf-ink)!important}
+html body .field input:focus,html body .field select:focus,html body .field textarea:focus,html body .search:focus{border-color:var(--rf-pri)!important;box-shadow:0 0 0 3px #1A56DB22!important;outline:0!important}
+/* Tablolar */
+html body th{background:#F7F8FA!important;color:var(--rf-muted)!important;font-size:12px!important;font-weight:600!important;letter-spacing:0!important;padding:10px!important}
+html body td{padding:13px 10px!important;color:#2B3A4E!important;border-bottom:1px solid #EDF0F4!important}
+html body tr:hover td{background:#F8FAFC!important}
+/* Durum etiketleri */
+html body td .pill,html body .pill{border-radius:14px!important;font-weight:700!important}
+html body .syncbar{background:#fff!important;border:1px solid var(--rf-line)!important;color:#3A4757!important;border-radius:11px!important}
+html body .syncbar.error{background:#FCE8E6!important;border-color:#F2C9C5!important;color:#A3231B!important}
+html body .content{animation:none!important}
+@media(max-width:900px){html body .layout .side{border-radius:13px!important}}
+@media(prefers-reduced-motion:reduce){html body *{transition:none!important;animation:none!important}}
+</style>
 </body></html>
