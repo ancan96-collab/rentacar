@@ -9501,7 +9501,7 @@ $('xvGo').onclick=async()=>{
   };
 
   // Kiralamalar: aktif görünüm varsayılan, tamamlanmış düğmesi, müşteri adı
-  function codeName(td){const t=td.textContent.trim();if(!/^M\d{4}$/.test(t))return;if(td.dataset.rcName)return;const n=cust(t);if(!n)return;td.dataset.rcName='1';td.innerHTML=esc(t)+'<br><small style="color:#6b7785">'+esc(n)+'</small>'}
+  function codeName(td){const t=td.textContent.trim();if(!/^M\d{4}$/.test(t))return;if(td.dataset.rcName)return;const n=cust(t);if(!n)return;td.dataset.rcName='1';td.innerHTML=esc(n)}
   window.rcRentalsTweaks=function(){
     const panel=document.getElementById('rentals');if(!panel)return;
     if(!window.__rcAktifSet){
@@ -9788,4 +9788,83 @@ $('xvGo').onclick=async()=>{
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
+<script id="rc-arac-detay-v3">
+(function(){
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const rowsOf=k=>((typeof db!=='undefined'&&db[k])||[]).filter(x=>x);
+  const toTL=(a,c)=>{const n=Number(a)||0;try{if(typeof tl==='function')return tl(n,c||'TRY')}catch(e){}return n};
+  const money=n=>(Number(n)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺';
+  const dTR=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));return m?m[3]+'.'+m[2]+'.'+m[1]:(s?esc(s):'—')};
+  const custName=code=>{const c=rowsOf('customers').find(x=>x.code===code);return c?c.name:(code||'—')};
+  const dupOK=x=>!(window.rcIsDupGelir&&window.rcIsDupGelir(x));
+  const isLive=r=>r.status!=='İptal'&&!r.cancelledAt;
+  function closeModal(){const m=document.getElementById('rcModal');if(m)m.remove()}
+  function modal(title,sub,body){
+    closeModal();
+    const m=document.createElement('div');m.className='rc-mod';m.id='rcModal';
+    m.innerHTML='<div class="rc-box"><div class="rc-h"><div><h3>'+title+'</h3><small>'+sub+'</small></div><button class="rc-x" data-close="1">Kapat</button></div>'+body+'</div>';
+    m.addEventListener('click',e=>{if(e.target===m||e.target.dataset.close)closeModal()});
+    document.body.appendChild(m);
+    return m;
+  }
+
+  /* Araç detayı: plakaya tıklanınca. Tahsilat/borç yok, sözleşme no yok, müşteri adı görünür. */
+  window.rcVehicleDetay=function(p){
+    const v=rowsOf('vehicles').find(x=>x.plate===p)||{plate:p};
+    const rs=rowsOf('rentals').filter(r=>r.plate===p).sort((a,b)=>String(b.start||'').localeCompare(String(a.start||'')));
+    const kira=rs.filter(isLive).reduce((a,r)=>a+toTL(r.total,r.currency),0);
+    const ekG=rowsOf('income').filter(x=>x.type==='Gelir'&&x.plate===p&&dupOK(x)).reduce((a,x)=>a+toTL(x.amount,x.currency),0);
+    const gid=rowsOf('income').filter(x=>x.type==='Gider'&&x.plate===p).reduce((a,x)=>a+toTL(x.amount,x.currency),0);
+    const gel=kira+ekG, net=gel-gid;
+    const info='<div><b>'+esc(v.brand||'')+' '+esc(v.model||'')+'</b> · '+esc(v.year||'')+' · '+esc(v.fuel||'')+' · '+esc(v.gear||'')+' · '+esc(v.km||'')+' km · Durum: <b>'+esc(v.status||'—')+'</b></div>';
+    const cards='<div class="rc-cards" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 14px">'+
+      '<div class="rc-c" style="border-left:5px solid #1e8e3e;background:#f6f8fb;border-radius:10px;padding:10px 12px"><span>Gelir</span><b style="display:block;font-size:19px;color:#1e8e3e">'+money(gel)+'</b></div>'+
+      '<div class="rc-c" style="border-left:5px solid #c62828;background:#f6f8fb;border-radius:10px;padding:10px 12px"><span>Gider</span><b style="display:block;font-size:19px;color:#c62828">'+money(-gid)+'</b></div>'+
+      '<div class="rc-c" style="border-left:5px solid #17324d;background:#f6f8fb;border-radius:10px;padding:10px 12px"><span>Net</span><b class="'+(net<0?'rc-neg':'rc-pos')+'" style="display:block;font-size:19px">'+money(net)+'</b></div>'+
+      '</div>';
+    const ggBtn='<div style="margin:6px 0 12px"><button class="btn primary" type="button" id="rcGgOpen">📊 Gelir / gider tablosunu aç</button></div>';
+    const satirlar=rs.length?rs.map(r=>'<tr><td>'+esc(custName(r.code))+'</td><td>'+dTR(r.start)+' – '+dTR(r.end)+'</td><td>'+esc(r.status||'—')+'</td><td class="n"><button class="rc-ret-btn" type="button" data-ret="'+esc(r.contract)+'">Detay</button></td></tr>').join(''):'<tr><td colspan="4">Bu araca ait kiralama yok.</td></tr>';
+    const kiralamaT='<div class="rc-sec">Kiralama geçmişi</div><table class="rc-t"><tr><th>Müşteri</th><th>Tarih</th><th>Durum</th><th></th></tr>'+satirlar+'</table>';
+    const checks=rowsOf('rentalChecks').filter(k=>rs.some(r=>r.contract===k.contract)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    const hasarT=checks.length?'<table class="rc-t"><tr><th>Tarih</th><th>Aşama</th><th>Müşteri</th><th class="n">Km</th><th>Yakıt</th><th>Hasar / not</th></tr>'+checks.map(k=>{const r=rs.find(x=>x.contract===k.contract);return '<tr><td>'+dTR(k.date)+'</td><td>'+esc(k.stage||'')+'</td><td>'+esc(r?custName(r.code):'')+'</td><td class="n">'+esc(k.km||'—')+'</td><td>'+esc(k.fuel||'—')+'</td><td>'+(k.notes&&String(k.notes).trim()?'<span style="color:#c62828">'+esc(k.notes)+'</span>':'<span style="color:#6b7785">Hasar yok</span>')+'</td></tr>'}).join('')+'</table>':'<div>Kayıtlı dönüş / teslim bilgisi yok.</div>';
+    const hasarBlok='<div class="rc-sec">Araç dönüş ve hasar bilgileri</div>'+hasarT;
+    const m=modal('Araç detayı · '+esc(p), esc(v.brand||'')+' '+esc(v.model||''), info+cards+ggBtn+kiralamaT+hasarBlok);
+    const g=m.querySelector('#rcGgOpen'); if(g) g.onclick=()=>window.rcVehicleGG&&window.rcVehicleGG(p);
+    m.querySelectorAll('[data-ret]').forEach(b=>b.onclick=()=>rcReturnDetay(b.dataset.ret,p));
+  };
+
+  /* Kiralama satırındaki Detay: araç dönüş ve hasar bilgisi (tahsilat/borç yok) */
+  function rcReturnDetay(c,p){
+    const r=rowsOf('rentals').find(x=>x.contract===c);
+    if(!r){alert('Kayıt bulunamadı');return}
+    const checks=rowsOf('rentalChecks').filter(k=>k.contract===c).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    const teslim=checks.find(k=>k.stage==='Teslim'), iade=checks.find(k=>k.stage==='İade');
+    const km=(teslim&&iade&&Number(iade.km)&&Number(teslim.km))?(Number(iade.km)-Number(teslim.km)):null;
+    const durum=iade?'<span class="rc-badge rc-ok">Araç iade edildi</span>':'<span class="rc-badge rc-warn">İade bekleniyor</span>';
+    const tablo=checks.length?'<table class="rc-t"><tr><th>Aşama</th><th>Tarih</th><th class="n">Km</th><th>Yakıt</th><th>Hasar / not</th></tr>'+checks.map(k=>'<tr><td><b>'+esc(k.stage)+'</b></td><td>'+dTR(k.date)+'</td><td class="n">'+esc(k.km||'—')+'</td><td>'+esc(k.fuel||'—')+'</td><td>'+(k.notes&&String(k.notes).trim()?'<span style="color:#c62828">'+esc(k.notes)+'</span>':'<span style="color:#6b7785">Hasar yok</span>')+'</td></tr>').join('')+'</table>':'<div>Teslim/iade kaydı yok.</div>';
+    const kmTxt=km!==null?'<div style="margin-top:8px">Kullanılan km: <b>'+km.toLocaleString('tr-TR')+'</b></div>':'';
+    const bilgi='<div>Müşteri: <b>'+esc(custName(r.code))+'</b> · Tarih: <b>'+dTR(r.start)+' – '+dTR(r.end)+'</b> · '+durum+'</div>';
+    const m=modal('Dönüş ve hasar bilgileri · '+esc(r.plate||''), esc(custName(r.code)), bilgi+'<div class="rc-sec">Teslim ve iade</div>'+tablo+kmTxt+
+      '<div style="margin-top:14px"><button class="btn" type="button" id="rcBackV">← Araç detayına dön</button></div>');
+    const bk=m.querySelector('#rcBackV'); if(bk) bk.onclick=()=>window.rcVehicleDetay(r.plate||p);
+  }
+  window.rcReturnDetay=rcReturnDetay;
+
+  /* Tüm tarihler gg.aa.yyyy: tablo/metin içindeki YYYY-MM-DD değerleri görüntüde çevrilir (input alanları değişmez) */
+  const RX1=/\b(\d{4})-(\d{2})-(\d{2})\b/, RXg=/\b(\d{4})-(\d{2})-(\d{2})\b/g;
+  const SKIP=/^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|NOSCRIPT)$/;
+  function fixDates(root){
+    const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
+      const p=n.parentElement; if(!p||SKIP.test(p.tagName)) return NodeFilter.FILTER_REJECT;
+      return RX1.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP;}});
+    const list=[]; while(tw.nextNode()) list.push(tw.currentNode);
+    list.forEach(n=>{n.nodeValue=n.nodeValue.replace(RXg,(m,y,mo,d)=>d+'.'+mo+'.'+y)});
+  }
+  let queued=false;
+  function queue(){ if(queued) return; queued=true; requestAnimationFrame(()=>{queued=false; try{fixDates(document.body)}catch(e){console.error(e)}}) }
+  new MutationObserver(queue).observe(document.body,{childList:true,subtree:true});
+  queue();
+})();
+</script>
+
 </body></html>
