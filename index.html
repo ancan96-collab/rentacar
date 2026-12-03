@@ -864,6 +864,19 @@ input,select,textarea{font-size:14.5px;min-height:40px}
 .kg-empty .big{font-size:30px;opacity:.85}
 .kg-empty b{font-size:15px;color:#0b1322}
 .kg-empty span{font-size:13px;color:#4a5565}
+</style><style>
+/* --- v6: son işlemler şeridi ve tek tıkla işlemler --- */
+.kg-strip{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;margin:4px 0 14px;scroll-snap-type:x proximity}
+.kg-strip::-webkit-scrollbar{height:6px}
+.kg-chip{flex:0 0 210px;scroll-snap-align:start;background:#fff;border:1px solid rgba(0,229,255,.25);border-radius:14px;padding:10px 12px;cursor:pointer;box-shadow:0 2px 10px rgba(16,40,70,.06);transition:transform .15s ease,box-shadow .15s ease;text-align:left}
+.kg-chip:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,184,217,.18)}
+.kg-chip .t{font-size:11px;color:#4a5565;font-weight:700;letter-spacing:.04em}
+.kg-chip .d{font-size:13.5px;color:#0b1322;font-weight:700;margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kg-chip .a{font-size:15px;font-weight:800}
+.kg-chip .k{display:inline-block;font-size:10.5px;font-weight:700;border-radius:999px;padding:1px 8px;margin-bottom:4px;background:#eef3f9;color:#37516e}
+.kg-qa{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.kg-qa button{border:1px solid rgba(124,58,237,.35);background:#fff;color:#2b1a5c;border-radius:10px;padding:6px 10px;font-weight:700;font-size:12.5px;cursor:pointer;transition:background .15s ease,color .15s ease}
+.kg-qa button:hover{background:linear-gradient(90deg,#00e5ff,#7c3aed);color:#fff;border-color:transparent}
 </style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
@@ -9770,6 +9783,71 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
   }
   function run(){icons();empties()}
   setInterval(run,1500); setTimeout(run,400);
+})();
+</script><script id="rc-v6">
+(function(){
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const rows=k=>((typeof db!=='undefined'&&db[k])||[]).filter(x=>x);
+  const money=n=>(Number(n)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺';
+  const today=()=>new Date().toISOString().slice(0,10);
+  const nowLocal=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())};
+  const uid=()=>crypto.randomUUID?crypto.randomUUID():('id-'+Date.now()+'-'+Math.random().toString(16).slice(2));
+  function nextReceipt(){let m=0;rows('ledger').forEach(l=>{const x=/MKB-(\d+)/.exec(l.receiptNo||'');if(x)m=Math.max(m,+x[1])});return 'MKB-'+String(m+1).padStart(4,'0')}
+  function goFinance(){const b=[...document.querySelectorAll('nav.side button')].find(x=>x.textContent.trim().startsWith('Finans'));if(b)b.click()}
+
+  // Son işlemler şeridi
+  function strip(){
+    const dash=document.getElementById('dashboard'); if(!dash)return;
+    const h=dash.querySelector('h1,h2'); if(!h)return;
+    const exist=document.getElementById('kgStrip');
+    const items=[];
+    rows('ledger').forEach(l=>items.push({date:l.date||'',kind:l.kind||'Cari',desc:(l.description||l.contract||l.code||''),amt:Number(l.credit)>0?Number(l.credit):-Number(l.debit||0),ok:Number(l.credit)>0,contract:l.contract||'',ledger:true}));
+    rows('income').forEach(x=>items.push({date:x.date||'',kind:x.type+' · '+(x.category||''),desc:(x.description||''),amt:x.type==='Gelir'?Number(x.amount||0):-Number(x.amount||0),ok:x.type==='Gelir',contract:'',ledger:false}));
+    items.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    const top=items.slice(0,10);
+    const w=exist||document.createElement('div');w.id='kgStrip';w.className='kg-strip';
+    w.innerHTML=top.length?top.map((it,i)=>'<button class="kg-chip" type="button" data-i="'+i+'"><div class="t">'+esc(it.date)+'</div><span class="k">'+esc(it.kind)+'</span><div class="d">'+esc(it.desc)+'</div><div class="a" style="color:'+(it.ok?'#1e8e3e':'#c62828')+'">'+(it.amt>=0?'+':'')+money(it.amt)+'</div></button>').join(''):'<div style="color:#4a5565;font-size:13px">Henüz işlem yok.</div>';
+    w.querySelectorAll('.kg-chip').forEach(el=>el.onclick=()=>{const it=top[+el.dataset.i];if(it.contract&&window.rcRentalDetay)rcRentalDetay(it.contract);else goFinance()});
+    if(!exist)h.insertAdjacentElement('afterend',w);
+  }
+
+  // Tek tıkla işlemler (kiralama kartları)
+  window.kgQA=function(kind,c){
+    const r=rows('rentals').find(x=>x.contract===c); if(!r){alert('Sözleşme bulunamadı');return}
+    if(kind==='teslim'){
+      const km=prompt('Teslim km girin:', String(r.startKm||'')); if(km===null)return;
+      rows('rentalChecks'); db.rentalChecks.push({_id:uid(),contract:c,stage:'Teslim',date:nowLocal(),km:Number(km)||0,fuel:'Dolu',notes:''});
+      save('rentalChecks'); alert('Teslim kaydedildi: '+c); render(); return;
+    }
+    if(kind==='iade'){
+      const km=prompt('İade km girin:', ''); if(km===null)return;
+      db.rentalChecks.push({_id:uid(),contract:c,stage:'İade',date:nowLocal(),km:Number(km)||0,fuel:'Dolu',notes:''});
+      r.status='Tamamlandı'; save('rentalChecks'); save('rentals'); alert('İade tamamlandı: '+c); render(); return;
+    }
+    if(kind==='tahsilat'){
+      const paid=rows('ledger').filter(l=>l.contract===c&&Number(l.credit)>0).reduce((a,l)=>a+Number(l.credit),0);
+      const rest=Math.max(0,Number(r.total||0)-paid);
+      const v=prompt('Tahsilat tutarı (kalan: '+rest+'):', String(rest)); if(v===null)return;
+      const amt=Number(v); if(!(amt>0)){alert('Geçerli bir tutar girin');return}
+      const rc=nextReceipt();
+      db.ledger.push({_id:uid(),date:today(),code:r.code,kind:'Kiralama tahsilatı',description:'Hızlı tahsilat · '+c,plate:r.plate,contract:c,credit:amt,debit:0,currency:r.currency||'TRY',rate:1,method:'Nakit',receiptNo:rc,status:'Aktif'});
+      r.paid=paid+amt; save('ledger'); save('rentals'); alert('Tahsilat alındı: '+money(amt)+' · makbuz '+rc); render(); return;
+    }
+  };
+  function quick(){
+    document.querySelectorAll('#rentals button').forEach(b=>{
+      if(b.textContent.trim()!=='Cari ekstresi'||b.dataset.kgq)return;
+      let el=b,c=null;for(let i=0;i<8&&el;i++){const m=/SZL-\d{4}-\d{4}/.exec(el.textContent||'');if(m){c=m[0];break}el=el.parentElement}
+      if(!c)return; b.dataset.kgq='1';
+      const box=document.createElement('div');box.className='kg-qa';
+      box.innerHTML='<button type="button" data-q="teslim" data-c="'+esc(c)+'">✅ Teslim al</button><button type="button" data-q="tahsilat" data-c="'+esc(c)+'">💰 Tahsilat</button><button type="button" data-q="iade" data-c="'+esc(c)+'">🏁 İade al</button>';
+      b.parentElement.appendChild(box);
+    });
+  }
+  document.addEventListener('click',e=>{const q=e.target.closest('.kg-qa button');if(q){e.preventDefault();kgQA(q.dataset.q,q.dataset.c)}});
+  let t=null;
+  function run(){strip();quick()}
+  setInterval(run,1500); setTimeout(run,500);
 })();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
