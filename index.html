@@ -9863,7 +9863,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
 })();
 </script><script id="rc-surum">
 (function(){
-  const V='v8 · 03.12.2026';
+  const V='v9 · 03.12.2026';
   function badge(){
     if(document.getElementById('kgSurum'))return;
     const b=document.createElement('span');b.id='kgSurum';b.textContent=V;
@@ -9904,6 +9904,17 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
   setInterval(enh,500);
   document.addEventListener('input',()=>setTimeout(enh,20),true);
   document.addEventListener('change',()=>setTimeout(enh,20),true);
+})();
+</script><script id="rc-v9">
+(function(){
+  // Araç takvimi açılınca tahtayı hemen çiz (boş ekran yerine)
+  setInterval(()=>{
+    const c=document.getElementById('calendar'), body=document.getElementById('calBody');
+    if(!c||!body||!c.classList.contains('active'))return;
+    if(body.innerHTML.trim()!=='')return;
+    const b=[...c.querySelectorAll('button')].find(x=>x.textContent.trim()==='Bugün');
+    if(b)b.click();
+  },700);
 })();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
