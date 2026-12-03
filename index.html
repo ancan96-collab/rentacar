@@ -1289,16 +1289,26 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
       const password = global.prompt('Şifrenizi yazın (ilk kez ise yeni bir şifre belirleyin, en az 6 karakter):') || '';
       if (password.length < 6) { global.alert('Şifre en az 6 karakter olmalı.'); return false; }
       let res = await sb.auth.signInWithPassword({ email, password });
-      if (res.error && /invalid login/i.test(res.error.message || '')) {
-        if (global.confirm('Bu bilgilerle kayıtlı bir hesap bulunamadı. Bu e-posta ile yeni hesap oluşturulsun mu?')) {
+      if (res.error) {
+        // "Invalid login credentials" hem yanlış şifre hem de yok hesap için aynı mesajı verir.
+        // Bu yüzden önce şifre sıfırlama teklif edilir.
+        if (global.confirm('Giriş yapılamadı (şifre yanlış olabilir). Şifrenizi sıfırlamak için e-postanıza bağlantı gönderilsin mi?')) {
+          const r = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split('#')[0] });
+          global.alert(r.error ? ('Gönderilemedi: ' + r.error.message) : 'Şifre sıfırlama bağlantısı e-posta adresinize gönderildi. Bağlantıdan yeni şifre belirleyip programı yeniden açın.');
+          return false;
+        }
+        if (global.confirm('Bu e-posta ile YENİ hesap oluşturulsun mu? (Bu e-posta daha önce kullanıldıysa hesap oluşmaz.)')) {
           res = await sb.auth.signUp({ email, password });
-          if (!res.error && res.data && !res.data.session) {
-            global.alert('Hesap oluşturuldu. Supabase e-posta onayı istiyorsa e-postanızdaki bağlantıya bir kez tıklayın, sonra programı yeniden açın.');
+          if (res.error) {
+            global.alert('Hesap oluşturulamadı: ' + res.error.message + '\nBu e-posta zaten kayıtlıysa şifre sıfırlama seçeneğini kullanın.');
+            return false;
+          }
+          if (res.data && !res.data.session) {
+            global.alert('Hesap oluşturuldu. E-posta onayı açıksa e-postanızdaki bağlantıya tıklayıp programı yeniden açın.');
             return false;
           }
         } else return false;
       }
-      if (res.error) { global.alert('Giriş yapılamadı: ' + res.error.message); return false; }
       const again = await sb.auth.getSession();
       if (!again.data.session) return false;
       owner = again.data.session.user;
