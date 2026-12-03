@@ -9684,6 +9684,63 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
   document.querySelectorAll('.section').forEach(sec=>obs.observe(sec,{attributes:true,attributeFilter:['class']}));
   const first=document.querySelector('.section.active'); if(first)setTimeout(()=>run(first),200);
 })();
+</script><script id="rc-drive">
+(function(){
+  const CLIENT_ID='13405135888-9e37f2d8irea9ar6kp8kbikfhe5b1nre.apps.googleusercontent.com';
+  const SCOPE='https://www.googleapis.com/auth/drive.file';
+  let token=null, tokenExp=0, gisReady=null;
+  function loadGis(){
+    if(gisReady)return gisReady;
+    gisReady=new Promise((res,rej)=>{
+      if(window.google&&window.google.accounts&&window.google.accounts.oauth2)return res();
+      const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
+      sc.onload=()=>res();sc.onerror=()=>{gisReady=null;rej(new Error('Google giriş kitaplığı yüklenemedi (internet bağlantısını kontrol edin).'))};
+      document.head.appendChild(sc);
+    });
+    return gisReady;
+  }
+  function getToken(){
+    return loadGis().then(()=>new Promise((res,rej)=>{
+      if(token&&Date.now()<tokenExp-60000)return res(token);
+      const client=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,
+        callback:r=>{ if(r&&r.access_token){token=r.access_token;tokenExp=Date.now()+(Number(r.expires_in)||3600)*1000;res(token)} else rej(new Error(r&&r.error?('Google izni alınamadı: '+r.error):'İzin verilmedi'))},
+        error_callback:e=>rej(new Error('Google penceresi açılamadı: '+(e&&e.type||'bilinmeyen hata')))});
+      client.requestAccessToken({prompt: token?'':'consent'});
+    }));
+  }
+  function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())}
+  async function uploadBackup(){
+    const data={...db,rates,lists,exportedAt:new Date().toISOString(),formatVersion:2};
+    const name='kirala-go-yedek-'+stamp()+'.json';
+    const boundary='kgbound'+Math.random().toString(36).slice(2);
+    const meta=JSON.stringify({name:name,mimeType:'application/json'});
+    const body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+'\r\n--'+boundary+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify(data)+'\r\n--'+boundary+'--';
+    const t=await getToken();
+    const r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,size',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'multipart/related; boundary='+boundary},body:body});
+    if(!r.ok){const txt=await r.text();throw new Error('Drive yükleme hatası ('+r.status+'): '+txt.slice(0,160))}
+    const f=await r.json();
+    localStorage.setItem('kg_drive_last',new Date().toISOString());
+    return f;
+  }
+  window.kgDriveBackup=async function(){
+    const b=document.getElementById('kgDriveBtn');
+    if(b){b.disabled=true;b.textContent='Yükleniyor…'}
+    try{
+      const f=await uploadBackup();
+      alert('Yedek Google Drive\'a kaydedildi:\n'+f.name+'\n\nDrive > Kirala Go yedekleri (drive.file izni ile) içinde görebilirsiniz.');
+    }catch(e){alert('Drive yedeği alınamadı: '+(e.message||e))}
+    finally{if(b){b.disabled=false;b.textContent='☁ Drive yedek'}}
+  };
+  function place(){
+    if(document.getElementById('kgDriveBtn'))return;
+    const plus=[...document.querySelectorAll('button')].find(x=>/^[+＋]\s*Yeni$/.test(x.textContent.trim()));
+    const btn=document.createElement('button');btn.id='kgDriveBtn';btn.type='button';btn.textContent='☁ Drive yedek';btn.title='Yedeği Google Drive\'a kaydet';
+    btn.style.cssText='border:1px solid rgba(0,229,255,.45);background:linear-gradient(135deg,#eaffff,#f1eaff);color:#0f3b5a;border-radius:12px;padding:8px 12px;font-weight:700;cursor:pointer;margin-right:8px;white-space:nowrap';
+    btn.onclick=()=>window.kgDriveBackup();
+    if(plus){plus.parentElement.insertBefore(btn,plus)}else{btn.style.cssText+=';position:fixed;top:14px;right:420px;z-index:9000';document.body.appendChild(btn)}
+  }
+  setInterval(place,1500);
+})();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
