@@ -836,6 +836,27 @@ nav.side button.active{background:linear-gradient(90deg,rgba(0,229,255,.45),rgba
 .kg-pal{border-radius:20px!important}
 .kg-pal .it:hover .tag{background:linear-gradient(90deg,#00e5ff,#7c3aed);color:#fff}
 .kg-pop{border-radius:18px!important}
+</style><style>
+/* --- Kirala Go! v4: okunabilirlik, dinamik geçişler, kullanılabilirlik --- */
+html{font-size:15px}
+body{line-height:1.5;color:#0f1d2e}
+p,li,td,label,span,small{letter-spacing:.005em}
+small,.hint,.muted,[class*=muted]{color:#4a5565!important;font-size:12.5px}
+th{font-size:12px!important;color:#3d4b5f!important;font-weight:700}
+td{font-size:14px;color:#0f1d2e}
+h1,h2,h3{color:#0b1322;letter-spacing:-.01em}
+.btn{min-height:40px;font-size:14px;padding:9px 14px}
+.btn:focus-visible,nav.side button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #00b8d9!important;outline-offset:2px}
+.card .num,.kpi .num,.stat .num{font-size:clamp(26px,2.4vw,34px)!important}
+.card small,.kpi small,.stat small{color:#334155!important;font-size:12px!important}
+.section.active{animation:kgIn .42s cubic-bezier(.2,.8,.2,1)}
+.panel{transition:box-shadow .25s ease,transform .25s ease}
+.panel:hover{box-shadow:0 1px 2px rgba(16,40,70,.06),0 10px 28px rgba(16,40,70,.09)!important}
+tbody tr{transition:background .15s ease}
+nav.side button{min-height:44px;font-size:14.5px!important;font-weight:600}
+input,select,textarea{font-size:14.5px;min-height:40px}
+.kg-count{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
@@ -9643,6 +9664,25 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
   };
   document.body.appendChild(btn);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&box){box.remove();box=null}});
+})();
+</script><script id="rc-v4">
+(function(){
+  // Sayılar açılışta sayarak gelir (yalnızca saf tam sayı olan değerler)
+  function countUp(el){
+    if(el.dataset.kgc)return;
+    const raw=(el.textContent||'').trim();
+    if(!/^-?\d{1,9}$/.test(raw))return;
+    el.dataset.kgc='1';
+    const to=parseInt(raw,10), t0=performance.now(), dur=600;
+    const step=t=>{const k=Math.min(1,(t-t0)/dur);const e=1-Math.pow(1-k,3);el.textContent=String(Math.round(to*e));if(k<1)requestAnimationFrame(step)};
+    el.textContent='0'; requestAnimationFrame(step);
+  }
+  function run(sec){ sec.querySelectorAll('.card .num,.kpi .num,.stat .num').forEach(countUp) }
+  const obs=new MutationObserver(ms=>{
+    ms.forEach(m=>{ if(m.target.classList&&m.target.classList.contains('section')&&m.target.classList.contains('active')){ delete m.target.dataset.kgRan; setTimeout(()=>run(m.target),60) } });
+  });
+  document.querySelectorAll('.section').forEach(sec=>obs.observe(sec,{attributes:true,attributeFilter:['class']}));
+  const first=document.querySelector('.section.active'); if(first)setTimeout(()=>run(first),200);
 })();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
