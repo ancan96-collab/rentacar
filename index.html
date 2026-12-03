@@ -877,6 +877,18 @@ input,select,textarea{font-size:14.5px;min-height:40px}
 .kg-qa{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .kg-qa button{border:1px solid rgba(124,58,237,.35);background:#fff;color:#2b1a5c;border-radius:10px;padding:6px 10px;font-weight:700;font-size:12.5px;cursor:pointer;transition:background .15s ease,color .15s ease}
 .kg-qa button:hover{background:linear-gradient(90deg,#00e5ff,#7c3aed);color:#fff;border-color:transparent}
+</style><style>
+/* --- v8: kiralama formu adım çubuğu ve ilerleme --- */
+#rentalForm .steps{display:flex!important;gap:10px;flex-wrap:wrap;margin:6px 0 4px;padding:6px;border-radius:16px;background:linear-gradient(180deg,#f7fafe,#eef4fb);border:1px solid #dde7f2}
+#rentalForm .steps button{flex:1 1 200px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:12px;border:1px solid transparent;background:#fff;color:#334155;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 1px 2px rgba(16,40,70,.06);transition:all .25s ease}
+#rentalForm .steps button:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(16,40,70,.10)}
+#rentalForm .steps button.on{background:linear-gradient(90deg,#00b8d9,#7c3aed);color:#fff;box-shadow:0 8px 22px rgba(124,58,237,.30)}
+#rentalForm .steps button i{font-style:normal;font-weight:600;opacity:.85;font-size:12px}
+#rentalForm .kg-prog{height:6px;border-radius:999px;background:#e3ebf5;overflow:hidden;margin:6px 2px 10px}
+#rentalForm .kg-prog i{display:block;height:100%;width:33%;background:linear-gradient(90deg,#00e5ff,#7c3aed);border-radius:999px;transition:width .4s ease}
+#rentalForm .kg-hint{font-size:13px;padding:8px 12px;border-radius:10px;margin:2px 0 10px;background:#fff7e6;border:1px solid #ffd58a;color:#7a4a00}
+#rentalForm .kg-hint.ok{background:#e9f8ef;border-color:#a8e0bd;color:#17683a}
+#rentalForm [data-step].cur{animation:kgIn .35s cubic-bezier(.2,.8,.2,1) both}
 </style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
@@ -9851,7 +9863,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
 })();
 </script><script id="rc-surum">
 (function(){
-  const V='v6 · 03.12.2026';
+  const V='v8 · 03.12.2026';
   function badge(){
     if(document.getElementById('kgSurum'))return;
     const b=document.createElement('span');b.id='kgSurum';b.textContent=V;
@@ -9860,6 +9872,38 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     document.body.appendChild(b);
   }
   setTimeout(badge,600); setInterval(badge,3000);
+})();
+</script><script id="rc-v8">
+(function(){
+  const NAMES={1:'Araç ve tarih',2:'Ücret ve durum',3:'Kasko, km, senet'};
+  function enh(){
+    const f=document.getElementById('rentalForm'); if(!f||!f.classList.contains('stepped'))return;
+    const bar=f.querySelector('.steps'); if(!bar)return;
+    if(!f.querySelector('.kg-prog')){
+      const pr=document.createElement('div');pr.className='kg-prog';pr.innerHTML='<i></i>';
+      bar.insertAdjacentElement('afterend',pr);
+      const hint=document.createElement('div');hint.className='kg-hint';hint.id='kgRfHint';
+      pr.insertAdjacentElement('afterend',hint);
+    }
+    const cur=(bar.querySelector('button.on')||{}).dataset||{s:1};
+    const n=+cur.s||1;
+    bar.querySelectorAll('button').forEach(b=>{
+      const k=+b.dataset.s; if(!b.dataset.kgn){b.dataset.kgn='1';b.innerHTML='<span>'+(k<n?'✓':k)+'</span> '+NAMES[k]+(k===3?' <i>(isteğe bağlı)</i>':'')}
+      b.querySelector('span').textContent=k<n?'✓':String(k);
+    });
+    f.querySelector('.kg-prog i').style.width=(n/3*100)+'%';
+    const req=[...f.querySelectorAll('[data-step="'+n+'"] [required]')];
+    const empty=req.filter(e=>!String(e.value||'').trim());
+    const hint=document.getElementById('kgRfHint');
+    if(hint){
+      if(n===3){hint.className='kg-hint ok';hint.textContent='Son adım: isteğe bağlı alanlar. Hazırsanız "Sözleşme kaydet" ile kaydedin.'}
+      else if(empty.length){hint.className='kg-hint';hint.textContent='Bu adımda doldurulması gereken '+empty.length+' zorunlu alan var.'}
+      else {hint.className='kg-hint ok';hint.textContent='Bu adımın zorunlu alanları tamam. Devam edebilirsiniz.'}
+    }
+  }
+  setInterval(enh,500);
+  document.addEventListener('input',()=>setTimeout(enh,20),true);
+  document.addEventListener('change',()=>setTimeout(enh,20),true);
 })();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
