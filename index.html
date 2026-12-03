@@ -9849,6 +9849,18 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
   function run(){strip();quick()}
   setInterval(run,1500); setTimeout(run,500);
 })();
+</script><script id="rc-surum">
+(function(){
+  const V='v6 · 03.12.2026';
+  function badge(){
+    if(document.getElementById('kgSurum'))return;
+    const b=document.createElement('span');b.id='kgSurum';b.textContent=V;
+    b.title='Yayındaki sürüm: bu etiket yeni dosyada görünür';
+    b.style.cssText='position:fixed;left:10px;bottom:6px;font-size:10.5px;color:#4a5565;background:rgba(255,255,255,.85);border:1px solid #d6dde6;border-radius:999px;padding:2px 9px;z-index:9000;font-weight:700';
+    document.body.appendChild(b);
+  }
+  setTimeout(badge,600); setInterval(badge,3000);
+})();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
