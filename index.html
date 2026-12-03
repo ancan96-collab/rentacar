@@ -857,6 +857,13 @@ nav.side button{min-height:44px;font-size:14.5px!important;font-weight:600}
 input,select,textarea{font-size:14.5px;min-height:40px}
 .kg-count{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style><style>
+/* --- v5: KPI ikonları ve boş durum kartları --- */
+.kg-ic{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:10px;margin-right:8px;font-size:15px;background:linear-gradient(135deg,rgba(0,229,255,.18),rgba(124,58,237,.16));vertical-align:middle}
+.kg-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:26px 16px;color:#334155;text-align:center}
+.kg-empty .big{font-size:30px;opacity:.85}
+.kg-empty b{font-size:15px;color:#0b1322}
+.kg-empty span{font-size:13px;color:#4a5565}
 </style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
@@ -9740,6 +9747,29 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     if(plus){plus.parentElement.insertBefore(btn,plus)}else{btn.style.cssText+=';position:fixed;top:14px;right:420px;z-index:9000';document.body.appendChild(btn)}
   }
   setInterval(place,1500);
+})();
+</script><script id="rc-v5">
+(function(){
+  const ICON=[[/müsait/i,'🚗'],[/aktif kiralama/i,'🔑'],[/bugün iade/i,'📅'],[/geciken/i,'⏰'],[/bakım/i,'🛠'],[/yaklaşan hatırlatma/i,'🔔'],[/gelir/i,'💰'],[/gider/i,'🧾'],[/cari/i,'👤'],[/fatura/i,'🧾']];
+  function icons(){
+    document.querySelectorAll('.card small, .kpi small, .stat small').forEach(sm=>{
+      if(sm.dataset.kgi)return; const t=sm.textContent||'';
+      const hit=ICON.find(([re])=>re.test(t)); if(!hit)return;
+      sm.dataset.kgi='1';
+      const ic=document.createElement('span');ic.className='kg-ic';ic.textContent=hit[1];
+      sm.parentElement&&sm.parentElement.insertBefore(ic,sm);
+    });
+  }
+  function empties(){
+    document.querySelectorAll('td,div,p').forEach(el=>{
+      if(el.dataset.kge||el.children.length>1)return;
+      if((el.textContent||'').trim()!=='Henüz kayıt yok.')return;
+      el.dataset.kge='1';
+      el.innerHTML='<div class="kg-empty"><div class="big">📭</div><b>Henüz kayıt yok</b><span>Yeni kayıt eklemek için sağ alttaki + düğmesini kullanın.</span></div>';
+    });
+  }
+  function run(){icons();empties()}
+  setInterval(run,1500); setTimeout(run,400);
 })();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
