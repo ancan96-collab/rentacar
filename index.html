@@ -1281,6 +1281,15 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
 
   async function init(url, anonKey) {
     sb = global.supabase.createClient(url, anonKey);
+    // Şifre sıfırlama bağlantısından gelindiyse yeni şifre iste
+    if (/type=recovery/.test(location.hash) || /type=recovery/.test(location.search)) {
+      const np = (global.prompt('Yeni şifrenizi yazın (en az 6 karakter):') || '');
+      if (np.length < 6) { global.alert('Şifre en az 6 karakter olmalı. Sayfayı yenileyip bağlantıyı tekrar kullanın.'); return false; }
+      const up = await sb.auth.updateUser({ password: np });
+      if (up.error) { global.alert('Şifre güncellenemedi: ' + up.error.message); return false; }
+      global.alert('Yeni şifreniz kaydedildi. Adres çubuğundaki bağlantı kısmı temizlenecek.');
+      history.replaceState(null, '', location.pathname);
+    }
     const { data } = await sb.auth.getSession();
     if (!data.session) {
       // E-posta + şifre ile giriş (bağlantı yok). İlk kez kullanıcı yoksa hesap oluşturulur.
