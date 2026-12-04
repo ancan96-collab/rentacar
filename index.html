@@ -9964,7 +9964,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
 })();
 </script><script id="rc-surum">
 (function(){
-  const V='v12 · 03.12.2026';
+  const V='v13 · 03.12.2026';
   function badge(){
     if(document.getElementById('kgSurum'))return;
     const b=document.createElement('span');b.id='kgSurum';b.textContent=V;
@@ -10210,16 +10210,43 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     document.getElementById('kwBack').style.visibility=S.step===0?'hidden':'visible';
     const nx=document.getElementById('kwNext'); nx.textContent=S.step===3?'✅ Kiralamayı kaydet':'İleri →';
     const b=document.getElementById('kwBody');
-    if(S.step===0)b.innerHTML=stepCust();
+    if(S.step===0)b.innerHTML=S.nc?stepNew():stepCust();
     if(S.step===1)b.innerHTML=stepVeh();
     if(S.step===2)b.innerHTML=stepPay();
     if(S.step===3)b.innerHTML=stepSum();
     bind();
     info();
   }
+  function stepNew(){
+    const N=S.ncf||{};
+    return '<h4>Yeni müşteri</h4><div class="sub">Kaydedince müşteri listeye eklenir ve otomatik seçilir.</div>'+
+      '<div class="kw-two"><div class="kw-field"><label>Tip</label><select id="kwNcType">'+['Bireysel','Kurumsal','Yabancı'].map(t=>'<option '+((N.type||'Bireysel')===t?'selected':'')+'>'+t+'</option>').join('')+'</select></div>'+
+      '<div class="kw-field"><label>Ad soyad / unvan *</label><input id="kwNcName" value="'+esc(N.name||'')+'" placeholder="Örn: Ahmet Yılmaz"></div></div>'+
+      '<div class="kw-two"><div class="kw-field"><label>TC kimlik / vergi no</label><input id="kwNcId" value="'+esc(N.id||'')+'"></div><div class="kw-field"><label>Telefon</label><input id="kwNcPhone" value="'+esc(N.phone||'')+'" placeholder="0532 ..."></div></div>'+
+      '<div class="kw-two"><div class="kw-field"><label>E-posta</label><input id="kwNcMail" value="'+esc(N.mail||'')+'"></div><div class="kw-field"><label>Ehliyet no (isteğe bağlı)</label><input id="kwNcLic" value="'+esc(N.lic||'')+'"></div></div>'+
+      '<div class="kw-field"><label>Adres</label><input id="kwNcAddr" value="'+esc(N.addr||'')+'"></div>'+
+      '<div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn" type="button" id="kwNcCancel">Vazgeç</button><button class="btn primary" type="button" id="kwNcSave">Müşteriyi kaydet ve seç</button></div>';
+  }
+  function saveNewCustomer(){
+    const v=id=>{const el=document.getElementById(id);return el?el.value.trim():''};
+    const name=v('kwNcName');
+    if(!name){alert('Ad soyad / unvan zorunlu.');return}
+    const type=v('kwNcType')||'Bireysel';
+    let m=0;rows('customers').forEach(c=>{const x=/^M(\d+)$/.exec(c.code||'');if(x)m=Math.max(m,+x[1])});
+    const code='M'+String(m+1).padStart(4,'0');
+    const id=v('kwNcId');
+    const c={_id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)),code,type,name,
+      recordKind:'Cari',citizenship:'T.C.',structure:type==='Kurumsal'?'Tüzel':'Şahıs',nationality:type==='Yabancı'?'Yabancı':'T.C.',
+      tcNo:type==='Kurumsal'?'':id, taxNo:type==='Kurumsal'?id:'',phone:v('kwNcPhone'),email:v('kwNcMail'),address:v('kwNcAddr'),
+      licenseNo:v('kwNcLic'),hasExtra:'Hayır',hasGuarantor:'Hayır',notes:'Sihirbazdan eklendi'};
+    db.customers.push(c);
+    try{save('customers')}catch(e){console.error(e)}
+    S.cust=code; S.nc=false; S.ncf=null; S.q=''; draw();
+    alert('Müşteri eklendi: '+code+' — '+name);
+  }
   function stepCust(){
     const list=rows('customers').filter(c=>!S.q||(c.name+' '+c.code+' '+(c.phone||'')).toLowerCase().includes(S.q.toLowerCase())).slice(0,60);
-    return '<h4>Müşteriyi seçin</h4><div class="sub">Listeden bir cari seçin ya da aramayla bulun. Yeni müşteriyi Cariler ekranından ekleyebilirsiniz.</div>'+
+    return '<h4>Müşteriyi seçin</h4><div class="sub">Listeden bir cari seçin, aramayla bulun ya da yeni müşteri ekleyin.</div><button class="btn" type="button" id="kwNewBtn" style="margin-bottom:10px">＋ Yeni müşteri ekle</button>'+
       '<div class="kw-field"><input id="kwQ" placeholder="Ad, kod veya telefon ara…" value="'+esc(S.q)+'"></div>'+
       '<div class="kw-grid">'+(list.map(c=>'<button type="button" class="kw-card '+(S.cust===c.code?'sel':'')+'" data-cust="'+esc(c.code)+'"><div class="t">'+esc(c.name||'—')+'</div><div class="s">'+esc(c.code)+' · '+esc(c.phone||'telefon yok')+'</div><span class="tag">'+esc(c.type||'Bireysel')+'</span></button>').join('')||'<div>Eşleşen müşteri yok.</div>')+'</div>';
   }
@@ -10255,6 +10282,9 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
       '<tr><td><b>Toplam</b></td><td class="r"><span class="kw-big">'+money(tot,S.currency)+'</span></td></tr></table>';
   }
   function bind(){
+    const nb=document.getElementById('kwNewBtn'); if(nb)nb.onclick=()=>{S.nc=true;draw()};
+    const cb=document.getElementById('kwNcCancel'); if(cb)cb.onclick=()=>{S.nc=false;draw()};
+    const sb=document.getElementById('kwNcSave'); if(sb)sb.onclick=saveNewCustomer;
     const q=document.getElementById('kwQ'); if(q)q.oninput=e=>{S.q=e.target.value;draw();setTimeout(()=>{const n=document.getElementById('kwQ');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},0)};
     const vq=document.getElementById('kwVQ'); if(vq)vq.oninput=e=>{S.vq=e.target.value;draw();setTimeout(()=>{const n=document.getElementById('kwVQ');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},0)};
     document.querySelectorAll('[data-cust]').forEach(b=>b.onclick=()=>{S.cust=b.dataset.cust;draw()});
@@ -10280,6 +10310,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     return true;
   }
   function next(){
+    if(S.step===0&&S.nc){saveNewCustomer();return}
     // Adım içi alanlardan son değerleri oku
     const st=document.getElementById('kwStart'); if(st)S.start=st.value;
     const en=document.getElementById('kwEnd'); if(en)S.end=en.value;
