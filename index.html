@@ -990,6 +990,32 @@ html.kg-dark .kw-field input,html.kg-dark .kw-field select{background:#0e1a30;bo
 .kw-f .btn{min-width:120px}
 .kw-big{font-size:24px;font-weight:900;background:linear-gradient(90deg,#0891b2,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
 @media (max-width:640px){.kw-two{grid-template-columns:1fr}.kw-steps div{font-size:11px}.kw-body{min-height:0}}
+</style><style>
+/* --- v14: Ana ekran sekmeleri, araç kartları, cari özet paneli --- */
+.kg-dtabs{display:flex;gap:6px;flex-wrap:wrap;background:#eef3f9;border:1px solid #dde7f2;border-radius:14px;padding:5px;margin:10px 0 14px;width:max-content;max-width:100%}
+.kg-dtabs button{border:none;background:transparent;padding:9px 16px;border-radius:10px;font-weight:700;color:#37516e;cursor:pointer;transition:all .2s ease;font-size:14px}
+.kg-dtabs button.on{background:linear-gradient(90deg,#00b8d9,#7c3aed);color:#fff;box-shadow:0 6px 16px rgba(124,58,237,.28)}
+.kg-vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:10px 0 16px}
+.kg-vc{background:#fff;border-radius:16px;padding:14px 14px 12px 16px;border:1px solid #e3eaf3;border-left:6px solid #9aa8b6;box-shadow:0 4px 14px rgba(16,40,70,.06);transition:transform .18s ease,box-shadow .18s ease}
+.kg-vc:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(16,40,70,.12)}
+.kg-vc .p{font-weight:800;font-size:16px;color:#0b1322}
+.kg-vc .m{font-size:13px;color:#4a5565;margin-top:2px}
+.kg-vc .st{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 10px;margin-top:8px}
+.kg-vc .r{display:flex;justify-content:space-between;font-size:12.5px;margin-top:8px;color:#37516e;gap:8px}
+.kg-vc .r b{color:#0b1322}
+.kg-vc.s-m{border-left-color:#1e8e3e}.kg-vc.s-m .st{background:#e6f4ea;color:#17683a}
+.kg-vc.s-k{border-left-color:#e08a1e}.kg-vc.s-k .st{background:#fff3e0;color:#8a5200}
+.kg-vc.s-b{border-left-color:#b54747}.kg-vc.s-b .st{background:#fdecea;color:#8c1d1d}
+.kg-vc.s-d{border-left-color:#5b6b7f}.kg-vc.s-d .st{background:#eef1f5;color:#37516e}
+.kg-cari{position:fixed;right:16px;top:96px;bottom:16px;width:340px;background:#fff;border-radius:18px;box-shadow:0 20px 60px rgba(16,40,70,.25);border:1px solid rgba(0,229,255,.3);z-index:8800;overflow:auto;padding:16px 16px 20px;animation:kgIn .3s cubic-bezier(.2,.8,.2,1) both}
+.kg-cari h3{margin:0 0 2px;font-size:17px}
+.kg-cari .k{font-size:12.5px;color:#4a5565;margin-bottom:10px}
+.kg-cari .box{background:#f5f8fc;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13.5px}
+.kg-cari .box b{display:block;font-size:18px;margin-top:2px}
+.kg-cari .x{float:right;border:1px solid #d6dde6;background:#fff;border-radius:10px;padding:4px 10px;cursor:pointer;font-weight:700}
+html.kg-dark .kg-cari,html.kg-dark .kg-vc{background:#121d33;color:#e6eef8}
+html.kg-dark .kg-cari .box{background:#18263f}
+@media (max-width:820px){.kg-cari{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:70vh}.kg-vgrid{grid-template-columns:1fr}}
 </style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
@@ -9964,7 +9990,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
 })();
 </script><script id="rc-surum">
 (function(){
-  const V='v13 · 03.12.2026';
+  const V='v14 · 03.12.2026';
   function badge(){
     if(document.getElementById('kgSurum'))return;
     const b=document.createElement('span');b.id='kgSurum';b.textContent=V;
@@ -10353,6 +10379,105 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
   setInterval(place,1000);
   document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='n'){e.preventDefault();e.stopImmediatePropagation();S.step=0;open()}},true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+})();
+</script><script id="rc-v14">
+(function(){
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const rows=k=>((typeof db!=='undefined'&&db[k])||[]).filter(x=>x);
+  const money=n=>(Number(n)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺';
+  const ym=new Date().toISOString().slice(0,7);
+  const DASH_KEEP=['syncBar','H1','sub','note'];
+
+  // 1) Ana ekran sekmeleri
+  function dashTabs(){
+    const d=document.getElementById('dashboard'); if(!d||d.dataset.kgt)return;
+    const kids=[...d.children];
+    if(kids.length<5)return;
+    d.dataset.kgt='1';
+    const sub=d.querySelector('.sub')||d.querySelector('h1');
+    const bar=document.createElement('div');bar.className='kg-dtabs';bar.id='kgDtabs';
+    const TABS=[['ov','Özet'],['ops','Operasyon'],['rem','Hatırlatma & aylık']];
+    bar.innerHTML=TABS.map((t,i)=>'<button type="button" data-g="'+t[0]+'" class="'+(i===0?'on':'')+'">'+t[1]+'</button>').join('');
+    const groupOf=el=>{
+      const t=(el.textContent||'');
+      if(/Operasyon Kontrolü|Bakım ve belge takibi|📌 Bugün/.test(t))return 'ops';
+      if(/hatırlatmaları|Yaklaşan iade|Aylık özet/.test(t))return 'rem';
+      return 'ov';
+    };
+    kids.forEach(el=>{
+      if(DASH_KEEP.includes(el.id)||el.tagName==='H1'||el.classList.contains('sub')||el.id==='kgDtabs')return;
+      el.dataset.kgg=groupOf(el);
+    });
+    (sub||d.firstElementChild).insertAdjacentElement('afterend',bar);
+    const show=g=>{
+      d.querySelectorAll('[data-kgg]').forEach(el=>{el.style.display=el.dataset.kgg===g?'':'none'});
+      bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.g===g));
+    };
+    bar.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.g)});
+    show('ov');
+  }
+
+  // 2) Araç kartları
+  function vehCls(st){st=(st||'').toLowerCase();if(/bak/.test(st))return 's-b';if(/kirada|kiralı/.test(st))return 's-k';if(/müsait|musait/.test(st))return 's-m';return 's-d'}
+  function vehGrid(){
+    const v=document.getElementById('vehicles'); if(!v||document.getElementById('kgVG'))return;
+    const h=v.querySelector('h1'); if(!h)return;
+    const wrap=document.createElement('div');wrap.id='kgVG';
+    wrap.innerHTML='<div style="font-weight:800;margin:4px 0 4px">🧩 Araç kartları</div><div class="kg-vgrid" id="kgVGrid"></div>';
+    h.insertAdjacentElement('afterend',wrap);
+    draw();
+  }
+  function draw(){
+    const g=document.getElementById('kgVGrid'); if(!g)return;
+    const list=rows('vehicles');
+    g.innerHTML=list.map(x=>{
+      const inc=rows('rentals').filter(r=>r.plate===x.plate&&String(r.start||'').startsWith(ym)&&r.status!=='İptal').reduce((a,r)=>a+Number(r.total||0),0)
+        + rows('income').filter(i=>i.plate===x.plate&&i.type==='Gelir'&&String(i.date||'').startsWith(ym)).reduce((a,i)=>a+Number(i.amount||0),0);
+      const last=rows('income').filter(i=>i.plate===x.plate&&/bakım/i.test(i.category||'')).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+      const next=last?new Date(new Date(last.date+'T00:00:00').getTime()+182*864e5).toISOString().slice(0,10):'—';
+      return '<div class="kg-vc '+vehCls(x.status)+'"><div class="p">'+esc(x.plate)+'</div><div class="m">'+esc((x.brand||'')+' '+(x.model||''))+' · '+esc(x.year||'')+'</div>'+
+        '<span class="st">'+esc(x.status||'Müsait')+'</span>'+
+        '<div class="r"><span>Km</span><b>'+esc(x.km||'—')+'</b></div>'+
+        '<div class="r"><span>Bu ay gelir</span><b>'+money(inc)+'</b></div>'+
+        '<div class="r"><span>Son bakım</span><b>'+(last?esc(last.date):'—')+'</b></div>'+
+        '<div class="r"><span>Sonraki (tahmini)</span><b>'+esc(next)+'</b></div></div>';
+    }).join('')||'<div>Henüz araç yok.</div>';
+  }
+
+  // 3) Cari özet paneli
+  let cariOpen=null;
+  function openCari(code){
+    const c=rows('customers').find(x=>x.code===code); if(!c)return;
+    closeCari();
+    const rs=rows('rentals').filter(r=>r.code===code&&r.status!=='İptal');
+    const aktif=rs.filter(r=>r.status==='Aktif');
+    const borc=rs.reduce((a,r)=>{const paid=rows('ledger').filter(l=>l.contract===r.contract&&Number(l.credit)>0).reduce((q,l)=>q+Number(l.credit),0);return a+Math.max(0,Number(r.total||0)-paid)},0);
+    const lastT=rows('ledger').filter(l=>l.code===code&&Number(l.credit)>0).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+    const kefil=rows('customers').filter(k=>k.guarantorCode===code||(rows('rentals').some(r=>r.code===code&&r.guarantorCode===k.code)));
+    const box=document.createElement('div');box.className='kg-cari';box.id='kgCari';
+    box.innerHTML='<button class="x" type="button" id="kgCariX">Kapat</button><h3>'+esc(c.name||'—')+'</h3><div class="k">'+esc(c.code)+' · '+esc(c.type||'Bireysel')+'</div>'+
+      '<div style="font-size:13.5px;line-height:1.7">📞 '+esc(c.phone||'—')+'<br>✉ '+esc(c.email||'—')+'<br>📍 '+esc(c.address||c.foreignAddress||'—')+'<br>🪪 '+esc(c.tcNo||c.taxNo||'—')+'</div>'+
+      '<div class="box">Aktif kiralama<b>'+aktif.length+'</b></div>'+
+      '<div class="box">Toplam kayıtlı sözleşme<b>'+rs.length+'</b></div>'+
+      '<div class="box">Kalan borç<b style="color:'+(borc>0?'#c62828':'#1e8e3e')+'">'+money(borc)+'</b></div>'+
+      '<div class="box">Son tahsilat<b style="font-size:15px">'+(lastT?esc(lastT.date)+' · '+money(lastT.credit):'—')+'</b></div>'+
+      '<div class="box">Kefil<b style="font-size:14px">'+(kefil.length?kefil.map(k=>esc(k.name)).join(', '):'Yok')+'</b></div>'+
+      '<div style="font-size:12px;opacity:.7;margin-top:8px">Sözleşmeler: '+(rs.slice(0,6).map(r=>esc(r.contract)).join(', ')||'—')+'</div>';
+    document.body.appendChild(box);
+    document.getElementById('kgCariX').onclick=closeCari;
+    cariOpen=code;
+  }
+  function closeCari(){const b=document.getElementById('kgCari');if(b)b.remove();cariOpen=null}
+  window.addEventListener('click',e=>{
+    const tr=e.target.closest&&e.target.closest('#customers tr'); if(!tr||e.target.closest('button,a,input,select'))return;
+    const m=/M\d{4}/.exec(tr.innerText||''); if(!m)return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    openCari(m[0]);
+  },true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCari()});
+
+  function run(){dashTabs();vehGrid();draw()}
+  setInterval(run,1200); setTimeout(run,500);
 })();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
