@@ -889,6 +889,19 @@ input,select,textarea{font-size:14.5px;min-height:40px}
 #rentalForm .kg-hint{font-size:13px;padding:8px 12px;border-radius:10px;margin:2px 0 10px;background:#fff7e6;border:1px solid #ffd58a;color:#7a4a00}
 #rentalForm .kg-hint.ok{background:#e9f8ef;border-color:#a8e0bd;color:#17683a}
 #rentalForm [data-step].cur{animation:kgIn .35s cubic-bezier(.2,.8,.2,1) both}
+</style><style>
+/* --- v10: Araç karlılık raporu + oturum güvenliği --- */
+.kg-rep{margin:0 0 16px;padding:16px 18px;border-radius:16px;background:#fff;border:1px solid rgba(124,58,237,.18);box-shadow:0 6px 22px rgba(16,40,70,.06)}
+.kg-rep h3{margin:0 0 4px;font-size:17px}
+.kg-rep .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.kg-rep input[type=date]{min-height:38px;border:1px solid #d6dde6;border-radius:10px;padding:6px 10px}
+.kg-rep table{width:100%;border-collapse:collapse;font-size:13.5px}
+.kg-rep th{text-align:left;font-size:11.5px;color:#3d4b5f;background:#f5f8fc;padding:8px;text-transform:uppercase;letter-spacing:.04em}
+.kg-rep td{padding:8px;border-bottom:1px solid #eef2f7}
+.kg-rep td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kg-bar{height:8px;border-radius:999px;background:#e8eef6;overflow:hidden;min-width:90px}
+.kg-bar i{display:block;height:100%;background:linear-gradient(90deg,#00e5ff,#7c3aed);border-radius:999px}
+.kg-pos{color:#1e8e3e;font-weight:800}.kg-neg{color:#c62828;font-weight:800}
 </style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
@@ -1459,7 +1472,7 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
   // ---- yardımcılar ----
   function strip(o) { const c = { ...o }; delete c._id; return c; }
 
-  global.RC = { init, bootstrap, saveDataset, saveSettings, nextSeq, uploadPhoto,
+  global.RC = { signOut: async () => { try { if (sb) await sb.auth.signOut(); } catch (e) {} }, init, bootstrap, saveDataset, saveSettings, nextSeq, uploadPhoto,
                 ready: () => !!sb, session: () => owner };
 })(window);
 
@@ -9863,7 +9876,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
 })();
 </script><script id="rc-surum">
 (function(){
-  const V='v9 · 03.12.2026';
+  const V='v10 · 03.12.2026';
   function badge(){
     if(document.getElementById('kgSurum'))return;
     const b=document.createElement('span');b.id='kgSurum';b.textContent=V;
@@ -9915,6 +9928,66 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     const b=[...c.querySelectorAll('button')].find(x=>x.textContent.trim()==='Bugün');
     if(b)b.click();
   },700);
+})();
+</script><script id="rc-v10">
+(function(){
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const rows=k=>((typeof db!=='undefined'&&db[k])||[]).filter(x=>x);
+  const money=n=>(Number(n)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺';
+  const day=d=>new Date(d+'T00:00:00').getTime();
+  const DAY=864e5;
+  function overlapDays(a,b,from,to){const s=Math.max(day(a),from),e=Math.min(day(b),to);return e>=s?Math.round((e-s)/DAY)+1:0}
+  function calc(from,to){
+    const f=day(from), t=day(to), span=Math.max(1,Math.round((t-f)/DAY)+1);
+    const out=[];
+    rows('vehicles').forEach(v=>{
+      const rs=rows('rentals').filter(r=>r.plate===v.plate&&r.status!=='İptal'&&r.start&&r.end);
+      const kira=rs.reduce((a,r)=>a+(overlapDays(r.start,r.end,f,t)>0?Number(r.total||0):0),0);
+      const days=rs.reduce((a,r)=>a+overlapDays(r.start,r.end,f,t),0);
+      const ek=rows('income').filter(x=>x.plate===v.plate&&x.type==='Gelir'&&x.date>=from&&x.date<=to).reduce((a,x)=>a+Number(x.amount||0),0);
+      const gid=rows('income').filter(x=>x.plate===v.plate&&x.type==='Gider'&&x.date>=from&&x.date<=to).reduce((a,x)=>a+Number(x.amount||0),0);
+      const gel=kira+ek, net=gel-gid, occ=Math.min(100,Math.round(days/span*100));
+      out.push({plate:v.plate,name:(v.brand||'')+' '+(v.model||''),gel,gid,net,days,occ});
+    });
+    return out.sort((a,b)=>b.net-a.net);
+  }
+  function panel(){
+    const fin=document.getElementById('finance'); if(!fin||document.getElementById('kgKarRep'))return;
+    const head=fin.querySelector('h1,h2')||fin.firstElementChild; if(!head)return;
+    const now=new Date(),first=new Date(now.getFullYear(),now.getMonth(),1).toISOString().slice(0,10),last=new Date().toISOString().slice(0,10);
+    const box=document.createElement('div');box.className='kg-rep';box.id='kgKarRep';
+    box.innerHTML='<h3>🚘 Araç karlılık ve doluluk raporu</h3><div style="font-size:12.5px;color:#4a5565">Seçilen tarih aralığında her aracın geliri, gideri, net sonucu ve doluluk oranı. Gelir: kiralama tutarları + ek gelirler. Gider: araca bağlı tüm giderler.</div>'+
+      '<div class="row"><label style="font-size:13px;font-weight:700">Başlangıç <input type="date" id="kkFrom" value="'+first+'"></label><label style="font-size:13px;font-weight:700">Bitiş <input type="date" id="kkTo" value="'+last+'"></label><button class="btn primary" type="button" id="kkRun">Raporu hazırla</button><button class="btn" type="button" id="kkCsv">⬇ Excel (CSV) indir</button></div><div id="kkOut"></div>';
+    head.insertAdjacentElement('afterend',box);
+    const run=()=>{
+      const from=document.getElementById('kkFrom').value, to=document.getElementById('kkTo').value;
+      if(!from||!to||from>to){document.getElementById('kkOut').innerHTML='<div style="color:#c62828">Tarih aralığını kontrol edin.</div>';return}
+      const data=calc(from,to); window.__kkData={from,to,data};
+      const tg=data.reduce((a,x)=>a+x.gel,0),tgd=data.reduce((a,x)=>a+x.gid,0),tn=tg-tgd;
+      document.getElementById('kkOut').innerHTML='<div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0"><div><b>Toplam gelir:</b> '+money(tg)+'</div><div><b>Toplam gider:</b> '+money(tgd)+'</div><div><b>Net:</b> <span class="'+(tn<0?'kg-neg':'kg-pos')+'">'+money(tn)+'</span></div></div>'+
+        (data.length?'<table><tr><th>Plaka</th><th>Araç</th><th class="n">Gelir</th><th class="n">Gider</th><th class="n">Net</th><th>Doluluk</th></tr>'+data.map(x=>'<tr><td><b>'+esc(x.plate)+'</b></td><td>'+esc(x.name)+'</td><td class="n">'+money(x.gel)+'</td><td class="n">'+money(x.gid)+'</td><td class="n '+(x.net<0?'kg-neg':'kg-pos')+'">'+money(x.net)+'</td><td><div style="display:flex;align-items:center;gap:8px"><div class="kg-bar" style="flex:1"><i style="width:'+x.occ+'%"></i></div><span style="font-weight:700;min-width:40px">%'+x.occ+'</span></div></td></tr>').join('')+'</table>':'<div>Araç kaydı yok.</div>');
+    };
+    document.getElementById('kkRun').onclick=run;
+    document.getElementById('kkCsv').onclick=()=>{
+      if(!window.__kkData){run()}
+      const d=window.__kkData; if(!d)return;
+      const head=['Plaka','Araç','Gelir','Gider','Net','Kiralanan gün','Doluluk %'];
+      const lines=[head.join(';')].concat(d.data.map(x=>[x.plate,x.name,x.gel.toFixed(2),x.gid.toFixed(2),x.net.toFixed(2),x.days,x.occ].join(';')));
+      const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='arac-karlilik-'+d.from+'-'+d.to+'.csv';document.body.appendChild(a);a.click();a.remove();
+    };
+    run();
+  }
+  setInterval(panel,1200);
+  // Oturum güvenliği: 30 dk hareketsizlikten sonra otomatik çıkış
+  const LIMIT=30*60*1000; let last=Date.now();
+  ['click','keydown','mousemove','touchstart','scroll'].forEach(ev=>document.addEventListener(ev,()=>{last=Date.now()},{passive:true}));
+  setInterval(()=>{
+    if(Date.now()-last>LIMIT&&window.RC&&RC.session&&RC.session()){
+      alert('30 dakikadır işlem yapılmadığı için oturum güvenlik gereği kapatılıyor. Lütfen tekrar giriş yapın.');
+      RC.signOut().finally(()=>location.reload());
+    }
+  },30000);
 })();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
