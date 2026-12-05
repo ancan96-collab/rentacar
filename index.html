@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr"><head><style id="kg-hide-warn-real">#kgWarn,.kg-warnbox{display:none!important}</style><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kirala Go! | Filo ve Finans Yönetimi</title>
+<html lang="tr"><head><style id="kg-fh-bal">#bookBody .fh-bals{display:none!important}#phonebook.fh-show-bal #bookBody .fh-bals{display:flex!important}</style><style id="kg-hide-warn-real">#kgWarn,.kg-warnbox{display:none!important}</style><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kirala Go! | Filo ve Finans Yönetimi</title>
 <style>:root{--blue:#1769aa;--navy:#17324d;--bg:#f3f7fb;--line:#dce6ef;--muted:#6c7e90;--green:#16845b;--red:#b54747}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);font:14px/1.45 "Segoe UI",Arial,sans-serif;color:#203449}
@@ -2702,6 +2702,7 @@ function fdBuild(){
   if(isC&&sh.price){const cur=r?.currency||'TRY',tot=Number(r?.total||0),paid=Number(r?.paid||0);h+=`<div class="fd-sec"><h4>KİRALAMA BEDELİ VE SÜRE</h4><div class="fd-grid">${f('Başlangıç',r?fdD(r.start)+' '+(r.startTime||''):'')}${f('Bitiş',r?fdD(r.end)+' '+(r.endTime||''):'')}${f('Kiralama süresi',r?durTxt(r):'')}${f('Günlük kira',r?fdN(r.daily,cur):'')}${f('Toplam kira',r?fdN(tot,cur):'')}${f('Depozito',r?fdN(r.deposit,cur):'')}${f('Tahsil edilen',r?fdN(paid,cur):'')}${f('Kalan',r?fdN(tot-paid,cur):'')}${f('Km limit türü',r?.kmType)}${f('Km limiti',r?(r.kmType==='Sınırsız'?'Sınırsız':r.kmLimit?r.kmLimit+' km / '+(r.kmType==='Aylık'?'ay':'gün'):''):'')}${f('Km aşım bedeli',r?fdN(r.kmOverFee,cur)+' / km':'')}${f('Kasko',r?.kaskoType)}${f('Muafiyet bedeli',r?fdN(r.deductible,cur):fdN(75000))}</div></div>`;}
   if(isC&&sh.terms){const L=(fd.termsList||[]).map(x=>String(x).trim()).filter(Boolean);if(r&&r.kmType&&r.kmType!=='Sınırsız'&&Number(r.kmLimit)>0)L.push(`Kilometre limiti ${r.kmType==='Aylık'?'aylık':'günlük'} ${r.kmLimit} km'dir; aşılan her kilometre için km başına net ${fdN(r.kmOverFee,r.currency||'TRY')} aşım bedeli uygulanır.`);if(r&&r.kaskoType==='Muafiyetli kasko')L.push(`Muafiyetli kasko kapsamında hasar halinde kiracının sorumlu olduğu muafiyet bedeli ${fdN(r.deductible,r.currency||'TRY')}'dir.`);if(L.length)h+=`<div class="fd-sec"><h4>SÖZLEŞME ŞARTLARI</h4><ol class="fd-terms">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`;}
   if(!isC&&sh.checklist){const rows=(fd.items||[]).filter(it=>String(it.label||'').trim()&&it.key!=='damage').map(it=>{const k=it.key,opts=String(it.opts||'').split(',').map(x=>x.trim()).filter(Boolean);let val;if(k==='km'){const kv=chk?chk.km:((r?(kind==='return'?r.endKm:r.startKm):'')||'');val=(kv===''||kv==null)?'':esc(kv)+' km';}else if(opts.length)val=opts.map(x=>`${k&&chk&&chk[k]===x?'☒':'☐'} ${esc(x)}`).join(' &nbsp; ');else val=esc(k&&chk?chk[k]||'':'');return `<div class="fd-ci"><b>${esc(it.label)}</b><span>${val}</span></div>`;}).join('');h+=`<div class="fd-sec"><h4>${kind==='return'?'İADE KONTROL LİSTESİ':'TESLİM KONTROL LİSTESİ'}</h4><div class="fd-chk">${rows}</div></div>`;}
+  if(!isC&&sh.checklist&&v&&(v.tireType||v.tireBrandFL||v.tireBrandFR||v.tireBrandRL||v.tireBrandRR)){h+=`<div class="fd-sec"><h4>LASTİK</h4><div class="fd-one"><span><i>Lastik cinsi</i><b>${esc(v.tireType||'—')}</b></span><span class="w5"><i>Marka (ön sol / ön sağ / arka sol / arka sağ)</i><b>${esc([v.tireBrandFL,v.tireBrandFR,v.tireBrandRL,v.tireBrandRR].map(x=>x||'—').join(' / '))}</b></span></div></div>`;}
   if(!isC&&sh.damage)h+=`<div class="fd-sec"><h4>HASAR / EKSİK NOTLARI</h4><div class="fd-damage"><svg class="fd-car" viewBox="0 0 220 219">${carSvg()}${dmgMarks(chk,r,kind)}</svg><div class="fd-lines"><small>Hasarlı bölgeleri şemada işaretleyin, ayrıntıları yazın:</small><div>${esc(dmgPts(chk).map(p=>p.n+'-'+p.type).join(', '))} ${esc(chk?.damage||'')}</div><div></div><div></div><div></div></div></div></div>`;
   {const nt=kind==='delivery'?fd.deliveryNote:kind==='return'?fd.returnNote:'';if(!isC&&nt)h+=`<div class="fd-note">${esc(nt)}</div>`;}
   if(sh.signatures){const stf=chk?.staff||'';h+=`<div class="fd-sign"><div>${imgSig(isC?'':chk?.sigStaff)}${esc(isC?fd.sigLeft:fd.sigLeftK)}${!isC&&stf?`<br><small>${esc(stf)}</small>`:''}${!isC?`<br><small>Tarih: ${esc(fdD(chk?.date)||'…… / …… / ……')}</small>`:''}</div><div>${imgSig(isC?'':chk?.sigCust)}${esc(isC?fd.sigRight:fd.sigRightK)}${c?.name?`<br><small>${esc(c.name)}</small>`:''}${!isC?`<br><small>Tarih: ${esc(fdD(chk?.date)||'…… / …… / ……')}</small>`:''}</div></div>`;}
@@ -3056,6 +3057,7 @@ function fdBuild(){
   }
 
   if(!isC&&sh.checklist){const rows=(fd.items||[]).filter(it=>String(it.label||'').trim()&&it.key!=='damage').map(it=>{const k=it.key,opts=String(it.opts||'').split(',').map(x=>x.trim()).filter(Boolean);let val;if(k==='km'){const kv=chk?chk.km:((r?(kind==='return'?r.endKm:r.startKm):'')||'');val=(kv===''||kv==null)?'':esc(kv)+' km';}else if(opts.length)val=opts.map(x=>`${k&&chk&&chk[k]===x?'☒':'☐'} ${esc(x)}`).join(' &nbsp; ');else val=esc(k&&chk?chk[k]||'':'');return `<div class="fd-ci"><b>${esc(it.label)}</b><span>${val}</span></div>`;}).join('');h+=`<div class="fd-sec"><h4>${kind==='return'?'İADE KONTROL LİSTESİ':'TESLİM KONTROL LİSTESİ'}</h4><div class="fd-chk">${rows}</div></div>`;}
+  if(!isC&&sh.checklist&&v&&(v.tireType||v.tireBrandFL||v.tireBrandFR||v.tireBrandRL||v.tireBrandRR)){h+=`<div class="fd-sec"><h4>LASTİK</h4><div class="fd-one"><span><i>Lastik cinsi</i><b>${esc(v.tireType||'—')}</b></span><span class="w5"><i>Marka (ön sol / ön sağ / arka sol / arka sağ)</i><b>${esc([v.tireBrandFL,v.tireBrandFR,v.tireBrandRL,v.tireBrandRR].map(x=>x||'—').join(' / '))}</b></span></div></div>`;}
   if(!isC&&sh.damage)h+=`<div class="fd-sec"><h4>HASAR / EKSİK NOTLARI</h4><div class="fd-damage"><svg class="fd-car" viewBox="0 0 220 219">${carSvg()}${dmgMarks(chk,r,kind)}</svg><div class="fd-lines"><small>Hasarlı bölgeleri şemada işaretleyin, ayrıntıları yazın:</small><div>${esc(dmgPts(chk).map(p=>p.n+'-'+p.type).join(', '))} ${esc(chk?.damage||'')}</div><div></div><div></div><div></div></div></div></div>`;
   {const nt=kind==='delivery'?fd.deliveryNote:kind==='return'?fd.returnNote:'';if(!isC&&nt)h+=`<div class="fd-note">${esc(nt)}</div>`;}
   if(sh.signatures){const stf=chk?.staff||'';h+=`<div class="fd-sign"><div>${imgSig(isC?'':chk?.sigStaff)}${esc(isC?fd.sigLeft:fd.sigLeftK)}${!isC&&stf?`<br><small>${esc(stf)}</small>`:''}${!isC?`<br><small>Tarih: ${esc(fdD(chk?.date)||'…… / …… / ……')}</small>`:''}</div><div>${imgSig(isC?'':chk?.sigCust)}${esc(isC?fd.sigRight:fd.sigRightK)}${c?.name?`<br><small>${esc(c.name)}</small>`:''}${!isC?`<br><small>Tarih: ${esc(fdD(chk?.date)||'…… / …… / ……')}</small>`:''}</div></div>`;}
@@ -3344,6 +3346,7 @@ function fdBuild(){if(fdCtx().kind==='preinfo')return preInfoHtml(fdCtx());
   }
 
   if(!isC&&sh.checklist){const rows=(fd.items||[]).filter(it=>String(it.label||'').trim()&&it.key!=='damage').map(it=>{const k=it.key,opts=String(it.opts||'').split(',').map(x=>x.trim()).filter(Boolean);let val;if(k==='km'){const kv=chk?chk.km:((r?(kind==='return'?r.endKm:r.startKm):'')||'');val=(kv===''||kv==null)?'':esc(kv)+' km';}else if(opts.length)val=opts.map(x=>`${k&&chk&&chk[k]===x?'☒':'☐'} ${esc(x)}`).join(' &nbsp; ');else val=esc(k&&chk?chk[k]||'':'');if(k==='fuel')val=`<u style="display:inline-block;min-width:11em;border-bottom:1px solid #333;text-decoration:none">${esc(chk?.fuelText||'')}&nbsp;</u>`;return `<div class="fd-ci"><b>${esc(it.label)}</b><span>${val}</span></div>`;}).join('');h+=`<div class="fd-sec"><h4>${kind==='return'?'İADE KONTROL LİSTESİ':'TESLİM KONTROL LİSTESİ'}</h4><div class="fd-chk">${rows}</div></div>`;}
+  if(!isC&&sh.checklist&&v&&(v.tireType||v.tireBrandFL||v.tireBrandFR||v.tireBrandRL||v.tireBrandRR)){h+=`<div class="fd-sec"><h4>LASTİK</h4><div class="fd-one"><span><i>Lastik cinsi</i><b>${esc(v.tireType||'—')}</b></span><span class="w5"><i>Marka (ön sol / ön sağ / arka sol / arka sağ)</i><b>${esc([v.tireBrandFL,v.tireBrandFR,v.tireBrandRL,v.tireBrandRR].map(x=>x||'—').join(' / '))}</b></span></div></div>`;}
   if(!isC&&sh.damage)h+=`<div class="fd-sec"><h4>HASAR / EKSİK NOTLARI</h4><div class="fd-damage"><svg class="fd-car" viewBox="0 0 220 219">${carSvg()}${dmgMarks(chk,r,kind)}</svg><div class="fd-lines"><small>Hasarlı bölgeleri şemada işaretleyin, ayrıntıları yazın:</small><div>${esc(dmgPts(chk).map(p=>p.n+'-'+p.type).join(', '))} ${esc(chk?.damage||'')}</div><div></div><div></div><div></div></div></div></div>`;
   {const nt=kind==='delivery'?fd.deliveryNote:kind==='return'?fd.returnNote:'';if(!isC&&nt)h+=`<div class="fd-note">${esc(nt)}</div>`;}
   if(sh.signatures){const stf=chk?.staff||'';h+=`<div class="fd-sign"><div>${imgSig(isC?'':chk?.sigStaff)}${esc(isC?fd.sigLeft:fd.sigLeftK)}${!isC&&stf?`<br><small>${esc(stf)}</small>`:''}${!isC?`<br><small>Tarih: ${esc(fdD(chk?.date)||'…… / …… / ……')}</small>`:''}</div><div>${imgSig(isC?'':chk?.sigCust)}${esc(isC?fd.sigRight:fd.sigRightK)}${c?.name?`<br><small>${esc(c.name)}</small>`:''}${!isC?`<br><small>Tarih: ${esc(fdD(chk?.date)||'…… / …… / ……')}</small>`:''}</div></div>`;}
@@ -10124,18 +10127,6 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
   function run(){strip();quick()}
   setInterval(run,1500); setTimeout(run,500);
 })();
-</script><script id="rc-surum">
-(function(){
-  const V='v21 · 03.12.2026';
-  function badge(){
-    if(document.getElementById('kgSurum'))return;
-    const b=document.createElement('span');b.id='kgSurum';b.textContent=V;
-    b.title='Yayındaki sürüm: bu etiket yeni dosyada görünür';
-    b.style.cssText='position:fixed;left:10px;bottom:6px;font-size:10.5px;color:#4a5565;background:rgba(255,255,255,.85);border:1px solid #d6dde6;border-radius:999px;padding:2px 9px;z-index:9000;font-weight:700';
-    document.body.appendChild(b);
-  }
-  setTimeout(badge,600); setInterval(badge,3000);
-})();
 </script><script id="rc-v8">
 (function(){
   const NAMES={1:'Araç ve tarih',2:'Ücret ve durum',3:'Kasko, km, senet'};
@@ -11327,7 +11318,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v28 · 05.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v29 · 05.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -11479,6 +11470,18 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   },true);
   setInterval(checklistTire,1200);
   setTimeout(checklistTire,600);
+})();
+</script>
+<script id="kg-fh-toggle">
+(function(){
+  function ensure(){
+    const bar=document.getElementById('fhBar'); if(!bar||document.getElementById('fhBalTog'))return;
+    const b=document.createElement('button');b.id='fhBalTog';b.type='button';b.className='btn cx-b';
+    b.textContent='◉ Bakiyeleri göster';
+    b.onclick=()=>{const sec=document.getElementById('phonebook');if(!sec)return;sec.classList.toggle('fh-show-bal');b.textContent=sec.classList.contains('fh-show-bal')?'◉ Bakiyeleri gizle':'◉ Bakiyeleri göster'};
+    bar.appendChild(b);
+  }
+  setInterval(ensure,1000);
 })();
 </script>
 </body></html>
