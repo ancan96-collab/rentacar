@@ -1345,7 +1345,7 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
         <div class="field"><label>Banka / POS hesabı</label><select name="bankAccount" id="cashBank"><option value="">Kasa / banka seçiniz</option></select></div>
         <div class="field"><label>İşlem / provizyon referansı</label><input name="reference" placeholder="Banka işlem no (varsa)"></div>
         <div class="field"><label>Tahsilat makbuz no</label><input name="receiptNo" id="cashReceiptNo"></div>
-        <div class="field"><label>Plakaya araç geliri olarak işle</label><select name="incPlate"><option value="">Plakaya işleme (yok)</option></select></div><div class="field"><label>Plakaya işlenecek tutar</label><input name="incAmount" type="number" min="0" step=".01" placeholder="Boş = tamamı"></div><div class="field"><label>Açıklama</label><input name="description" placeholder="Tahsilat açıklaması"></div>
+        <div class="field"><label>Açıklama</label><input name="description" placeholder="Tahsilat açıklaması"></div>
       </div>
       <div class="actions"><button class="btn primary">Tahsilatı kaydet</button></div>
     </form>
@@ -7433,7 +7433,7 @@ const ok=x=>!x.cheque||x.cheque.status==='Tahsil edildi'||x.cheque.status==='Cir
 window.__gelirTot=()=>{const C=window.__colls().filter(ok),R=window.__refs(),lk=new Set();
  C.forEach(x=>{if(x.stockMovId)lk.add('s'+x.stockMovId);if(x.saleId)lk.add('v'+x.saleId)});
  const I=db.income.filter(x=>live(x)&&x.type==='Gelir'&&!((x.stockMovId||x.saleId)&&(x.method==='Cari borçlandırma'||lk.has(x.stockMovId?'s'+x.stockMovId:'v'+x.saleId))));
- const inc=I.reduce((a,x)=>a+tl(x.amount,x.currency),0),col=C.reduce((a,x)=>a+tl(Number(x.credit||0)-Number(x.plateAmount||0),x.currency),0),ref=R.reduce((a,x)=>a+tl(x.debit,x.currency),0);
+ const inc=I.reduce((a,x)=>a+tl(x.amount,x.currency),0),col=C.reduce((a,x)=>a+tl(Number(x.credit||0)-(window.allocSum?window.allocSum(x):Number(x.plateAmount||0)),x.currency),0),ref=R.reduce((a,x)=>a+tl(x.debit,x.currency),0);
  return {inc,col,ref,C,n:C.length,total:inc+col-ref}};
 const r0=window.render;
 window.render=function(){const v=r0.apply(this,arguments);try{const g=window.__gelirTot(),ie=db.income.filter(x=>live(x)&&x.type==='Gider').reduce((a,x)=>a+tl(x.amount,x.currency),0),set=(i,t)=>{const e=$(i);if(e)e.textContent=t};
@@ -11318,7 +11318,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v31 · 05.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v32 · 05.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -11514,49 +11514,12 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   }
   const t1=setInterval(()=>{if(importYedek16())clearInterval(t1)},1500);
 
-  /* 2) Cari tahsilatı plakaya araç geliri olarak işleme (tamamı veya bir kısmı) */
-  function fillPlates(){
-    const sel=document.querySelector('#cashReceiptForm [name="incPlate"]');if(!sel)return;
-    const plates=(db.vehicles||[]).map(v=>v.plate).filter(Boolean);
-    const key=plates.join(',');if(sel.dataset.k===key)return;
-    sel.dataset.k=key;
-    const cur=sel.value;
-    sel.innerHTML='<option value="">Plakaya işleme (yok)</option>'+plates.map(p=>'<option'+(p===cur?' selected':'')+'>'+p+'</option>').join('');
-  }
-  setInterval(fillPlates,1500);
+
 
 })();
 </script>
 <script id="kg-v31-seri">
 (function(){
-  /* Plakaya tahsilat: tamamen bu akışla kaydedilir (eski akışın zamanlama sorununu atlar) */
-  const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-  document.addEventListener('submit',function(e){
-    const f=e.target; if(!f||f.id!=='cashReceiptForm')return;
-    const x=Object.fromEntries(new FormData(f));
-    const plate=String(x.incPlate||'').trim();
-    if(!plate)return; // plaka seçilmezse eski kasa akışı aynen çalışır
-    e.preventDefault();e.stopImmediatePropagation();
-    const amount=Number(x.amount||0);
-    const pa=(x.incAmount===''||x.incAmount==null)?amount:Number(x.incAmount);
-    if(!(amount>0)){alert('Tahsilat tutarı sıfırdan büyük olmalıdır.');return}
-    if(!(pa>0)||pa>amount){alert('Plakaya işlenecek tutar 0 ile tahsilat tutarı arasında olmalıdır.');return}
-    if(!cloudReady){alert('bulut veritabanı bağlantısı hazır olana kadar bekleyin.');return}
-    if(x.code&&!db.customers.some(c=>c.code===x.code)){alert('Seçilen cari bulunamadı.');return}
-    if((x.method==='Kredi kartı'||x.method==='Mail Order'||x.method==='Banka havalesi')&&!x.bankAccount){if(!confirm('Banka / POS hesabı seçilmedi. Bu şekilde kaydedilsin mi?'))return}
-    const rec=x.receiptNo||window.nextNo('collection',true);
-    const cust=(db.customers||[]).find(c=>c.code===x.code);
-    const cur=x.currency||'TRY';
-    db.ledger.push({date:x.date,code:x.code||'',kind:'Tahsilat',description:x.description||'Kasa tahsilatı',debit:0,credit:amount,currency:cur,rate:rates[cur]||1,
-      method:x.method,bankAccount:x.bankAccount,reference:x.reference,receiptNo:rec,cashboxReceipt:true,plate:plate,plateAmount:pa});
-    db.income.push({date:x.date,amount:pa,currency:cur,type:'Gelir',category:'Kiralama geliri',group:'araç',code:x.code||'',plate:plate,method:x.method,
-      description:'Cari tahsilat'+(cust?' · '+(cust.name||''):'')+(x.description?' · '+x.description:''),
-      notes:'Kasa tahsilatından aktarıldı · makbuz '+rec,document:rec,tax:'',_id:newId(),ledgerRef:rec});
-    save('ledger');save('income');f.reset();
-    if(typeof render==='function')render();
-    alert('Tahsilat kaydedildi. '+plate+' plakasına '+Number(pa).toLocaleString('tr-TR')+' '+cur+' araç geliri işlendi.');
-  },true);
-
   /* Finans: seri numara yönetimi ve baskı takibi */
   const SER=[
     {k:'bank',l:'Banka işlemi',p:'BNK-',fill:['cashReceiptForm','reference']},
@@ -11640,6 +11603,103 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   const st=document.createElement('style');
   st.textContent='#kpCards .cards .card .num,#csSum .cs-n{font-size:15px!important;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#kpCards .cards .card{padding:10px 12px;min-width:0}#csSum .cs-c{min-width:0}';
   document.head.appendChild(st);
+})();
+</script>
+<script id="kg-v32-tahsilat-plaka">
+(function(){
+  const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const num=v=>Number(v)||0;
+  // Bir tahsilat satırının plakalara dağıtılan toplamı
+  window.allocSum=x=>Array.isArray(x.allocations)?x.allocations.reduce((a,q)=>a+num(q.amount),0):num(x.plateAmount);
+
+  function plates(){return (db.vehicles||[]).map(v=>v.plate).filter(Boolean)}
+  function rowHtml(){
+    const opts='<option value="">Plaka seçin</option>'+plates().map(p=>'<option>'+p+'</option>').join('');
+    return '<div class="alloc-row"><select data-al="plate">'+opts+'</select><input data-al="amount" type="number" min="0" step=".01" placeholder="Tutar"><button type="button" class="btn" data-al="del">✕</button></div>';
+  }
+  function box(){
+    const f=document.getElementById('cashReceiptForm'); if(!f)return null;
+    let b=document.getElementById('allocBox');
+    if(b)return b;
+    const st=document.createElement('style');
+    st.textContent='#allocBox{border:1px solid #c9dbef;background:#f6fafe;border-radius:12px;padding:10px 12px;margin:10px 0}#allocBox .alloc-row{display:flex;gap:6px;align-items:center;margin:4px 0}#allocBox select,#allocBox input{padding:7px 8px;border:1px solid #cfd8e3;border-radius:8px;min-width:0}#allocBox .alloc-row select{flex:1}#allocBox .alloc-row input{width:130px}#allocBox .al-sum{font-size:12.5px;margin-top:6px;color:#17324d}#allocBox .al-warn{color:#b42318;font-weight:700}';
+    document.head.appendChild(st);
+    b=document.createElement('div');b.id='allocBox';
+    b.innerHTML='<label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="allocOn" style="width:auto"> Tahsilatın tamamını veya bir kısmını araç plakasına gelir olarak işle</label>'+
+      '<div id="allocBody" style="display:none;margin-top:8px"><div class="hint" style="font-size:12px;margin-bottom:4px">Ödeme şekli (nakit, havale, kredi kartı) fark etmez. Tutar boş bırakılan satır için tahsilatın tamamı ilgili plakaya yazılır.</div><div id="allocRows"></div>'+
+      '<div class="actions" style="margin-top:6px;gap:6px"><button type="button" class="btn" data-al="add">+ Plaka ekle</button><button type="button" class="btn" data-al="all">Tamamını tek plakaya</button></div><div class="al-sum" id="allocSum"></div></div>';
+    const act=f.querySelector('.actions');
+    act?act.before(b):f.appendChild(b);
+    const body=b.querySelector('#allocBody'),rowsEl=b.querySelector('#allocRows');
+    b.querySelector('#allocOn').addEventListener('change',e=>{
+      body.style.display=e.target.checked?'':'none';
+      if(e.target.checked&&!rowsEl.children.length)rowsEl.insertAdjacentHTML('beforeend',rowHtml());
+      sum();
+    });
+    b.addEventListener('click',e=>{
+      const t=e.target.closest('[data-al]');if(!t)return;
+      const k=t.dataset.al;
+      if(k==='add'){rowsEl.insertAdjacentHTML('beforeend',rowHtml());}
+      if(k==='del'){t.closest('.alloc-row').remove();sum();}
+      if(k==='all'){rowsEl.innerHTML=rowHtml();const amt=f.elements.amount?.value;const r=rowsEl.querySelector('input');if(r&&amt)r.value=amt;sum();}
+    });
+    b.addEventListener('input',sum);b.addEventListener('change',sum);
+    return b;
+  }
+  function allocs(){
+    const b=document.getElementById('allocBox'); if(!b||!b.querySelector('#allocOn').checked)return [];
+    return [...b.querySelectorAll('.alloc-row')].map(r=>({plate:r.querySelector('select').value,amount:num(r.querySelector('input').value)})).filter(a=>a.plate||a.amount);
+  }
+  function sum(){
+    const f=document.getElementById('cashReceiptForm'),s=document.getElementById('allocSum');if(!f||!s)return;
+    const tot=num(f.elements.amount?.value), a=allocs(), d=a.reduce((x,y)=>x+y.amount,0);
+    s.innerHTML='Tahsilat: <b>'+tot.toLocaleString('tr-TR')+'</b> · Plakalara dağıtılan: <b>'+d.toLocaleString('tr-TR')+'</b> · Plakasız kalan: <b>'+(tot-d).toLocaleString('tr-TR')+'</b>'+
+      (d>tot+0.001?' <span class="al-warn">Dağıtım tahsilat tutarını aşamaz</span>':'');
+  }
+  // Plaka listesi değişince seçenekleri yenile
+  setInterval(()=>{
+    const b=document.getElementById('allocBox');if(!b)return;
+    const key=plates().join(',');
+    b.querySelectorAll('[data-al="plate"]').forEach(sel=>{
+      if(sel.dataset.k===key)return;const cur=sel.value;sel.dataset.k=key;
+      sel.innerHTML='<option value="">Plaka seçin</option>'+plates().map(p=>'<option'+(p===cur?' selected':'')+'>'+p+'</option>').join('');
+    });
+  },1500);
+  function mount(){
+    if(!document.getElementById('cashReceiptForm'))return;
+    box();
+    const f=document.getElementById('cashReceiptForm');
+    if(f&&!f.dataset.amt){f.dataset.amt='1';f.elements.amount.addEventListener('input',sum)}
+  }
+  setInterval(mount,1000);
+
+  // Tahsilat kaydı: plaka dağıtımı varsa tek akışta kaydet (ödeme şekli fark etmez)
+  document.addEventListener('submit',function(e){
+    const f=e.target;if(!f||f.id!=='cashReceiptForm')return;
+    const a=allocs();if(!a.length)return;
+    const x=Object.fromEntries(new FormData(f));
+    const amount=num(x.amount);
+    e.preventDefault();e.stopImmediatePropagation();
+    if(!(amount>0)){alert('Tahsilat tutarı sıfırdan büyük olmalıdır.');return}
+    if(!cloudReady){alert('bulut veritabanı bağlantısı hazır olana kadar bekleyin.');return}
+    if(x.code&&!db.customers.some(c=>c.code===x.code)){alert('Seçilen cari bulunamadı.');return}
+    if(a.some(q=>!q.plate)){alert('Her dağıtım satırı için plaka seçin.');return}
+    if(a.some(q=>!(q.amount>0)))a.forEach(q=>{if(!(q.amount>0))q.amount=amount});
+    const d=a.reduce((t,q)=>t+q.amount,0);
+    if(d>amount+0.001){alert('Plakalara dağıtılan tutar tahsilat tutarını aşamaz.');return}
+    if((x.method==='Kredi kartı'||x.method==='Mail Order'||x.method==='Banka havalesi')&&!x.bankAccount){if(!confirm('Banka / POS hesabı seçilmedi. Bu şekilde kaydedilsin mi?'))return}
+    const rec=x.receiptNo||window.nextNo('collection',true);
+    const cust=(db.customers||[]).find(c=>c.code===x.code), cur=x.currency||'TRY';
+    db.ledger.push({date:x.date,code:x.code||'',kind:'Tahsilat',description:x.description||'Kasa tahsilatı',debit:0,credit:amount,currency:cur,rate:rates[cur]||1,
+      method:x.method,bankAccount:x.bankAccount,reference:x.reference,receiptNo:rec,cashboxReceipt:true,allocations:a});
+    a.forEach(q=>db.income.push({date:x.date,amount:q.amount,currency:cur,type:'Gelir',category:'Kiralama geliri',group:'araç',code:x.code||'',plate:q.plate,method:x.method,
+      description:'Cari tahsilat'+(cust?' · '+(cust.name||''):'')+(x.description?' · '+x.description:''),
+      notes:'Tahsilattan plakaya aktarıldı · makbuz '+rec,document:rec,tax:'',_id:newId(),ledgerRef:rec}));
+    save('ledger');save('income');f.reset();
+    const b=document.getElementById('allocBox');if(b){b.querySelector('#allocOn').checked=false;b.querySelector('#allocBody').style.display='none';b.querySelector('#allocRows').innerHTML='';sum()}
+    if(typeof render==='function')render();
+    alert('Tahsilat kaydedildi. '+a.map(q=>q.plate+': '+q.amount.toLocaleString('tr-TR')).join(' · ')+' araç geliri olarak işlendi.');
+  },true);
 })();
 </script>
 </body></html>
