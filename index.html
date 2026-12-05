@@ -700,6 +700,7 @@ body.noscroll{overflow:hidden}
 .fd-sn4.kb .kb-main{padding-top:14px!important}
 .kb-text{line-height:1.85!important;margin-top:10px!important;margin-bottom:0!important;text-align:left!important}
 .kb-leh{width:118mm!important;min-width:0}
+.kb-text{padding-bottom:5.55em!important}
 </style>
 <style>
 .rc-half{max-height:146mm!important;overflow:hidden!important;padding:4mm 6mm 3mm!important;box-sizing:border-box;font-size:8.2px!important;line-height:1.3}
@@ -4849,11 +4850,12 @@ function book(){if(!$('bookBody'))return;const all=list(),letters=[...new Set(al
  $('fhLetters').innerHTML=`<button type="button" class="btn ${L?'':'primary'}" data-fl="">Tümü</button>`+letters.map(l=>`<button type="button" class="btn cx-b ${L===l?'primary':''}" data-fl="${l}">${l}</button>`).join('');
  $('bookBody').innerHTML=rows.length?`<div class="fh-grid">${rows.map(c=>{let g='';const f=first(c);if(f!==cur){cur=f;g=`<div class="fh-letter">${E(f)}</div>`}
  const w=wa(c.phone),lg=c.legal&&c.legal.active,b=bal(c);
- const bl=b>0.004?`<span class="fh-bal debt" title="Cari bakiye: müşteri borçlu">Cari borç ${fm(b)}</span>`:b<-0.004?`<span class="fh-bal cred" title="Cari bakiye: müşteri alacaklı">Cari alacak ${fm(-b)}</span>`:`<span class="fh-bal zero">Cari: ₺0,00</span>`;
- const ib=invoiceFirmBal(c),ibl=ib>0.004?`<span class="fh-bal debt" style="background:#fff3df;color:#946414" title="Firmaya ait faturalı bakiye">Faturalı ${fm(ib)}</span>`:`<span class="fh-bal zero" title="Açık faturalı bakiye">Faturalı ₺0,00</span>`;
- return g+`<div class="fh-card"><div class="fh-top"><div class="fh-av">${E(f)}</div><div class="fh-info"><b class="fh-name" title="${E(c.name||'')}">${E(c.name||'—')}</b><div class="fh-sub"><span class="fh-code">${E(c.code)}</span>${lg?'<span class="pill warn">⚖ Avukatta</span>':''}</div></div><div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">${bl}${ibl}</div></div>
+ const cls=b>0.004?'debt':b<-0.004?'cred':'zero',cariTxt=b>0.004?`Cari borç ${fm(b)}`:b<-0.004?`Cari alacak ${fm(-b)}`:'Cari ₺0,00';
+ const ib=invoiceFirmBal(c),fatTxt=`Faturalı ${fm(ib>0.004?ib:0)}`,avTxt=lg?`Avukat ${fm(b)}`:'';
+ const bals=`<span class="fh-bals"><span class="fh-bal ${cls}">${cariTxt}</span><span class="fh-bal fat">${fatTxt}</span>${lg?`<span class="fh-bal av">${avTxt}</span>`:''}</span>`;
+ return g+`<div class="fh-card"><div class="fh-top"><div class="fh-av">${E(f)}</div><div class="fh-info"><b class="fh-name" title="${E(c.name||'')}">${E(c.name||'—')}</b><div class="fh-sub"><span class="fh-code">${E(c.code)}</span>${lg?'<span class="pill warn">⚖ Avukatta</span>':''}</div></div></div>
  <div class="fh-phone">${c.phone?'☎ '+E(c.phone):'<span class="hint">Telefon kayıtlı değil</span>'}</div>
- <div class="fh-acts">${c.phone?`<a class="btn cx-b fh-ic" title="Ara" href="tel:${E(String(c.phone).replace(/[^\d+]/g,''))}">📞</a>`:''}${w?`<a class="btn cx-b fh-ic" title="WhatsApp" href="https://wa.me/${w}" target="_blank" rel="noopener">💬</a>`:''}<span class="fh-sp"></span><button type="button" class="btn cx-b primary" data-customer-account="${E(c.code)}">↗ Cari hesabı</button></div></div>`}).join('')}</div>`:'<div class="empty">Aramaya uygun müşteri bulunamadı.</div>'}
+ <div class="fh-acts">${c.phone?`<a class="btn cx-b fh-ic" title="Ara" href="tel:${E(String(c.phone).replace(/[^\d+]/g,''))}">📞</a>`:''}${w?`<a class="btn cx-b fh-ic" title="WhatsApp" href="https://wa.me/${w}" target="_blank" rel="noopener">💬</a>`:''}<span class="fh-sp"></span><button type="button" class="btn cx-b primary fh-open" data-customer-account="${E(c.code)}"><span class="fh-open-t">↗ Cari hesabı</span>${bals}</button></div></div>`}).join('')}</div>`:'<div class="empty">Aramaya uygun müşteri bulunamadı.</div>'}
 function csv(){const r=[['Kod','Ünvan','Telefon','Vergi/TC No']].concat(list().map(c=>[c.code,c.name,c.phone,c.taxNo||c.tcNo]));
  const s='\ufeff'+r.map(a=>a.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv;charset=utf-8'}));a.download='cari-fihrist.csv';a.click()}
 $('fhQ').addEventListener('input',book);$('fhLg').addEventListener('change',book);
@@ -5065,6 +5067,11 @@ if(tools&&!$('newCustomerBtn')){
 .fh-bal.zero{background:#eef2f6;color:var(--muted)}
 .fh-phone{font-size:13px;color:#2c4258}
 .fh-acts{display:flex;gap:6px;align-items:center;margin-top:auto;flex-wrap:wrap}
+.fh-open{display:flex;flex-direction:column;align-items:flex-start;gap:4px;line-height:1.25;text-align:left;padding:6px 10px}
+.fh-open-t{font-weight:700}
+.fh-bals{display:flex;flex-wrap:wrap;gap:4px}
+.fh-bal.fat{background:#fff3df;color:#946414}
+.fh-bal.av{background:#efe8fb;color:#5b3c9a}
 .fh-sp{flex:1}
 .fh-ic{min-width:34px;padding:6px 8px;text-align:center;text-decoration:none}
 @media print{.fh-acts{display:none!important}
