@@ -11232,6 +11232,24 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     return '<div style="zoom:'+(MAX_PX/H).toFixed(3)+'">'+html+'</div>';
   };
 })();
+</script><script id="rc-lastik-form">
+window.addEventListener('click',function(e){
+  const b=e.target.closest&&e.target.closest('[data-tire-change]'); if(!b)return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const plate=b.dataset.tireChange;
+  // Açık ayrıntı penceresini ve eski küçük lastik penceresini kapat
+  const det=document.getElementById('rcModal'); if(det)det.remove();
+  const old=document.getElementById('tireChangeDlg'); if(old)old.remove();
+  const idx=(db.vehicles||[]).findIndex(x=>x.plate===plate);
+  if(idx<0)return;
+  if(typeof window.startEditVehicle==='function'){window.startEditVehicle(idx)}
+  else if(typeof startEditVehicle==='function'){startEditVehicle(idx)}
+  // Lastik alanlarına otomatik odaklan
+  setTimeout(()=>{
+    const t=document.querySelector('#vehicleForm [name=tireType]');
+    if(t){t.scrollIntoView({behavior:'smooth',block:'center'}); t.focus()}
+  },350);
+},true);
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
@@ -11337,7 +11355,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v33 · 05.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v37 · 05.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
