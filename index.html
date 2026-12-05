@@ -11318,7 +11318,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v32 · 05.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v33 · 05.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -11700,6 +11700,102 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
     if(typeof render==='function')render();
     alert('Tahsilat kaydedildi. '+a.map(q=>q.plate+': '+q.amount.toLocaleString('tr-TR')).join(' · ')+' araç geliri olarak işlendi.');
   },true);
+})();
+</script>
+<script id="kg-v33-tahsilat-tum">
+(function(){
+  const num=v=>Number(v)||0;
+  const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const plates=()=>(db.vehicles||[]).map(v=>v.plate).filter(Boolean);
+  const isTahsilat=x=>x&&num(x.credit)>0&&x.status!=='İptal'&&!x.cancelledAt&&!x.invoiceOnly&&!x.refundOf&&
+    (x.cashboxReceipt===true||/tahsilat/i.test(String(x.kind||''))&&!/iade/i.test(String(x.kind||'')));
+  const keyOf=x=>String(x.receiptNo||('')+'|'+x.date+'|'+x.code+'|'+x.credit+'|'+(x.method||'')+'|'+(x.description||''));
+  let known=null;const queue=[];let open=false;
+
+  function seed(){
+    if(known||!cloudReady||!Array.isArray(db.ledger))return;
+    known=new Set(db.ledger.filter(isTahsilat).map(keyOf));
+  }
+  function scan(){
+    if(!known)return;
+    db.ledger.forEach(x=>{
+      if(!isTahsilat(x))return;
+      const k=keyOf(x);if(known.has(k))return;
+      known.add(k);
+      if(Array.isArray(x.allocations)||x.plate)return;
+      queue.push(x);
+    });
+    next();
+  }
+
+  function rowHtml(){
+    return '<div class="ta-row"><select data-ta="plate"><option value="">Plaka seçin</option>'+plates().map(p=>'<option>'+esc(p)+'</option>').join('')+'</select><input data-ta="amount" type="number" min="0" step=".01" placeholder="Tutar"><button type="button" class="btn" data-ta="del">✕</button></div>';
+  }
+  function css(){
+    if(document.getElementById('ta-css'))return;
+    const st=document.createElement('style');st.id='ta-css';
+    st.textContent='#taModal{position:fixed;inset:0;background:rgba(15,29,46,.45);z-index:9900;display:flex;align-items:center;justify-content:center;padding:16px}#taModal .ta-box{background:#fff;border-radius:16px;padding:18px;width:min(520px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25);font:14px system-ui,sans-serif;color:#17324d}#taModal .ta-row{display:flex;gap:6px;align-items:center;margin:5px 0}#taModal .ta-row select{flex:1;min-width:0;padding:7px 8px;border:1px solid #cfd8e3;border-radius:8px}#taModal .ta-row input{width:140px;padding:7px 8px;border:1px solid #cfd8e3;border-radius:8px}#taModal .ta-sum{font-size:12.5px;margin-top:8px}#taModal .ta-warn{color:#b42318;font-weight:700}';
+    document.head.appendChild(st);
+  }
+  function next(){
+    if(open||!queue.length)return;
+    css();
+    const x=queue.shift();open=true;
+    const cust=(db.customers||[]).find(c=>c.code===x.code);
+    const m=document.createElement('div');m.id='taModal';
+    m.innerHTML='<div class="ta-box"><h3 style="margin:0 0 4px">Tahsilat araç plakasına işlensin mi?</h3>'+
+      '<div style="font-size:12.5px;color:#6b7785;margin-bottom:10px">'+esc(cust?cust.name:(x.code||'Cari yok'))+' · '+esc(x.date)+' · '+esc(x.method||'')+' · makbuz '+esc(x.receiptNo||'—')+'</div>'+
+      '<div style="font-size:15px;margin-bottom:10px">Tahsilat tutarı: <b>'+num(x.credit).toLocaleString('tr-TR')+' '+esc(x.currency||'TRY')+'</b></div>'+
+      '<div class="hint" style="font-size:12px;margin-bottom:6px">Ödeme şekli fark etmez. Tutar boş bırakılan satır için tahsilatın tamamı yazılır. Kalan kısım plakasız kalır.</div>'+
+      '<div id="taRows">'+rowHtml()+'</div>'+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn" data-ta="add">+ Plaka ekle</button><button type="button" class="btn" data-ta="all">Tamamını tek plakaya</button></div>'+
+      '<div class="ta-sum" id="taSum"></div>'+
+      '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" class="btn" data-ta="skip">Plakaya işleme</button><button type="button" class="btn primary" data-ta="ok">Araç gelirine işle</button></div></div>';
+    document.body.appendChild(m);
+    const rowsEl=m.querySelector('#taRows');
+    const sum=()=>{
+      const a=allocs(),d=a.reduce((t,q)=>t+q.amount,0),tot=num(x.credit);
+      m.querySelector('#taSum').innerHTML='Tahsilat: <b>'+tot.toLocaleString('tr-TR')+'</b> · Plakalara: <b>'+d.toLocaleString('tr-TR')+'</b> · Plakasız kalan: <b>'+(tot-d).toLocaleString('tr-TR')+'</b>'+(d>tot+0.001?' <span class="ta-warn">Dağıtım tahsilatı aşamaz</span>':'');
+    };
+    function allocs(){return [...rowsEl.querySelectorAll('.ta-row')].map(r=>({plate:r.querySelector('select').value,amount:num(r.querySelector('input').value)})).filter(q=>q.plate||q.amount)}
+    m.addEventListener('input',sum);m.addEventListener('change',sum);
+    const close=()=>{m.remove();open=false;next()};
+    m.addEventListener('click',e=>{
+      const t=e.target.closest('[data-ta]');if(!t)return;
+      const k=t.dataset.ta;
+      if(k==='add'){rowsEl.insertAdjacentHTML('beforeend',rowHtml());sum()}
+      if(k==='del'){t.closest('.ta-row').remove();sum()}
+      if(k==='all'){rowsEl.innerHTML=rowHtml();const r=rowsEl.querySelector('input');if(r)r.value=num(x.credit);sum()}
+      if(k==='skip'){close()}
+      if(k==='ok'){
+        const a=allocs();
+        if(!a.length){close();return}
+        if(a.some(q=>!q.plate)){alert('Her satır için plaka seçin.');return}
+        a.forEach(q=>{if(!(q.amount>0))q.amount=num(x.credit)});
+        const d=a.reduce((t,q)=>t+q.amount,0);
+        if(d>num(x.credit)+0.001){alert('Plakalara dağıtılan tutar tahsilat tutarını aşamaz.');return}
+        const cust2=(db.customers||[]).find(c=>c.code===x.code),cur=x.currency||'TRY',rec=x.receiptNo||'';
+        x.allocations=a;
+        a.forEach(q=>db.income.push({date:x.date,amount:q.amount,currency:cur,type:'Gelir',category:'Kiralama geliri',group:'araç',code:x.code||'',plate:q.plate,method:x.method||'',
+          description:'Tahsilat'+(cust2?' · '+(cust2.name||''):'')+(x.description?' · '+x.description:''),
+          notes:'Tahsilattan plakaya aktarıldı'+(rec?' · makbuz '+rec:''),document:rec,tax:'',_id:newId(),ledgerRef:rec}));
+        save('ledger');save('income');
+        if(typeof render==='function')render();
+        close();
+      }
+    });
+    sum();
+  }
+
+  // Her tahsilat kaydından sonra (hangi ekrandan olursa olsun) plaka sorusu
+  const _save=window.save;
+  window.save=function(key){
+    const r=_save.apply(this,arguments);
+    if(key==='ledger'){try{seed();scan()}catch(e){console.error('Tahsilat plaka:',e)}}
+    return r;
+  };
+  setInterval(()=>{try{seed();scan()}catch(e){}},1500);
 })();
 </script>
 </body></html>
