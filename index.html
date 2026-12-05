@@ -1101,6 +1101,23 @@ html.kg-dark .kg-hgs-p th{background:#1a2844;color:#cbd8ee}
 .kg-hgs-p .tot b{font-size:16px}
 .kg-hgs-p .sec{font-weight:800;margin:14px 0 4px;font-size:14px}
 .kg-hgs-p .warn{background:#fff3e0;border:1px solid #ffd58a;color:#7a4a00;border-radius:10px;padding:8px 10px;font-size:13px;margin-top:8px}
+</style><style>
+/* --- v19: HGS işleme onayı, yüklemeler, müşteri borçlandırma, kiralama HGS düğmesi --- */
+.kg-hgsb{border:1px solid #17324d;background:#fff;color:#17324d;border-radius:10px;padding:6px 10px;font-weight:700;font-size:12.5px;cursor:pointer;margin-left:6px;white-space:nowrap}
+.kg-hgsb:hover{background:#17324d;color:#fff}
+html.kg-dark .kg-hgsb{background:#18263f;color:#e6eef8}
+.kg-hgs-w{margin-top:14px;border-top:1px dashed #cfd9e6;padding-top:12px}
+.kg-hgs-w table{width:100%;border-collapse:collapse;font-size:12.5px}
+.kg-hgs-w th{text-align:left;background:#f5f8fc;padding:7px;font-size:11px;text-transform:uppercase}
+.kg-hgs-w td{padding:6px 7px;border-bottom:1px solid #eef2f7}
+.kg-st{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800}
+.kg-st.b{background:#fff3e0;color:#8a5200}.kg-st.i{background:#e6f4ea;color:#17683a}.kg-st.c{background:#e8f0fb;color:#1565c0}
+.kg-hgs-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:8px 0}
+.kg-hgs-cards div{border-radius:12px;padding:10px 12px;background:#f5f8fc;border-left:4px solid #17324d;font-size:12px}
+.kg-hgs-cards b{display:block;font-size:17px;margin-top:3px}
+.kg-cfm{position:fixed;inset:0;background:rgba(8,14,28,.55);z-index:9950;display:flex;align-items:center;justify-content:center;padding:12px}
+.kg-cfm .box{background:#fff;border-radius:16px;padding:18px;max-width:460px;width:100%;color:#0f1d2e;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+html.kg-dark .kg-cfm .box{background:#121d33;color:#e6eef8}
 </style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
@@ -10075,7 +10092,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
 })();
 </script><script id="rc-surum">
 (function(){
-  const V='v18 · 03.12.2026';
+  const V='v19 · 03.12.2026';
   function badge(){
     if(document.getElementById('kgSurum'))return;
     const b=document.createElement('span');b.id='kgSurum';b.textContent=V;
@@ -10868,7 +10885,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
       if(have.has(x.key)){skip++;return}
       have.add(x.key);
       db.income.push({_id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)),
-        date:x.date,type:'Gider',category:'HGS',description:'HGS · '+(x.road||'')+' · '+(x.from||'')+(x.to?' → '+x.to:''),
+        date:x.date,type:'HGSBekle',status:'Bekliyor',category:'HGS',description:'HGS · '+(x.road||'')+' · '+(x.from||'')+(x.to?' → '+x.to:''),
         plate:x.plate,amount:x.amount,currency:'TRY',method:'Kredi kartı',hgsKey:x.key,hgsTime:x.time});
       add++;
     });
@@ -10950,6 +10967,113 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
   window.kgHgsDokum=dokum;
   window.kgHgsImport=importRows;
   setInterval(panel,1500);
+})();
+</script><script id="rc-v19">
+(function(){
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const rows=k=>((typeof db!=='undefined'&&db[k])||[]).filter(x=>x);
+  const TL=n=>(Number(n)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺';
+  const today=()=>new Date().toISOString().slice(0,10);
+  const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);
+  const hgs=()=>rows('income').filter(x=>x.category==='HGS'||x.hgsKey);
+  const stOf=x=>x.chargedTo?'borc':(x.type==='Gider'?'isl':'bek');
+  const STL={bek:['b','Bekliyor'],isl:['i','Gider işlendi'],borc:['c','Müşteriye borçlu']};
+  function cfm(text,ok){return new Promise(res=>{const d=document.createElement('div');d.className='kg-cfm';d.innerHTML='<div class="box"><div style="margin-bottom:14px;font-size:14.5px">'+esc(text)+'</div><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn" type="button" id="cX">Vazgeç</button><button class="btn primary" type="button" id="cOk">'+esc(ok||'Onayla')+'</button></div></div>';document.body.appendChild(d);d.querySelector('#cX').onclick=()=>{d.remove();res(false)};d.querySelector('#cOk').onclick=()=>{d.remove();res(true)}})}
+
+  // 1) İşleme/onay ve yüklemeler: HGS panelinin altına
+  function approvePanel(){
+    const box=document.getElementById('kgHgs'); if(!box||document.getElementById('kgHgsW'))return;
+    const w=document.createElement('div');w.id='kgHgsW';w.className='kg-hgs-w';
+    w.innerHTML='<div style="font-weight:800;font-size:15px">🧾 HGS işleme (aylık gider onayı) ve yüklemeler</div>'+
+      '<div style="font-size:12.5px;color:#4a5565;margin:4px 0 8px">Yüklenen geçişler önce <b>Bekliyor</b> olarak kalır ve gidere yazılmaz. Aylık raporda seçip <b>Gider olarak işle</b> dediğinizde gider olur. Müşteriye borçlandırma ayrıca, kiralama kartındaki 🛣 HGS düğmesinden yapılır.</div>'+
+      '<div id="hgsSum"></div>'+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0"><label style="font-size:13px;font-weight:700">Ay <select id="hgsMonth"></select></label><select id="hgsSt"><option value="bek">Bekleyenler</option><option value="all">Tümü</option><option value="isl">Gider işlenenler</option><option value="borc">Müşteriye borçlu</option></select><button class="btn" type="button" id="hgsAll">Ayın bekleyenlerini seç</button><button class="kg-imp" type="button" id="hgsDo" style="margin:0">✅ Seçilenleri gider olarak işle</button></div>'+
+      '<div id="hgsList"></div>';
+    box.appendChild(w);
+    document.getElementById('hgsMonth').onchange=drawList;
+    document.getElementById('hgsSt').onchange=drawList;
+    document.getElementById('hgsAll').onclick=()=>{document.querySelectorAll('#hgsList input[data-id]').forEach(c=>c.checked=true)};
+    document.getElementById('hgsDo').onclick=doApprove;
+    drawAll();
+  }
+  function months(){
+    const m=new Set(hgs().map(x=>String(x.date||'').slice(0,7)).filter(Boolean));
+    return [...m].sort().reverse();
+  }
+  function drawAll(){
+    const all=hgs();
+    const sum={bek:0,isl:0,borc:0,nb:0,ni:0,nc:0};
+    all.forEach(x=>{const k=stOf(x);sum[k]+=Number(x.amount||0);sum['n'+k[0]]++});
+    const el=document.getElementById('hgsSum');
+    if(el)el.innerHTML='<div class="kg-hgs-cards"><div>Bekleyen (gider değil)<b>'+TL(sum.bek)+'</b><span>'+sum.nb+' geçiş</span></div><div>Gider olarak işlenen<b>'+TL(sum.isl)+'</b><span>'+sum.ni+' geçiş</span></div><div>Müşteriye borçlandırılan<b>'+TL(sum.borc)+'</b><span>'+sum.nc+' geçiş</span></div><div>Toplam yüklenen<b>'+TL(sum.bek+sum.isl+sum.borc)+'</b><span>'+all.length+' geçiş</span></div></div>';
+    const ms=document.getElementById('hgsMonth');
+    if(ms&&!ms.dataset.f){const cur=months();ms.innerHTML=cur.map(m=>'<option value="'+m+'">'+m.split('-').reverse().join('.')+'</option>').join('');ms.dataset.f='1';}
+    drawList();
+  }
+  function drawList(){
+    const L=document.getElementById('hgsList'); if(!L)return;
+    const m=(document.getElementById('hgsMonth')||{}).value||'';
+    const st=(document.getElementById('hgsSt')||{}).value||'bek';
+    let list=hgs().filter(x=>(!m||String(x.date).startsWith(m))&&(st==='all'||stOf(x)===st)).sort((a,b)=>String(b.date+(b.hgsTime||'')).localeCompare(String(a.date+(a.hgsTime||''))));
+    const shown=list.slice(0,400);
+    const tot=list.reduce((a,x)=>a+Number(x.amount||0),0);
+    L.innerHTML='<div style="font-size:13px;margin:6px 0"><b>'+list.length+'</b> geçiş · toplam <b>'+TL(tot)+'</b>'+(list.length>400?' · ilk 400 gösteriliyor':'')+'</div>'+
+      '<table><tr><th></th><th>Tarih</th><th>Plaka</th><th>Yol</th><th style="text-align:right">Tutar</th><th>Durum</th></tr>'+
+      shown.map(x=>{const s=STL[stOf(x)];return '<tr><td>'+(stOf(x)==='bek'?'<input type="checkbox" data-id="'+esc(x._id)+'">':'')+'</td><td>'+esc(String(x.date||'').split('-').reverse().join('.'))+' '+esc(x.hgsTime||'')+'</td><td>'+esc(x.plate||'')+'</td><td>'+esc((x.description||'').replace(/^HGS · /,''))+'</td><td style="text-align:right;white-space:nowrap">'+TL(x.amount)+'</td><td><span class="kg-st '+s[0]+'">'+s[1]+(x.chargedTo?' · '+esc(x.chargedTo):'')+'</span></td></tr>'}).join('')+'</table>';
+  }
+  async function doApprove(){
+    const ids=[...document.querySelectorAll('#hgsList input[data-id]:checked')].map(c=>c.dataset.id);
+    if(!ids.length){alert('Önce işlenecek geçişleri seçin.');return}
+    const sum=hgs().filter(x=>ids.includes(x._id)).reduce((a,x)=>a+Number(x.amount||0),0);
+    const ok=await cfm(ids.length+' geçiş, toplam '+TL(sum)+' araç giderine işlenecek. Onaylıyor musunuz?','Gider olarak işle');
+    if(!ok)return;
+    db.income.forEach(x=>{if(ids.includes(x._id)){x.type='Gider';x.status='İşlendi';x.islemTarihi=today()}});
+    try{save('income')}catch(e){console.error(e)}
+    drawAll(); alert(ids.length+' geçiş gider olarak işlendi.');
+  }
+
+  // 2) Kiralama kartına 🛣 HGS düğmesi (uzat düğmesinin yanına)
+  function cardButtons(){
+    document.querySelectorAll('#rentals button').forEach(b=>{
+      if(!/Uzat/i.test(b.textContent)||b.dataset.hgs)return;
+      let el=b,c=null;for(let i=0;i<8&&el;i++){const m=/SZL-\d{4}-\d{4}/.exec(el.textContent||'');if(m){c=m[0];break}el=el.parentElement}
+      if(!c)return;
+      b.dataset.hgs='1';
+      const h=document.createElement('button');h.type='button';h.className='kg-hgsb';h.textContent='🛣 HGS';h.dataset.hc=c;
+      b.insertAdjacentElement('afterend',h);
+    });
+  }
+  // 3) Sözleşme HGS penceresi: dönem dökümü, müşteriye borçlandırma
+  function contractHgs(c){
+    const r=rows('rentals').find(x=>x.contract===c); if(!r){alert('Sözleşme bulunamadı');return}
+    const items=hgs().filter(x=>x.plate===r.plate&&x.date>=r.start&&x.date<=r.end).sort((a,b)=>String(a.date+(a.hgsTime||'')).localeCompare(String(b.date+(b.hgsTime||''))));
+    const unch=items.filter(x=>!x.chargedTo);
+    const uTot=unch.reduce((a,x)=>a+Number(x.amount||0),0), tTot=items.reduce((a,x)=>a+Number(x.amount||0),0);
+    const old=document.getElementById('kgCH');if(old)old.remove();
+    const d=document.createElement('div');d.className='kg-ovx';d.id='kgCH';d.style.cssText='position:fixed;inset:0;background:rgba(8,14,28,.55);z-index:9900;display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px;overflow:auto';
+    d.innerHTML='<div class="box" style="background:#fff;border-radius:18px;max-width:760px;width:100%;padding:18px;color:#0f1d2e"><div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:16px">🛣 HGS · '+esc(c)+'</b><div style="font-size:12.5px;color:#4a5565">'+esc(r.plate)+' · '+esc(r.code||'')+' · dönem '+esc(r.start)+' – '+esc(r.end)+'</div></div><button class="btn" id="chX" type="button">Kapat</button></div>'+
+      '<div class="kg-hgs-cards"><div>Dönemdeki HGS<b>'+TL(tTot)+'</b><span>'+items.length+' geçiş</span></div><div>Borçlandırılmamış<b>'+TL(uTot)+'</b><span>'+unch.length+' geçiş</span></div></div>'+
+      '<table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr><th style="text-align:left">Tarih</th><th style="text-align:left">Yol</th><th style="text-align:right">Tutar</th><th style="text-align:left">Durum</th></tr>'+
+      (items.map(x=>{const s=STL[stOf(x)];return '<tr><td style="padding:6px;border-bottom:1px solid #eef2f7">'+esc(String(x.date).split("-").reverse().join("."))+' '+esc(x.hgsTime||'')+'</td><td style="padding:6px;border-bottom:1px solid #eef2f7">'+esc((x.description||'').replace(/^HGS · /,''))+'</td><td style="padding:6px;border-bottom:1px solid #eef2f7;text-align:right;white-space:nowrap">'+TL(x.amount)+'</td><td style="padding:6px;border-bottom:1px solid #eef2f7"><span class="kg-st '+s[0]+'">'+s[1]+'</span></td></tr>'}).join('')||'<tr><td colspan="4" style="padding:8px">Bu dönemde yüklenmiş HGS geçişi yok.</td></tr>')+'</table>'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap"><div style="font-size:12.5px;color:#4a5565">Müşteriye borçlandırma cari hesaba <b>borç</b> olarak yazılır. Gider kaydı ayrıdır, aylık <b>HGS işleme</b> ekranından yapılır.</div><button class="kg-imp" type="button" id="chGo" '+(uTot>0?'':'disabled')+' style="margin:0">Müşteriye HGS borçlandır ('+TL(uTot)+')</button></div></div>';
+    document.body.appendChild(d);
+    d.querySelector('#chX').onclick=()=>d.remove();
+    d.addEventListener('click',e=>{if(e.target===d)d.remove()});
+    d.querySelector('#chGo').onclick=async()=>{
+      if(uTot<=0)return;
+      const ok=await cfm(unch.length+' geçiş, toplam '+TL(uTot)+' '+r.code+' carisine borç olarak yazılacak. Onaylıyor musunuz?','Borçlandır');
+      if(!ok)return;
+      db.ledger.push({_id:uid(),date:today(),code:r.code,kind:'HGS borçlandırma',lineType:'HGS',description:'HGS geçişleri ('+unch.length+' kayıt) · '+r.plate+' · dönem '+r.start+' – '+r.end,plate:r.plate,contract:c,debit:uTot,credit:0,currency:'TRY',rate:1,method:'Cari borçlandırma',status:'Aktif'});
+      unch.forEach(x=>{x.chargedTo=c});
+      try{save('ledger');save('income')}catch(e){console.error(e)}
+      d.remove(); alert('Müşteriye '+TL(uTot)+' HGS borcu yazıldı.');
+    };
+  }
+  window.rcHgsContract=contractHgs;
+  document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('.kg-hgsb');if(h){e.preventDefault();contractHgs(h.dataset.hc)}},true);
+
+  function run(){approvePanel();cardButtons();}
+  setInterval(run,1300);
 })();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
