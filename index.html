@@ -7630,7 +7630,7 @@ function bsPage(auto){
   return '<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Senetler</title><style>@page{size:A4;margin:0}html,body{margin:0;padding:0;background:#fff}'+
    '.pg{width:210mm;height:296mm;box-sizing:border-box;padding:6mm 8mm;page-break-after:always;break-after:page;overflow:hidden;background:#fff}.pg:last-child{page-break-after:auto;break-after:auto}'+
    '.slot{height:calc(284mm / '+per+');overflow:hidden;box-sizing:border-box;padding:2mm 0}.slot+.slot{border-top:1px dashed #888}.fit{width:100%}.fd-senet-only{max-width:none!important;margin:0!important}'+
-   '@media screen{body{background:#e9edf2}.pg{margin:8px auto;box-shadow:0 2px 8px rgba(0,0,0,.2)}}'+css()+'</style></head><body>'+pages+'<script>'+sc+'<\/script></body></html>';
+   '@media screen{body{background:#e9edf2}.pg{margin:8px auto;box-shadow:0 2px 8px rgba(0,0,0,.2)}}'+css()+'</style><style id="app-version-css">.app-ver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.app-ver{display:none}}</style></head><body>'+pages+'<script>'+sc+'<\/script></body></html>';
 }
 const refresh=()=>{$('bsFrame').srcdoc=bsPage(false)};
 ['bsContract','bsCount','bsPer','bsAmt','bsMode','bsFirst','bsGap','bsDate','bsNo'].forEach(id=>{$(id).addEventListener('input',refresh);$(id).addEventListener('change',refresh)});
@@ -11325,4 +11325,5 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-</body></html>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v25 · 05.12.2026</div>
+<div class="app-ver" id="appVersion" title="Sürüm ve güncelleme tarihi">v25 · 05.12.2026</div></body></html>
