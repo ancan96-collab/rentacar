@@ -11205,7 +11205,8 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
 
   // 1) İşleme/onay ve yüklemeler: HGS panelinin altına
   const sel=new Set();
-  let showDet=false,amtDirty=false;
+  let showDet=false,amtDirty=false,perOk=false;
+  const gateHint='<div style="font-size:13px;color:#4a5565;padding:8px 0">Döküm isteğe bağlıdır: önce <b>Ay</b>, tarih aralığı veya <b>Tüm dönemler</b> seçin, sonra <b>📋 Detay dökümünü göster</b> düğmesine basın. O zamana kadar hiçbir döküm / hareket gösterilmez.</div>';
   const dTRx=d=>String(d||'').split('-').reverse().join('.');
   const sumA=a=>Math.round(a.reduce((t,x)=>t+Number(x.amount||0),0)*100)/100;
   const $i=id=>document.getElementById(id);
@@ -11293,19 +11294,21 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
       '<div id="hgsTot" style="font-size:13px;margin:6px 0"></div>'+
       '<div id="hgsList"></div>';
     box.appendChild(w);
-    ['hgsSt','hgsPl'].forEach(i=>$i(i).onchange=()=>{syncFilters();drawAll()});
-    $i('hgsFl').onchange=()=>{$i('hgsMonth').value='';sel.clear();drawAll()};
-    document.addEventListener('kgHgsActive',()=>{const a=window.kgHgsActive||{};syncFilters();if(a.plate&&[...$i('hgsPl').options].some(o=>o.value===a.plate))$i('hgsPl').value=a.plate;$i('hgsFl').dataset.k='';syncFileSel();$i('hgsFl').value=a.file||'';$i('hgsMonth').value='';sel.clear();drawAll()});
-    $i('hgsMonth').onchange=()=>{if($i('hgsMonth').value){$i('hgsDF').value='';$i('hgsDT').value=''}drawList()};
-    ['hgsDF','hgsDT'].forEach(i=>$i(i).onchange=()=>{if($i(i).value)$i('hgsMonth').value='';drawList()});
-    const setRange=(f,t)=>{$i('hgsMonth').value='';$i('hgsDF').value=f;$i('hgsDT').value=t;drawList()};
+    const resetGate=()=>{perOk=false;showDet=false;const b=$i('hgsDet');if(b)b.textContent='📋 Detay dökümünü göster'};
+    $i('hgsSt').onchange=()=>{syncFilters();drawAll()};
+    $i('hgsPl').onchange=()=>{resetGate();syncFilters();drawAll()};
+    $i('hgsFl').onchange=()=>{resetGate();$i('hgsMonth').value='';$i('hgsDF').value='';$i('hgsDT').value='';sel.clear();drawAll()};
+    document.addEventListener('kgHgsActive',()=>{const a=window.kgHgsActive||{};syncFilters();if(a.plate&&[...$i('hgsPl').options].some(o=>o.value===a.plate))$i('hgsPl').value=a.plate;$i('hgsFl').dataset.k='';syncFileSel();$i('hgsFl').value=a.file||'';$i('hgsMonth').value='';$i('hgsDF').value='';$i('hgsDT').value='';resetGate();sel.clear();drawAll()});
+    $i('hgsMonth').onchange=()=>{if($i('hgsMonth').value){$i('hgsDF').value='';$i('hgsDT').value=''}perOk=!!($i('hgsMonth').value||$i('hgsDF').value||$i('hgsDT').value);drawAll()};
+    ['hgsDF','hgsDT'].forEach(i=>$i(i).onchange=()=>{if($i(i).value)$i('hgsMonth').value='';perOk=!!($i('hgsMonth').value||$i('hgsDF').value||$i('hgsDT').value);drawAll()});
+    const setRange=(f,t)=>{$i('hgsMonth').value='';$i('hgsDF').value=f;$i('hgsDT').value=t;perOk=true;drawAll()};
     const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     $i('hgsQ1').onclick=()=>{const n=new Date();setRange(iso(new Date(n.getFullYear(),n.getMonth(),1)),iso(new Date(n.getFullYear(),n.getMonth()+1,0)))};
     $i('hgsQ2').onclick=()=>{const n=new Date();setRange(iso(new Date(n.getFullYear(),n.getMonth()-1,1)),iso(new Date(n.getFullYear(),n.getMonth(),0)))};
     $i('hgsQ0').onclick=()=>setRange('','');
-    $i('hgsPer').addEventListener('click',e=>{const r=e.target.closest('tr[data-m]');if(!r)return;$i('hgsMonth').value=r.dataset.m;$i('hgsDF').value='';$i('hgsDT').value='';drawList()});
-    $i('hgsDet').onclick=()=>{showDet=!showDet;$i('hgsDet').textContent=showDet?'📋 Detay dökümünü gizle':'📋 Detay dökümünü göster';drawList()};
-    $i('hgsAll').onclick=()=>{getList().filter(x=>stOf(x)!=='borc').forEach(x=>sel.add(x._id));drawList()};
+    $i('hgsPer').addEventListener('click',e=>{const r=e.target.closest('tr[data-m]');if(!r)return;$i('hgsMonth').value=r.dataset.m;$i('hgsDF').value='';$i('hgsDT').value='';perOk=true;drawAll()});
+    $i('hgsDet').onclick=()=>{showDet=!showDet;$i('hgsDet').textContent=showDet?'📋 Detay dökümünü gizle':'📋 Detay dökümünü göster';drawAll()};
+    $i('hgsAll').onclick=()=>{if(!(perOk&&showDet))return;getList().filter(x=>stOf(x)!=='borc').forEach(x=>sel.add(x._id));drawList()};
     $i('hgsNone').onclick=()=>{sel.clear();amtDirty=false;$i('hgsAmt').value='';drawList()};
     $i('hgsAmt').oninput=()=>{amtDirty=$i('hgsAmt').value!==''};
     $i('hgsAmtR').onclick=()=>{amtDirty=false;updSel()};
@@ -11343,7 +11346,8 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     const sum={bek:0,isl:0,borc:0,nb:0,ni:0,nc:0};
     all.forEach(x=>{const k=stOf(x);sum[k]+=Number(x.amount||0);sum['n'+k[0]]++});
     const el=$i('hgsSum');
-    if(el)el.innerHTML='<div class="kg-hgs-cards"><div>Bekleyen (gider değil)<b>'+TL(sum.bek)+'</b><span>'+sum.nb+' geçiş</span></div><div>Gider olarak işlenen<b>'+TL(sum.isl)+'</b><span>'+sum.ni+' geçiş</span></div><div>Müşteriye borçlandırılan<b>'+TL(sum.borc)+'</b><span>'+sum.nc+' geçiş</span></div><div>Seçili dosya toplamı<b>'+TL(sum.bek+sum.isl+sum.borc)+'</b><span>'+all.length+' geçiş</span></div></div>'+(($i('hgsFl')||{}).value?'':'<div class="warn">Dökümü görmek için plaka ve yüklenmiş HGS dosyasını seçin. Eski ya da dosyası yüklenmemiş kayıtlar listelenmez.</div>');
+    if(el&&!(perOk&&showDet))el.innerHTML='';
+    else if(el)el.innerHTML='<div class="kg-hgs-cards"><div>Bekleyen (gider değil)<b>'+TL(sum.bek)+'</b><span>'+sum.nb+' geçiş</span></div><div>Gider olarak işlenen<b>'+TL(sum.isl)+'</b><span>'+sum.ni+' geçiş</span></div><div>Müşteriye borçlandırılan<b>'+TL(sum.borc)+'</b><span>'+sum.nc+' geçiş</span></div><div>Seçili dosya toplamı<b>'+TL(sum.bek+sum.isl+sum.borc)+'</b><span>'+all.length+' geçiş</span></div></div>'+(($i('hgsFl')||{}).value?'':'<div class="warn">Dökümü görmek için plaka ve yüklenmiş HGS dosyasını seçin. Eski ya da dosyası yüklenmemiş kayıtlar listelenmez.</div>');
     syncFilters();
     drawList();
   }
@@ -11365,6 +11369,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     const L=$i('hgsList'); if(!L)return;
     const valid=new Set(hgs().filter(x=>stOf(x)!=='borc').map(x=>x._id));
     [...sel].forEach(i=>{if(!valid.has(i))sel.delete(i)});
+    if(!(perOk&&showDet)){const pe0=$i('hgsPer');if(pe0)pe0.innerHTML='';L.innerHTML=gateHint;const t0=$i('hgsTot');if(t0)t0.innerHTML='';return}
     const base=getBase(),pe=$i('hgsPer');
     if(pe){
       const g={bek:[0,0],isl:[0,0],borc:[0,0]};
