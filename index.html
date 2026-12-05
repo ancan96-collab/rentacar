@@ -7894,11 +7894,17 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
       const rows2=list.map(x=>{
         const i=db.income.indexOf(x);
         const st=x.chargedTo?'Borçlandırıldı · '+esc2(x.chargedTo):(x.type==='Gider'?'Gider işlendi':'Bekliyor');
-        return '<tr><td>'+(x.chargedTo?'':'<input type="checkbox" data-rac-hgs="'+i+'" '+(hgsOff.has(x)?'':'checked')+'>')+'</td><td>'+esc2(dtr(x.date))+' '+esc2(x.hgsTime||'')+'</td><td>'+esc2(String(x.description||'').replace(/^HGS · /,''))+'</td><td class="n">'+money2(x.amount,'₺')+'</td><td>'+st+'</td></tr>';
+        return '<tr><td>'+(x.chargedTo?'':'<input type="checkbox" data-rac-hgs="'+i+'" '+(hgsOff.has(x)?'':'checked')+'>')+'</td><td>'+esc2(dtr(x.date))+' '+esc2(x.hgsTime||'')+'</td><td>'+esc2(String(x.description||'').replace(/^HGS · /,''))+'</td><td class="n">'+(x.chargedTo?money2(x.amount,'₺'):'<input type="number" step="0.01" min="0" data-rac-amt="'+i+'" value="'+Number(x.amount||0).toFixed(2)+'" style="width:100px;text-align:right">')+'</td><td>'+st+'</td></tr>';
       }).join('')||'<tr><td colspan="5" style="padding:8px">Bu tarih aralığında bu araca ait HGS geçişi yok. HGS raporu yükleyebilir veya aşağıdaki “Ek borçlandırmalar” bölümünden elle tutar girebilirsiniz.</td></tr>';
-      el.innerHTML='<div class="rac-hgs-sum"><span>Dönem: <b>'+esc2(dtr(fromI.value))+' – '+esc2(dtr(toI.value))+'</b></span><span>Geçiş: <b>'+list.length+'</b></span><span>Toplam: <b>'+money2(sumAmt(list),'₺')+'</b></span><span>Borçlandırılmamış: <b>'+money2(sumAmt(free),'₺')+'</b></span></div><div class="rac-hgs-tbl"><table><thead><tr><th></th><th>Geçiş tarihi</th><th>Yol / güzergâh</th><th class="n">Tutar</th><th>Durum</th></tr></thead><tbody>'+rows2+'</tbody></table></div>';
+      el.innerHTML='<div class="rac-hgs-sum"><span>Dönem: <b>'+esc2(dtr(fromI.value))+' – '+esc2(dtr(toI.value))+'</b></span><span>Geçiş: <b>'+list.length+'</b></span><span>Toplam: <b>'+money2(sumAmt(list),'₺')+'</b></span><span>Borçlandırılmamış: <b>'+money2(sumAmt(free),'₺')+'</b></span></div><div class="rac-hgs-tbl"><table><thead><tr><th></th><th>Geçiş tarihi</th><th>Yol / güzergâh</th><th class="n">Tutar (düzeltilebilir)</th><th>Durum</th></tr></thead><tbody>'+rows2+'</tbody></table></div>';
     }
     byId('racHgsList').addEventListener('change',e=>{
+      const am=e.target.closest('[data-rac-amt]');
+      if(am){
+        const x=db.income[Number(am.dataset.racAmt)];const v=Number(String(am.value).replace(',','.'));
+        if(x&&isFinite(v)&&v>=0){x.amount=Math.round(v*100)/100;try{save('income')}catch(err){console.error(err)}}
+        drawHgs();updTotals();return;
+      }
       const c=e.target.closest('[data-rac-hgs]');if(!c)return;
       const x=db.income[Number(c.dataset.racHgs)];if(!x)return;
       if(c.checked)hgsOff.delete(x);else hgsOff.add(x);
@@ -11122,24 +11128,71 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
   function cfm(text,ok){return new Promise(res=>{const d=document.createElement('div');d.className='kg-cfm';d.innerHTML='<div class="box"><div style="margin-bottom:14px;font-size:14.5px">'+esc(text)+'</div><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn" type="button" id="cX">Vazgeç</button><button class="btn primary" type="button" id="cOk">'+esc(ok||'Onayla')+'</button></div></div>';document.body.appendChild(d);d.querySelector('#cX').onclick=()=>{d.remove();res(false)};d.querySelector('#cOk').onclick=()=>{d.remove();res(true)}})}
 
   // 1) İşleme/onay ve yüklemeler: HGS panelinin altına
+  const sel=new Set();
+  const plateList=()=>{const q=new Set(hgs().map(x=>x.plate).filter(Boolean));rows('vehicles').forEach(v=>{if(v.plate)q.add(v.plate)});return [...q].sort()};
+  function months(){
+    const m=new Set(hgs().map(x=>String(x.date||'').slice(0,7)).filter(Boolean));
+    return [...m].sort().reverse();
+  }
+  function fillSel(el,items,allLabel,fmt){
+    if(!el)return false;
+    const key=items.join('|');
+    if(el.dataset.k===key)return false;
+    const cur=el.value;
+    el.innerHTML='<option value="">'+allLabel+'</option>'+items.map(i=>'<option value="'+esc(i)+'">'+esc(fmt?fmt(i):i)+'</option>').join('');
+    el.value=items.includes(cur)?cur:'';
+    el.dataset.k=key;
+    return true;
+  }
+  function syncFilters(){
+    const c1=fillSel(document.getElementById('hgsMonth'),months(),'Tüm aylar',m=>m.split('-').reverse().join('.'));
+    const c2=fillSel(document.getElementById('hgsPl'),plateList(),'Tüm plakalar');
+    return c1||c2;
+  }
+  function syncUpPlate(){
+    const s=document.getElementById('hgsPlate');if(!s)return;
+    const vs=rows('vehicles').filter(v=>v.plate);
+    const k=vs.map(v=>v.plate).join('|');
+    if(s.dataset.k===k)return;
+    const cur=s.value;
+    s.innerHTML='<option value="">— Plaka seçin (dosyada plaka yoksa) —</option>'+vs.map(v=>'<option value="'+esc(v.plate)+'">'+esc(v.plate)+' · '+esc((v.brand||'')+' '+(v.model||''))+'</option>').join('');
+    s.value=cur;s.dataset.k=k;
+  }
   function approvePanel(){
     const box=document.getElementById('kgHgs'); if(!box||document.getElementById('kgHgsW'))return;
     const w=document.createElement('div');w.id='kgHgsW';w.className='kg-hgs-w';
     w.innerHTML='<div style="font-weight:800;font-size:15px">🧾 HGS işleme (aylık gider onayı) ve yüklemeler</div>'+
-      '<div style="font-size:12.5px;color:#4a5565;margin:4px 0 8px">Yüklenen geçişler önce <b>Bekliyor</b> olarak kalır ve gidere yazılmaz. Aylık raporda seçip <b>Gider olarak işle</b> dediğinizde gider olur. Müşteriye borçlandırma ayrıca, kiralama kartındaki 🛣 HGS düğmesinden yapılır.</div>'+
+      '<div style="font-size:12.5px;color:#4a5565;margin:4px 0 8px">Yüklenen geçişler önce <b>Bekliyor</b> olarak kalır ve gidere yazılmaz. Ay ve plakaya göre süzün, tutarı yanlışsa kutusundan düzeltin, işlenecekleri seçip <b>Gider olarak işle</b> deyin. Müşteriye borçlandırma ayrıca, kiralama kartındaki 🛣 HGS düğmesinden veya kiralama uzatma ekranından yapılır.</div>'+
       '<div id="hgsSum"></div>'+
-      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0"><label style="font-size:13px;font-weight:700">Ay <select id="hgsMonth"></select></label><select id="hgsSt"><option value="bek">Bekleyenler</option><option value="all">Tümü</option><option value="isl">Gider işlenenler</option><option value="borc">Müşteriye borçlu</option></select><button class="btn" type="button" id="hgsAll">Ayın bekleyenlerini seç</button><button class="kg-imp" type="button" id="hgsDo" style="margin:0">✅ Seçilenleri gider olarak işle</button></div>'+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0"><label style="font-size:13px;font-weight:700">Ay <select id="hgsMonth"></select></label><label style="font-size:13px;font-weight:700">Plaka <select id="hgsPl"></select></label><select id="hgsSt"><option value="bek">Bekleyenler</option><option value="all">Tümü</option><option value="isl">Gider işlenenler</option><option value="borc">Müşteriye borçlu</option></select><button class="btn" type="button" id="hgsAll">Listedeki bekleyenleri seç</button><button class="btn" type="button" id="hgsNone">Seçimi temizle</button><button class="kg-imp" type="button" id="hgsDo" style="margin:0">✅ Seçilenleri gider olarak işle</button></div>'+
+      '<div id="hgsTot" style="font-size:13px;margin:6px 0"></div>'+
       '<div id="hgsList"></div>';
     box.appendChild(w);
-    document.getElementById('hgsMonth').onchange=drawList;
-    document.getElementById('hgsSt').onchange=drawList;
-    document.getElementById('hgsAll').onclick=()=>{document.querySelectorAll('#hgsList input[data-id]').forEach(c=>c.checked=true)};
+    ['hgsMonth','hgsPl','hgsSt'].forEach(i=>document.getElementById(i).onchange=drawList);
+    document.getElementById('hgsAll').onclick=()=>{getList().filter(x=>stOf(x)==='bek').forEach(x=>sel.add(x._id));drawList()};
+    document.getElementById('hgsNone').onclick=()=>{sel.clear();drawList()};
     document.getElementById('hgsDo').onclick=doApprove;
-    drawAll();
+    const L=document.getElementById('hgsList');
+    L.addEventListener('change',e=>{
+      const c=e.target.closest('input[data-id]');
+      if(c){c.checked?sel.add(c.dataset.id):sel.delete(c.dataset.id);updSel();return}
+      const a=e.target.closest('input[data-amt]');
+      if(a){
+        const x=hgs().find(y=>y._id===a.dataset.amt);if(!x)return;
+        const v=Number(String(a.value).replace(',','.'));
+        if(!isFinite(v)||v<0){a.value=Number(x.amount||0).toFixed(2);return}
+        x.amount=Math.round(v*100)/100;
+        try{save('income')}catch(err){console.error(err)}
+        drawAll();
+      }
+    });
+    syncFilters();drawAll();
   }
-  function months(){
-    const m=new Set(hgs().map(x=>String(x.date||'').slice(0,7)).filter(Boolean));
-    return [...m].sort().reverse();
+  function getList(){
+    const m=(document.getElementById('hgsMonth')||{}).value||'';
+    const pl=(document.getElementById('hgsPl')||{}).value||'';
+    const st=(document.getElementById('hgsSt')||{}).value||'bek';
+    return hgs().filter(x=>(!m||String(x.date).startsWith(m))&&(!pl||x.plate===pl)&&(st==='all'||stOf(x)===st)).sort((a,b)=>String(b.date+(b.hgsTime||'')).localeCompare(String(a.date+(a.hgsTime||''))));
   }
   function drawAll(){
     const all=hgs();
@@ -11147,31 +11200,41 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     all.forEach(x=>{const k=stOf(x);sum[k]+=Number(x.amount||0);sum['n'+k[0]]++});
     const el=document.getElementById('hgsSum');
     if(el)el.innerHTML='<div class="kg-hgs-cards"><div>Bekleyen (gider değil)<b>'+TL(sum.bek)+'</b><span>'+sum.nb+' geçiş</span></div><div>Gider olarak işlenen<b>'+TL(sum.isl)+'</b><span>'+sum.ni+' geçiş</span></div><div>Müşteriye borçlandırılan<b>'+TL(sum.borc)+'</b><span>'+sum.nc+' geçiş</span></div><div>Toplam yüklenen<b>'+TL(sum.bek+sum.isl+sum.borc)+'</b><span>'+all.length+' geçiş</span></div></div>';
-    const ms=document.getElementById('hgsMonth');
-    if(ms&&!ms.dataset.f){const cur=months();ms.innerHTML=cur.map(m=>'<option value="'+m+'">'+m.split('-').reverse().join('.')+'</option>').join('');ms.dataset.f='1';}
+    syncFilters();
     drawList();
+  }
+  function updSel(){
+    const t=document.getElementById('hgsTot');if(!t)return;
+    const list=getList();
+    const tot=list.reduce((a,x)=>a+Number(x.amount||0),0);
+    const chosen=hgs().filter(x=>sel.has(x._id));
+    const st=chosen.reduce((a,x)=>a+Number(x.amount||0),0);
+    t.innerHTML='Listelenen <b>'+list.length+'</b> geçiş · toplam <b>'+TL(tot)+'</b> &nbsp;|&nbsp; Seçili <b>'+chosen.length+'</b> geçiş · seçili toplam <b>'+TL(st)+'</b>'+(list.length>400?' · ilk 400 satır gösteriliyor':'');
   }
   function drawList(){
     const L=document.getElementById('hgsList'); if(!L)return;
-    const m=(document.getElementById('hgsMonth')||{}).value||'';
-    const st=(document.getElementById('hgsSt')||{}).value||'bek';
-    let list=hgs().filter(x=>(!m||String(x.date).startsWith(m))&&(st==='all'||stOf(x)===st)).sort((a,b)=>String(b.date+(b.hgsTime||'')).localeCompare(String(a.date+(a.hgsTime||''))));
+    const valid=new Set(hgs().filter(x=>stOf(x)==='bek').map(x=>x._id));
+    [...sel].forEach(i=>{if(!valid.has(i))sel.delete(i)});
+    const list=getList();
     const shown=list.slice(0,400);
-    const tot=list.reduce((a,x)=>a+Number(x.amount||0),0);
-    L.innerHTML='<div style="font-size:13px;margin:6px 0"><b>'+list.length+'</b> geçiş · toplam <b>'+TL(tot)+'</b>'+(list.length>400?' · ilk 400 gösteriliyor':'')+'</div>'+
-      '<table><tr><th></th><th>Tarih</th><th>Plaka</th><th>Yol</th><th style="text-align:right">Tutar</th><th>Durum</th></tr>'+
-      shown.map(x=>{const s=STL[stOf(x)];return '<tr><td>'+(stOf(x)==='bek'?'<input type="checkbox" data-id="'+esc(x._id)+'">':'')+'</td><td>'+esc(String(x.date||'').split('-').reverse().join('.'))+' '+esc(x.hgsTime||'')+'</td><td>'+esc(x.plate||'')+'</td><td>'+esc((x.description||'').replace(/^HGS · /,''))+'</td><td style="text-align:right;white-space:nowrap">'+TL(x.amount)+'</td><td><span class="kg-st '+s[0]+'">'+s[1]+(x.chargedTo?' · '+esc(x.chargedTo):'')+'</span></td></tr>'}).join('')+'</table>';
+    L.innerHTML='<table><tr><th></th><th>Tarih</th><th>Plaka</th><th>Yol</th><th style="text-align:right">Tutar (düzeltilebilir)</th><th>Durum</th></tr>'+
+      shown.map(x=>{const k=stOf(x),s=STL[k];
+        const amt=k==='borc'?TL(x.amount):'<input type="number" step="0.01" min="0" data-amt="'+esc(x._id)+'" value="'+Number(x.amount||0).toFixed(2)+'" style="width:110px;text-align:right">';
+        return '<tr><td>'+(k==='bek'?'<input type="checkbox" data-id="'+esc(x._id)+'"'+(sel.has(x._id)?' checked':'')+'>':'')+'</td><td>'+esc(String(x.date||'').split('-').reverse().join('.'))+' '+esc(x.hgsTime||'')+'</td><td>'+esc(x.plate||'')+'</td><td>'+esc((x.description||'').replace(/^HGS · /,''))+'</td><td style="text-align:right;white-space:nowrap">'+amt+'</td><td><span class="kg-st '+s[0]+'">'+s[1]+(x.chargedTo?' · '+esc(x.chargedTo):'')+'</span></td></tr>'}).join('')+'</table>';
+    updSel();
   }
   async function doApprove(){
-    const ids=[...document.querySelectorAll('#hgsList input[data-id]:checked')].map(c=>c.dataset.id);
+    const ids=[...sel];
     if(!ids.length){alert('Önce işlenecek geçişleri seçin.');return}
     const sum=hgs().filter(x=>ids.includes(x._id)).reduce((a,x)=>a+Number(x.amount||0),0);
     const ok=await cfm(ids.length+' geçiş, toplam '+TL(sum)+' araç giderine işlenecek. Onaylıyor musunuz?','Gider olarak işle');
     if(!ok)return;
     db.income.forEach(x=>{if(ids.includes(x._id)){x.type='Gider';x.status='İşlendi';x.islemTarihi=today()}});
     try{save('income')}catch(e){console.error(e)}
-    drawAll(); alert(ids.length+' geçiş gider olarak işlendi.');
+    sel.clear();drawAll(); alert(ids.length+' geçiş gider olarak işlendi.');
   }
+  let lastSig='';
+  function sigNow(){const h=hgs();return h.length+'|'+h.reduce((a,x)=>a+Number(x.amount||0),0)+'|'+h.filter(x=>x.chargedTo).length+'|'+h.filter(x=>x.type==='Gider').length}
 
   // 2) Kiralama kartına 🛣 HGS düğmesi (uzat düğmesinin yanına)
   function cardButtons(){
@@ -11213,7 +11276,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
   window.rcHgsContract=contractHgs;
   document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('.kg-hgsb');if(h){e.preventDefault();contractHgs(h.dataset.hc)}},true);
 
-  function run(){approvePanel();cardButtons();}
+  function run(){approvePanel();cardButtons();syncUpPlate();if(document.getElementById('kgHgsW')){const g=sigNow();if(g!==lastSig){lastSig=g;drawAll()}else syncFilters()}}
   setInterval(run,1300);
 })();
 </script><script id="rc-v20">
@@ -11949,7 +12012,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='V41',D='05.12.2026';
+  var V='V42',D='05.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     var e=document.getElementById('kgAppVer');
