@@ -4788,7 +4788,7 @@ function openCard(code,tab){S.code=code;S.tab=tab||'mov';S.f='all';let m=$('cxMo
 function card(){const m=$('cxModal'),c=cust(S.code);if(!m||!c||!m.classList.contains('open'))return;const all=db.ledger.filter(x=>x.code===c.code&&!x.invoiceOnly),L=all.filter(x=>!dead(x)),deb=sum(L,'debit'),cre=sum(L,'credit'),rs=db.rentals.filter(r=>r.code===c.code),lg=c.legal,on=lg&&lg.active;
  let list=S.f==='live'?L:S.f==='dead'?all.filter(dead):all;
  const body=S.tab==='mov'?`${tabs(S.f,[['all','Tümü ('+all.length+')'],['live','Aktif ('+L.length+')'],['dead','İptal ('+(all.length-L.length)+')']],'flt')}<div class="tablewrap"><table class="cx-tb">${head(0)}<tbody>${rows(list,0)}</tbody></table></div>`
- :S.tab==='rent'?`<div class="tablewrap"><table class="cx-tb"><thead><tr><th>SÖZLEŞME</th><th>PLAKA</th><th>TARİH</th><th>GÜN</th><th>TOPLAM</th><th>TAHSİLAT</th><th>DURUM</th><th></th></tr></thead><tbody>${rs.map(r=>`<tr><td><b>${E(r.contract)}</b></td><td>${E(r.plate)}</td><td>${td(r.start)} – ${td(r.end)}</td><td>${r.days||''}</td><td>${fm(r.total)} ${E(r.currency||'')}</td><td>${fm(r.paid)}</td><td>${pl(r.status)}</td><td><button type="button" class="btn cx-b" data-cx="print" data-id="${E(r.contract)}">🖨 Sözleşme</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Kiralama yok.</td></tr>'}</tbody></table></div>`
+ :S.tab==='rent'?`<div class="tablewrap"><table class="cx-tb"><thead><tr><th>SÖZLEŞME</th><th>PLAKA</th><th>TARİH</th><th>GÜN</th><th>TOPLAM</th><th>TAHSİLAT</th><th>DURUM</th><th></th></tr></thead><tbody>${rs.map(r=>`<tr><td><b>${E(r.contract)}</b></td><td>${E(r.plate)}</td><td>${td(r.start)} – ${td(r.end)}</td><td>${r.days||''}</td><td>${fm(r.total)} ${E(r.currency||'')}</td><td>${fm(r.paid)}</td><td>${pl(r.status)}</td><td><button type="button" class="btn cx-b" data-cx="print" data-id="${E(r.contract)}">🖨 Sözleşme</button>${r.status==='Aktif'?` <button type="button" class="btn primary cx-b" data-rac-extend="${E(r.contract)}" title="Kiralamayı uzat">⏱ Uzat</button>`:''}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">Kiralama yok.</td></tr>'}</tbody></table></div>`
  :S.tab==='debt'?debtTabHtml(c):S.tab==='inv'?`<div class="panel" style="margin-top:8px"><div class="hint" style="margin-bottom:8px">Faturalı borçlar cari bakiyeye, ekstreye ve raporlara <b>eklenmez</b>; ayrı izlenir. Tahsilat girerken <b>“🧾 Faturalı bakiyeden de düş”</b> düğmesiyle tahsilatın faturaya sayılan kısmı buradan eksiltilir.</div><div class="actions" style="margin:0 0 10px"><button type="button" class="btn primary" data-cx="invnew">🧾 Fatura kes</button><button type="button" class="btn" data-cx="invlines">🧾 Satırlardan fatura kes</button><button type="button" class="btn" data-cx="invadd">＋ Faturalı borç bilgisi ekle (elle)</button><button type="button" class="btn" data-cx="invcollect">₺ Faturadan tahsilat yap</button></div><div class="tablewrap"><table class="cx-tb"><thead><tr><th>TARİH</th><th>FATURA NO</th><th>AÇIKLAMA</th><th>TUTAR</th><th>TAHSİL EDİLEN</th><th>KALAN</th><th></th></tr></thead><tbody>${invList(c).map((v,i)=>{const pd=invPaid(c,v),rm=Math.max(0,invTotal(v)-pd);return `<tr><td>${td(v.date)}</td><td>${E(v.invoiceNo||'—')}</td><td>${invDesc(v,c)}</td><td>${fm(v.amount)}${v.currency&&v.currency!=='TRY'?' '+E(v.currency):''}</td><td>${fm(pd)}</td><td><b>${fm(rm)}</b>${rm<=.004?' <span class="pill">Kapandı</span>':''}</td><td><div class="toolbar"><button type="button" class="btn cx-b" data-cx="invprint" data-i="${i}">🖨 Yazdır</button><button type="button" class="btn cx-b" data-cx="invedit" data-i="${i}">✎ Düzelt</button><button type="button" class="btn cx-b danger" data-cx="invdel" data-i="${i}">Sil</button></div></td></tr>`}).join('')||'<tr><td colspan="7" class="empty">Faturalı borç bilgisi girilmemiş.</td></tr>'}</tbody></table></div><p style="margin-top:10px"><b>Faturalı bakiye (kalan):</b> ${fm(invBalOf(c))} · Toplam faturalı borç ${fm(invList(c).reduce((t,v)=>t+invTotal(v),0))} · Tahsil edilen ${fm(invList(c).reduce((t,v)=>t+invPaid(c,v),0))}</p><h3 style="margin:16px 0 6px;font-size:15px">Hareket detayı (yürüyen bakiye)</h3>${window.invMovHtml(invList(c).map(v=>({owner:c.code,v})))}</div>`
  :`<div class="panel" style="margin-top:8px">${lg?`<p><b>Durum:</b> ${on?'⚖ Avukatta':'Kapandı ('+E(lg.closeReason||'')+', '+td(lg.closedAt)+')'}</p><p><b>Avukat / büro:</b> ${E(lg.lawyer)} · <b>Dosya no:</b> ${E(lg.fileNo||'—')} · <b>Veriliş:</b> ${td(lg.date)} · <b>Takip tutarı:</b> ${fm(lg.amount)}</p><p>${E(lg.note||'')}</p>`:'<p>Bu cari avukata verilmemiştir.</p>'}</div>`;
  m.innerHTML=`<div class="dash-box" style="max-width:1200px"><div class="head"><div><h2>${E(c.name||'')} <span class="customer-code">${E(c.code)}</span> ${on?'<span class="pill warn">⚖ Avukatta</span>':''}</h2><span class="hint">${E(c.type||'')} · ☎ ${E(c.phone||'—')} · ✉ ${E(c.email||'—')} · ${E(c.taxNo||c.tcNo||'')}</span>${typeof window.invRelHtml==='function'?window.invRelHtml(c):''}</div><button type="button" class="btn danger" data-cx="close">Kapat ✕</button></div>
@@ -7691,7 +7691,19 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
 #racExtendModal .rac-extra-line input,#racExtendModal .rac-extra-line select{width:100%;min-width:0;padding:9px;border:1px solid #dfe5ec;border-radius:8px;font:inherit;font-size:12px;background:#fff}
 #racExtendModal .rac-help{font-size:11px;color:#718096;margin-top:6px;line-height:1.5}
 #racExtendModal .rac-calc{background:#eef5fb;border:1px solid #dbe8f4;border-radius:9px;padding:9px 11px}
+#racExtendModal .rac-hgs-wrap{grid-column:1/-1;border:1px solid #cfe0ee;background:#f4f9fd;border-radius:10px;padding:12px}
+#racExtendModal .rac-hgs-row{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:10px;margin:8px 0;align-items:end}
+#racExtendModal .rac-hgs-row label{display:block;font-size:11px;font-weight:700;color:#4a5565}
+#racExtendModal .rac-hgs-row input{width:100%;margin-top:3px;padding:8px;border:1px solid #dfe5ec;border-radius:8px;font:inherit;font-size:12px;background:#fff}
+#racExtendModal .rac-hgs-sum{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;margin:8px 0}
+#racExtendModal .rac-hgs-tbl{max-height:230px;overflow:auto;border:1px solid #e2e8f0;border-radius:9px;background:#fff}
+#racExtendModal .rac-hgs-tbl table{width:100%;border-collapse:collapse;font-size:12px}
+#racExtendModal .rac-hgs-tbl th{text-align:left;background:#f5f8fc;padding:6px 8px;font-size:10.5px;text-transform:uppercase;position:sticky;top:0}
+#racExtendModal .rac-hgs-tbl td{padding:5px 8px;border-bottom:1px solid #eef2f7}
+#racExtendModal .rac-hgs-tbl td.n{text-align:right;white-space:nowrap}
+#racExtendModal .rac-tot{grid-column:1/-1;margin-top:10px;font-size:13px}
 @media(max-width:700px){
+ #racExtendModal .rac-hgs-row{grid-template-columns:1fr}
  #racExtendModal .rac-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
  #racExtendModal .rac-extra-line{grid-template-columns:1fr 1fr}
  #racExtendModal .rac-extra-line input[name^="extraDesc"]{grid-column:1/-1}
@@ -7761,6 +7773,8 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     const c=(db.customers||[]).find(x=>x.code===r.code);
     const oldEnd=rentalEndValue(r);
     const suggested=plusOneDay(oldEnd);
+    const hgsDefFrom=String(r.start||today()).slice(0,10);
+    const hgsDefTo=(today()<hgsDefFrom)?hgsDefFrom:today();
     if(!suggested)return alert('Mevcut kiralama bitiş tarihi geçersiz.');
     const m=ensureModal();
     lineNo=0;
@@ -7777,12 +7791,24 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
           <div class="field"><label id="racRateLbl">Uzatma günlük bedeli (${esc2(r.currency||'TRY')})</label><input name="daily" id="racExtendDaily" type="number" min="0" step="0.01" value="${Number(r.daily||0)}" required></div>
           <div class="field"><label>Ek süre</label><input id="racExtendDays" type="text" readonly value="1 gün"></div>
           <div class="field"><label>Uzatma kira borcu (düzenlenebilir)</label><input name="amount" id="racExtendTotal" type="number" min="0" step="0.01" value="${Number(r.daily||0).toFixed(2)}" required></div>
-          <div class="field" style="grid-column:1/-1"><div class="hint">Uzatma bedeli, ek süre × bedel olarak hesaplanır. Bedeli veya tutarı değiştirebilirsiniz; biri değişince diğeri otomatik güncellenir. Kayıt edildiğinde kiralama bitişi ve toplam kira güncellenir; uzatma tutarı ${esc2(r.code||'')} cari hesabına borç yazılır.</div></div>
+          <div class="field" style="grid-column:1/-1"><div class="hint">Uzatma bedeli, ek süre × bedel olarak hesaplanır. Aylık uzatmada her ay 30 gün sayılır. Bedeli veya tutarı değiştirebilirsiniz; biri değişince diğeri otomatik güncellenir. Kayıt edildiğinde kiralama bitişi ve toplam kira güncellenir; uzatma tutarı ${esc2(r.code||'')} cari hesabına borç yazılır.</div></div>
+          <div class="rac-hgs-wrap">
+            <div><b>🛣 HGS raporu ve tarih aralığı</b><div class="rac-help">Tarih aralığını seçin; ${esc2(r.plate||'')} plakalı araca ait HGS geçişleri listelenir. İsterseniz yeni HGS raporu (xlsx / csv) yükleyin. Seçili geçişlerin toplamı, uzatma ile birlikte cariye <b>borç</b> yazılır. Daha önce borçlandırılan geçişler tekrar eklenmez.</div></div>
+            <div class="rac-hgs-row">
+              <label>Başlangıç<input type="date" name="hgsFrom" value="${esc2(hgsDefFrom)}"></label>
+              <label>Bitiş<input type="date" name="hgsTo" value="${esc2(hgsDefTo)}"></label>
+              <label>HGS raporu yükle (xlsx / csv)<input type="file" id="racHgsFile" accept=".xlsx,.xls,.csv"></label>
+            </div>
+            <div class="rac-help" id="racHgsMsg"></div>
+            <label class="chk-line" style="margin-top:6px"><input type="checkbox" name="hgsOn" checked> Seçili HGS tutarını cariye borç olarak ekle</label>
+            <div id="racHgsList"></div>
+          </div>
           <div class="rac-extra-wrap">
             <div class="head" style="margin:0 0 4px"><div><b>Ek borçlandırmalar (isteğe bağlı)</b><div class="rac-help">Varsa HGS, trafik cezası, köprü / otoyol veya park cezası ekleyin. Her kalem aynı kiralayan cariye ayrı borç hareketi olarak kaydedilir.</div></div><button type="button" class="btn" id="racAddExtra">＋ Kalem ekle</button></div>
             <div id="racExtraLines"></div>
           </div>
         </div>
+        <div class="rac-calc rac-tot" id="racTotals"></div>
         <div class="actions">
           <button type="submit" class="btn primary" id="racExtendSave">Uzatmayı kaydet ve borçlandır</button>
           <button type="button" class="btn" data-rac-close>Vazgeç</button>
@@ -7808,7 +7834,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
         months=Math.max(1,Math.floor(Number(monthsInput.value)||1));
         const computed=addMonthsDT(oldEnd,months);
         endInput.value=computed;
-        days=typeof rentSpan==='function'?Math.max(1,Number(rentSpan(oldEnd,computed).days)||1):0;
+        days=months*30; /* aylık uzatmada her ay 30 gün */
         units=months;
       }else{
         const newEnd=endInput.value,oldDate=new Date(oldEnd),newDate=new Date(newEnd);
@@ -7833,6 +7859,68 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     form.elements.daily.addEventListener('input',()=>{lastEdit='rate'});
     form.elements.amount.addEventListener('input',()=>{lastEdit='amount'});
     form.addEventListener('input',calc);form.addEventListener('change',calc);calc();
+    /* ---- HGS raporu / tarih aralığı ---- */
+    const fromI=form.elements.hgsFrom,toI=form.elements.hgsTo;
+    const hgsOff=new Set();
+    const dtr=v=>String(v||'').split('-').reverse().join('.');
+    const hgsRange=()=>{
+      const f=fromI.value,t=toI.value;
+      if(!f||!t||f>t)return null;
+      return (db.income||[]).filter(x=>x&&(x.category==='HGS'||x.hgsKey)&&x.plate===r.plate&&String(x.date||'')>=f&&String(x.date||'')<=t)
+        .sort((a,b)=>String((a.date||'')+(a.hgsTime||'')).localeCompare(String((b.date||'')+(b.hgsTime||''))));
+    };
+    const hgsSelected=()=>{
+      if(!form.elements.hgsOn.checked)return [];
+      const list=hgsRange();
+      return list?list.filter(x=>!x.chargedTo&&!hgsOff.has(x)):[];
+    };
+    const sumAmt=a=>Math.round(a.reduce((t,x)=>t+Number(x.amount||0),0)*100)/100;
+    function updTotals(){
+      const t=calc(),sel=hgsSelected(),hs=sumAmt(sel);
+      let ex=0;body.querySelectorAll('[data-rac-extra-line]').forEach(row=>{const i=row.dataset.racExtraLine;const v=Number(form.elements['extraAmount_'+i]?.value);if(Number.isFinite(v)&&v>0)ex+=v});
+      byId('racTotals').innerHTML='Kira uzatma: <b>'+money2(t.amount,r.currency||'TRY')+'</b> · HGS: <b>'+money2(hs,'TRY')+'</b> ('+sel.length+' geçiş) · Ek kalemler: <b>'+money2(ex,'TRY')+'</b>';
+    }
+    function drawHgs(){
+      const el=byId('racHgsList'),list=hgsRange();
+      if(!list){el.innerHTML='<div class="rac-help" style="color:#b45309">Tarih aralığını kontrol edin (başlangıç, bitişten sonra olamaz).</div>';return}
+      const free=list.filter(x=>!x.chargedTo);
+      const rows2=list.map(x=>{
+        const i=db.income.indexOf(x);
+        const st=x.chargedTo?'Borçlandırıldı · '+esc2(x.chargedTo):(x.type==='Gider'?'Gider işlendi':'Bekliyor');
+        return '<tr><td>'+(x.chargedTo?'':'<input type="checkbox" data-rac-hgs="'+i+'" '+(hgsOff.has(x)?'':'checked')+'>')+'</td><td>'+esc2(dtr(x.date))+' '+esc2(x.hgsTime||'')+'</td><td>'+esc2(String(x.description||'').replace(/^HGS · /,''))+'</td><td class="n">'+money2(x.amount,'₺')+'</td><td>'+st+'</td></tr>';
+      }).join('')||'<tr><td colspan="5" style="padding:8px">Bu tarih aralığında bu araca ait HGS geçişi yok. HGS raporu yükleyebilir veya aşağıdaki “Ek borçlandırmalar” bölümünden elle tutar girebilirsiniz.</td></tr>';
+      el.innerHTML='<div class="rac-hgs-sum"><span>Dönem: <b>'+esc2(dtr(fromI.value))+' – '+esc2(dtr(toI.value))+'</b></span><span>Geçiş: <b>'+list.length+'</b></span><span>Toplam: <b>'+money2(sumAmt(list),'₺')+'</b></span><span>Borçlandırılmamış: <b>'+money2(sumAmt(free),'₺')+'</b></span></div><div class="rac-hgs-tbl"><table><thead><tr><th></th><th>Geçiş tarihi</th><th>Yol / güzergâh</th><th class="n">Tutar</th><th>Durum</th></tr></thead><tbody>'+rows2+'</tbody></table></div>';
+    }
+    byId('racHgsList').addEventListener('change',e=>{
+      const c=e.target.closest('[data-rac-hgs]');if(!c)return;
+      const x=db.income[Number(c.dataset.racHgs)];if(!x)return;
+      if(c.checked)hgsOff.delete(x);else hgsOff.add(x);
+    });
+    fromI.addEventListener('change',drawHgs);toI.addEventListener('change',drawHgs);
+    byId('racHgsFile').addEventListener('change',async e=>{
+      const f=e.target.files[0];if(!f)return;
+      const msg=byId('racHgsMsg');msg.textContent='Okunuyor…';
+      try{
+        if(typeof window.kgHgsRead!=='function'||typeof window.kgHgsParse!=='function'||typeof window.kgHgsImport!=='function')throw new Error('HGS içe aktarma modülü hazır değil. Sayfayı yenileyip tekrar deneyin.');
+        const sheets=await window.kgHgsRead(f);
+        let all=[],info=[];
+        Object.keys(sheets).forEach(n=>{if(!/Karayolları|Özel/i.test(n))return;const pr=window.kgHgsParse(n,sheets[n],r.plate);all=all.concat(pr.rows);info.push(n+': '+pr.rows.length)});
+        const res=window.kgHgsImport(all);
+        const ds=all.filter(x=>!x.free).map(x=>x.date).sort();
+        if(ds.length){
+          const st=String(r.start||'').slice(0,10);
+          fromI.value=(st&&ds[0]<st)?st:ds[0];
+          toI.value=ds[ds.length-1];
+        }
+        msg.textContent=res.add+' geçiş eklendi, '+res.skip+' mükerrer atlandı, '+res.free+' ücretsiz kayıt.'+(info.length?' ('+info.join(' · ')+')':' Dosyada “Karayolları / Özel otoyol” sayfası bulunamadı.')+(ds.length?' Tarih aralığı rapora göre ayarlandı; gerekirse değiştirin.':'');
+        drawHgs();updTotals();
+      }catch(err){msg.textContent='Hata: '+(err.message||err)}
+      e.target.value='';
+    });
+    form.addEventListener('input',updTotals);form.addEventListener('change',updTotals);
+    body.addEventListener('click',e=>{if(e.target.closest('[data-rac-extra-remove]'))setTimeout(updTotals,0)});
+    drawHgs();updTotals();
+
     form.addEventListener('submit',async e=>{
       e.preventDefault();
       const btn=byId('racExtendSave');if(btn.disabled)return;
@@ -7863,7 +7951,9 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
         const note=String(form.elements['extraDesc_'+i]?.value||'').trim();
         extras.push({type,date,amount,note});
       }
-      if(extensionAmount<=0&&!extras.length&&!confirm('Uzatma bedeli sıfır ve ek borç kalemi girilmemiş. Yalnızca iade tarihi uzatılacak. Devam edilsin mi?'))return;
+      const hgsSel=hgsSelected();
+      const hgsTotal=sumAmt(hgsSel);
+      if(extensionAmount<=0&&!extras.length&&!hgsSel.length&&!confirm('Uzatma bedeli sıfır ve ek borç kalemi girilmemiş. Yalnızca iade tarihi uzatılacak. Devam edilsin mi?'))return;
       const oldRental=JSON.parse(JSON.stringify(current));
       const oldLedgerLength=db.ledger.length;
       const now=new Date().toISOString();
@@ -7873,7 +7963,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
       history.push({id:extensionId,date:today(),from:oldDate,fromTime:oldTime,to:newDate,toTime:newTime,days:result.days,mode:result.mode,months:result.months,daily,amount:extensionAmount,currency:current.currency||'TRY',createdAt:now});
       current.end=newDate;current.endTime=newTime;
       const fullSpan=(typeof rentSpan==='function'&&current.start)?rentSpan(String(current.start)+'T'+String(current.startTime||'00:00'),newEndDT):null;
-      current.days=Math.max(Number(current.days||0),Number(fullSpan?.days||0));
+      current.days=result.mode==='Aylık'?Number(current.days||0)+result.days:Math.max(Number(current.days||0),Number(fullSpan?.days||0));
       current.total=Math.round((Number(current.total||0)+extensionAmount)*100)/100;
       current.updatedAt=now;
       const entries=[];
@@ -7886,6 +7976,11 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
         const isFine=['HGS hareketi','Trafik cezası','Köprü / otoyol','Park cezası'].includes(x.type);
         entries.push({date:x.date,code:current.code,kind:x.type,lineType:x.type,description:`${x.type} – ${current.plate}${x.note?' ('+x.note+')':''} – ${current.contract}`,debit:x.amount,credit:0,currency:'TRY',rate:1,method:'Cari borçlandırma',status:'Aktif',plate:current.plate,contract:current.contract,extensionId,createdAt:now,...(isFine?{fine:{plate:current.plate,contract:current.contract,note:x.note||''}}:{})});
       });
+      const hgsPrev=new Map();
+      if(hgsSel.length&&hgsTotal>0){
+        entries.push({_id:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now()+'-'+Math.random().toString(16).slice(2)),date:today(),code:current.code,kind:'HGS hareketi',lineType:'HGS hareketi',description:`HGS geçişleri (${hgsSel.length} kayıt) – ${current.plate} – ${dtr(fromI.value)} / ${dtr(toI.value)} – ${current.contract}`,debit:hgsTotal,credit:0,currency:'TRY',rate:1,method:'Cari borçlandırma',status:'Aktif',plate:current.plate,contract:current.contract,extensionId,createdAt:now,fine:{plate:current.plate,contract:current.contract,note:'HGS raporu '+fromI.value+' – '+toI.value}});
+        hgsSel.forEach(x=>{hgsPrev.set(x,x.chargedTo);x.chargedTo=current.contract});
+      }
       db.ledger.push(...entries);
       btn.disabled=true;btn.textContent='Kaydediliyor…';
       let savedRentals=false,attemptedLedger=false;
@@ -7898,15 +7993,22 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
           const okLedger=await save('ledger');
           if(okLedger===false)throw new Error('Cari borçlandırma buluta yazılamadı.');
         }
+        if(hgsPrev.size){
+          const okInc=await save('income');
+          if(okInc===false)throw new Error('HGS borçlandırma işaretleri buluta yazılamadı.');
+        }
         m.classList.remove('open');
         try{render()}catch(err){console.error(err)}
-        alert('Kiralama uzatıldı. '+result.label+' eklendi; uzatma borcu '+money2(extensionAmount,currency)+' olarak cari hesaba işlendi.'+(extras.length?' '+extras.length+' ek HGS / ceza / gider kalemi de ayrı borçlandırıldı.':''));
+        try{const cx=document.getElementById('cxModal');if(cx&&cx.classList.contains('open')){const tb=cx.querySelector('[data-cx="tab"].primary')||cx.querySelector('[data-cx="tab"][data-t="rent"]');if(tb)tb.click()}}catch(err){console.error(err)}
+        alert('Kiralama uzatıldı. '+result.label+' eklendi; uzatma borcu '+money2(extensionAmount,currency)+' olarak cari hesaba işlendi.'+(extras.length?' '+extras.length+' ek HGS / ceza / gider kalemi de ayrı borçlandırıldı.':'')+(hgsPrev.size?' HGS raporundan '+hgsSel.length+' geçiş ('+money2(hgsTotal,'TRY')+') ayrıca cariye borç yazıldı.':''));
       }catch(err){
         Object.keys(current).forEach(k=>delete current[k]);Object.assign(current,oldRental);
         db.ledger.splice(oldLedgerLength);
+        hgsPrev.forEach((v,x)=>{if(v===undefined)delete x.chargedTo;else x.chargedTo=v});
         const compensations=[];
         if(savedRentals)compensations.push(save('rentals'));
         if(attemptedLedger)compensations.push(save('ledger'));
+        if(hgsPrev.size)compensations.push(save('income'));
         const compResults=await Promise.all(compensations.map(p=>Promise.resolve(p).catch(()=>false)));
         try{render()}catch(renderErr){console.error(renderErr)}
         const compFailed=compResults.some(x=>x===false);
@@ -10889,6 +10991,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     return {rows:out};
   }
   window.kgHgsParse=parseSheet;
+  window.kgHgsRead=function(f){return readFile(f)};
 
   // XLSX okuma (SheetJS, çevrimiçi kütüphane)
   function loadXlsx(){
