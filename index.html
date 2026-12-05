@@ -465,7 +465,7 @@ tr:hover td{background:#f8fafc}
 .dash-box{background:#fff;border-radius:14px;max-width:1100px;width:100%;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .dash-box h2{margin:0;color:var(--navy);font-size:18px}
 /* --- Senet: metin alanı daha yüksek --- */
-.fd-sn-text,.sn3-text,.kb-text{min-height:17.2em!important}
+.fd-sn-text,.sn3-text,.kb-text{min-height:21.9em!important}
 .fd-senet{width:100%}
 /* --- Kasa özeti: gelir / gider / net --- */
 .kasa-gelir{border-left:5px solid #1e8e3e}
@@ -4518,14 +4518,14 @@ function newEntry(code,kind,openInv,preDebt){
   if(kOn){const dec=(e,z)=>{e.kdv={mode:kMode,rate:z.k.rate,net:z.k.net,kdv:z.k.kdv,gross:z.k.gross};if(z.reason)e.kdv.reason=z.reason;e.description+=' (KDV %'+z.k.rate+': '+nf(z.k.kdv)+(z.k.rate===0?' — '+z.reason:'')+')'};dec(entry,kRows[0]);extras.forEach((e,i)=>dec(e,kRows[i+1]))}
   let invIt=null;
   if(debit&&f.invOn==='on'){const _n=String(f.invNo||'').trim(),_d=_n&&window.rcInvDup?window.rcInvDup(_n):'';if(_d){alert('Bu fatura numarası zaten kayıtlı: '+_d);return false}entry._id=nid();{const _c=cust(code),_o=billOwner(_c,billInfo(_c,f.billTo));entry.code=_o.code;if(_o!==_c)entry.description+=' ('+(_c.name||_c.code)+')';extras.forEach(e=>{e._id=nid();e.code=_o.code;if(_o!==_c)e.description+=' ('+(_c.name||_c.code)+')'})}db.ledger.push(entry,...extras);invIt=issueInvoice(cust(code),{date:f.date,no:_n,billName:f.billTo,cur:f.currency,desc:((entry.plate?entry.plate+' ':'')+description),lines:[{x:entry,a:+A1.toFixed(2)}].concat(extras.map(e=>({x:e,a:+e.debit.toFixed(2)})))});if(kOn){const S=ivSummary(kRows.map(z=>({amt:z.amt,rate:z.rate})),kMode);invIt.kdvMode=kMode;invIt.rows=kRows.map(z=>({desc:noCtr(z.d),net:z.k.net,rate:z.k.rate,kdv:z.k.kdv,gross:z.k.gross,reason:z.reason}));invIt.kdv={net:S.t.net,kdv:S.t.kdv,gross:S.t.gross,byRate:S.by}}}else db.ledger.push(entry,...extras);
-  if(!debit&&f.plateOn==='on'&&f.gelirPlate&&f.gelirPlate!=='—'){const gA=num(f.gelirAmt)>0?num(f.gelirAmt):a;db.income.push({_id:nid(),date:f.date,type:'Gelir',category:'Kiralama tahsilatı',description:description+' · '+((cust(code)||{}).name||code),plate:f.gelirPlate,amount:+gA.toFixed(2),currency:f.currency,method:f.method,status:'Aktif',tahsilatLink:true,tahsilatCode:code,createdAt:new Date().toISOString()});try{save('income')}catch(e){console.error(e)}}
+  const plateInc=(!debit&&f.plateOn==='on'&&f.gelirPlate&&f.gelirPlate!=='—')?{_id:nid(),date:f.date,type:'Gelir',category:'Kiralama tahsilatı',description:description+' · '+((cust(code)||{}).name||code),plate:f.gelirPlate,amount:+(num(f.gelirAmt)>0?num(f.gelirAmt):a).toFixed(2),currency:f.currency,method:f.method,status:'Aktif',tahsilatLink:true,tahsilatCode:code,createdAt:new Date().toISOString()}:null;
   const undo=()=>{[entry,...extras].forEach(en=>{const i=db.ledger.indexOf(en);if(i>=0)db.ledger.splice(i,1)});if(invIt)dropInv(invIt,cust(code))};
   const pre=(allocs.length||invIt)?Promise.resolve(save('customers')):Promise.resolve(true);
   return pre.then(ok0=>{
    if(ok0===false){undo();return false}
    return save('ledger').then(ok=>{
-    if(ok){try{render()}catch(err){console.error(err)}return true}
-    undo();return false;
+    if(ok){if(plateInc){db.income.push(plateInc);try{save('income')}catch(e){console.error(e)}}try{render()}catch(err){console.error(err)}return true}
+    undo();alert('Kayıt bulut veritabanına yazılamadı. Bağlantıyı ve makbuz numarasını kontrol edip tekrar deneyin.');return false;
    });
   });
  });
@@ -6762,8 +6762,8 @@ function usedInv(no){no=low(no);if(!no)return false;
  return db.ledger.some(x=>low(x.invoiceNo)===no&&!dead(x))||db.income.some(x=>low(x.invoiceNo)===no&&!dead(x))||db.customers.some(c=>(c.openInvoices||[]).some(v=>low(v.invoiceNo)===no))}
 function nextFreeInv(){const q=seq();let n=Number(q.invoiceNext)||1,s,g=0;do{s=(q.invoicePrefix||'')+padN(n++)}while(usedInv(s)&&++g<50000);return s}
 function bumpInv(no){const q=seq(),p=q.invoicePrefix||'',s=String(no||'').trim();if(p&&!s.startsWith(p))return;const m=s.slice(p.length).match(/^0*(\d+)$/);if(!m)return;const n=Number(m[1]);if(n>=(Number(q.invoiceNext)||1)){q.invoiceNext=n+1;if(typeof cloudReady!=='undefined'&&cloudReady)saveSettingsToCloud()}}
-function nextCollectionNo(){const q=seq(),n=Math.max(1,Number(q.collectionNext)||1);q.collectionNext=n+1;if(typeof cloudReady!=='undefined'&&cloudReady)saveSettingsToCloud();return (q.collectionPrefix||'')+padN(n)}
-function nextInvoiceCollectionNo(){const q=seq(),n=Math.max(1,Number(q.invoiceCollectionNext)||1);q.invoiceCollectionNext=n+1;if(typeof cloudReady!=='undefined'&&cloudReady)saveSettingsToCloud();return (q.invoiceCollectionPrefix||'FTH-')+padN(n)}
+function nextCollectionNo(){const q=seq(),pre=q.collectionPrefix||'';let n=Math.max(1,Number(q.collectionNext)||1);const used=new Set((db.ledger||[]).map(x=>x.receiptNo).filter(Boolean));while(used.has(pre+padN(n)))n++;q.collectionNext=n+1;if(typeof cloudReady!=='undefined'&&cloudReady)saveSettingsToCloud();return (q.collectionPrefix||'')+padN(n)}
+function nextInvoiceCollectionNo(){const q=seq(),pre=q.invoiceCollectionPrefix||'FTH-';let n=Math.max(1,Number(q.invoiceCollectionNext)||1);const used=new Set((db.ledger||[]).map(x=>x.receiptNo).filter(Boolean));while(used.has(pre+padN(n)))n++;q.invoiceCollectionNext=n+1;if(typeof cloudReady!=='undefined'&&cloudReady)saveSettingsToCloud();return (q.invoiceCollectionPrefix||'FTH-')+padN(n)}
 
 /* ============ KDV ============ */
 function kdvCalc(amount,rate,mode){const a=Number(amount)||0,r=Number(rate)||0;let net,k,g;if(mode==='haric'){net=R2(a);k=R2(net*r/100);g=R2(net+k)}else{g=R2(a);net=R2(g/(1+r/100));k=R2(g-net)}return {net,kdv:k,gross:g,rate:r}}
@@ -11216,6 +11216,22 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
   function run(){noStrip();drawWarn();vehToolbar();vehView()}
   setInterval(run,1400);
 })();
+</script><script id="rc-sozlesme-3sayfa">
+(function(){
+  const orig=window.fdBuild; if(typeof orig!=='function')return;
+  const MAX_PX=3*1100;
+  window.fdBuild=function(){
+    const html=orig();
+    let ctx=null; try{ctx=fdCtx()}catch(e){return html}
+    if(!ctx||ctx.kind!=='contract')return html;
+    const t=document.createElement('div');
+    t.style.cssText='position:absolute;left:-99999px;top:0;width:794px';
+    t.innerHTML=html; document.body.appendChild(t);
+    const H=t.scrollHeight; t.remove();
+    if(!H||H<=MAX_PX)return html;
+    return '<div style="zoom:'+(MAX_PX/H).toFixed(3)+'">'+html+'</div>';
+  };
+})();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
@@ -11321,7 +11337,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v34 · 05.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v33 · 05.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
