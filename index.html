@@ -10118,7 +10118,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
 })();
 </script><script id="rc-surum">
 (function(){
-  const V='v20 · 03.12.2026';
+  const V='v21 · 03.12.2026';
   function badge(){
     if(document.getElementById('kgSurum'))return;
     const b=document.createElement('span');b.id='kgSurum';b.textContent=V;
@@ -11124,9 +11124,6 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
       else if(r.due<=u)out.push({c:'bl',ic:'🔔',h:kind(txt)+' yaklaşıyor',b:(r.text||'Hatırlatma')+' · '+dTR(r.due)+' ('+Math.round((new Date(r.due)-new Date(t))/864e5)+' gün)'});
     });
     rows('rentals').filter(r=>r.status==='Aktif'&&r.end&&r.end<t).forEach(r=>out.push({c:'rd',ic:'🚨',h:'İade gecikti',b:r.contract+' · '+(r.plate||'')+' · bitiş '+dTR(r.end)}));
-    rows('rentals').filter(r=>r.status!=='İptal'&&r.start&&r.start<=t&&!rows('rentalChecks').some(k=>k.contract===r.contract&&k.stage==='Teslim')).forEach(r=>{
-      out.push({c:r.start<t?'rd':'bl',ic:r.start<t?'🚨':'🚗',h:r.start<t?'Teslimi geciken':'Bugün teslim',b:r.contract+' · '+(r.plate||'')+' · başlangıç '+dTR(r.start)});
-    });
     return out;
   }
   function drawWarn(){
