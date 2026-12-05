@@ -1084,6 +1084,23 @@ html.kg-dark .kg-kb{background:#18263f;color:#e6eef8}
 html.kg-dark .kg-ovx .box{background:#121d33;color:#e6eef8}
 .kg-ovx table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
 .kg-ovx td,.kg-ovx th{border-bottom:1px solid #e3eaf3;padding:7px;text-align:left}
+</style><style>
+/* --- v18: HGS raporu içe aktarma ve tarih aralığı dökümü (TL) --- */
+.kg-hgs-p{margin:0 0 16px;padding:16px 18px;border-radius:16px;background:#fff;border:1px solid rgba(0,229,255,.25);box-shadow:0 6px 22px rgba(16,40,70,.06)}
+html.kg-dark .kg-hgs-p{background:#121d33;color:#e6eef8;border-color:#24365a}
+.kg-hgs-p h3{margin:0 0 4px;font-size:17px}
+.kg-hgs-p .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.kg-hgs-p input,.kg-hgs-p select{min-height:38px;border:1px solid #d6dde6;border-radius:10px;padding:6px 10px;background:#fff;color:inherit}
+html.kg-dark .kg-hgs-p input,html.kg-dark .kg-hgs-p select{background:#0e1a30;border-color:#2a3d62;color:#eef5ff}
+.kg-hgs-p table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.kg-hgs-p th{text-align:left;font-size:11.5px;background:#f5f8fc;padding:8px;text-transform:uppercase;letter-spacing:.04em;color:#3d4b5f}
+html.kg-dark .kg-hgs-p th{background:#1a2844;color:#cbd8ee}
+.kg-hgs-p td{padding:7px 8px;border-bottom:1px solid #eef2f7;vertical-align:top}
+.kg-hgs-p td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kg-hgs-p .tot{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0;font-size:14px}
+.kg-hgs-p .tot b{font-size:16px}
+.kg-hgs-p .sec{font-weight:800;margin:14px 0 4px;font-size:14px}
+.kg-hgs-p .warn{background:#fff3e0;border:1px solid #ffd58a;color:#7a4a00;border-radius:10px;padding:8px 10px;font-size:13px;margin-top:8px}
 </style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
@@ -10058,7 +10075,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
 })();
 </script><script id="rc-surum">
 (function(){
-  const V='v17 · 03.12.2026';
+  const V='v18 · 03.12.2026';
   function badge(){
     if(document.getElementById('kgSurum'))return;
     const b=document.createElement('span');b.id='kgSurum';b.textContent=V;
@@ -10780,6 +10797,159 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
   }
   function run(){modCards();kabisBox();hgsBox()}
   setInterval(run,1200);
+})();
+</script><script id="rc-v18">
+(function(){
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const rows=k=>((typeof db!=='undefined'&&db[k])||[]).filter(x=>x);
+  // Türk Lirası biçimi: 1.234,50 ₺
+  const TL=n=>(Number(n)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺';
+  const pad=n=>String(n).padStart(2,'0');
+
+  // Tarih ayrıştırma: "03.12.2026 16:45:41.320" ve "24/11/2026 12:26:01" biçimleri
+  function parseDT(str){
+    const t=String(str||'').trim();
+    let m=/^(\d{2})[.\/](\d{2})[.\/](\d{4})(?:\s+(\d{2}):(\d{2}))?/.exec(t);
+    if(!m)return null;
+    return {iso:m[3]+'-'+m[2]+'-'+m[1], hm:(m[4]||'00')+':'+(m[5]||'00')};
+  }
+  function num(v){
+    if(v===null||v===undefined||v==='')return 0;
+    if(typeof v==='number')return v;
+    const x=Number(String(v).replace(/\s/g,'').replace(',','.'));
+    return isNaN(x)?0:x;
+  }
+  // Sayfa adına göre sütun eşlemesi (dosya biçimi: Karayolları / Özel Otoyol)
+  function parseSheet(name,data,plate){
+    const out=[];
+    const isKar=/Karayolları/i.test(name);
+    const hi=data.findIndex(r=>r&&(r[0]==='Giriş Zamanı'||r[0]==='Tahsilat Tarihi'));
+    if(hi<0)return {rows:out,err:'Başlık satırı bulunamadı'};
+    const body=data.slice(hi+1).filter(r=>r&&r.some(c=>c!==null&&c!==''));
+    body.forEach(r=>{
+      let d,amt,road,from,to,desc,key,sPlate=plate;
+      if(isKar){
+        d=parseDT(r[0])||parseDT(r[1]); amt=num(r[6]); desc=r[2]||''; from=r[3]||''; to=r[4]||''; road=r[5]||'';
+      }else{
+        d=parseDT(r[0]); amt=num(r[1]); road=r[2]||''; desc=r[3]||''; from=r[4]||''; to=r[6]||'';
+      }
+      if(!d)return;
+      const free=/alınmayacak|0\.00|^0$/i.test(String(desc))||amt===0;
+      key=[sPlate,d.iso,d.hm,amt,from,to].join('|');
+      out.push({plate:sPlate,date:d.iso,time:d.hm,road,from,to,amount:amt,desc,free,key,src:isKar?'Karayolları':'Özel otoyol'});
+    });
+    return {rows:out};
+  }
+  window.kgHgsParse=parseSheet;
+
+  // XLSX okuma (SheetJS, çevrimiçi kütüphane)
+  function loadXlsx(){
+    if(window.XLSX)return Promise.resolve();
+    return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';sc.onload=res;sc.onerror=()=>rej(new Error('Excel kitaplığı yüklenemedi (internet gerekli). Dosyayı CSV olarak kaydedip deneyin.'));document.head.appendChild(sc)});
+  }
+  async function readFile(f){
+    if(/\.csv$/i.test(f.name)){
+      const txt=await f.text();
+      return {'Karayolları Geçişleri':txt.split(/\r?\n/).map(l=>l.split(';').map(c=>c.trim()))};
+    }
+    await loadXlsx();
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+    const o={};
+    wb.SheetNames.forEach(n=>{o[n]=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true})});
+    return o;
+  }
+
+  // İçe aktarma: gider olarak kaydeder, mükerrerleri atlar
+  function importRows(list){
+    const have=new Set(rows('income').filter(x=>x.hgsKey).map(x=>x.hgsKey));
+    let add=0,skip=0,free=0;
+    list.forEach(x=>{
+      if(x.free){free++;return}
+      if(have.has(x.key)){skip++;return}
+      have.add(x.key);
+      db.income.push({_id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)),
+        date:x.date,type:'Gider',category:'HGS',description:'HGS · '+(x.road||'')+' · '+(x.from||'')+(x.to?' → '+x.to:''),
+        plate:x.plate,amount:x.amount,currency:'TRY',method:'Kredi kartı',hgsKey:x.key,hgsTime:x.time});
+      add++;
+    });
+    try{save('income')}catch(e){console.error(e)}
+    return {add,skip,free};
+  }
+
+  // Döküm: tarih aralığındaki kiralama/uzama dönemlerine göre HGS geçişleri
+  function dokum(from,to){
+    const f=from,t=to;
+    const hgs=rows('income').filter(x=>x.category==='HGS'&&x.date>=f&&x.date<=t);
+    const ra=rows('rentals').filter(r=>r.status!=='İptal'&&r.start&&r.end&&r.end>=f&&r.start<=t);
+    const uz=rows('ledger').filter(l=>/uzam|uzatma/i.test(l.kind||'')&&l.date>=f&&l.date<=t);
+    const used=new Set();
+    const sections=ra.map(r=>{
+      const s=r.start>f?r.start:f, e=r.end<t?r.end:t;
+      const items=hgs.filter(x=>x.plate===r.plate&&x.date>=s&&x.date<=e).sort((a,b)=>String(a.date+a.hgsTime).localeCompare(String(b.date+b.hgsTime)));
+      items.forEach(x=>used.add(x._id));
+      const ext=uz.filter(l=>l.contract===r.contract).map(l=>l.date);
+      const total=items.reduce((a,x)=>a+Number(x.amount||0),0);
+      return {r,items,total,ext};
+    });
+    const unmatched=hgs.filter(x=>!used.has(x._id));
+    return {f,t,sections,unmatched,totalAll:hgs.reduce((a,x)=>a+Number(x.amount||0),0),countAll:hgs.length};
+  }
+  function dokumHtml(d){
+    if(!d.countAll && !d.sections.length)return '<div>Bu tarih aralığında HGS kaydı veya kiralama dönemi yok.</div>';
+    const secs=d.sections.map(x=>{
+      const r=x.r;
+      const body=x.items.length?x.items.map(i=>'<tr><td>'+esc(i.date.split('-').reverse().join('.'))+' '+esc(i.hgsTime||'')+'</td><td>'+esc(i.plate)+'</td><td>'+esc(i.description.replace(/^HGS · /,''))+'</td><td class="n">'+TL(i.amount)+'</td></tr>').join(''):'<tr><td colspan="4">Bu dönemde geçiş yok.</td></tr>';
+      return '<div class="sec">'+esc(r.contract)+' · '+esc(r.plate)+' · '+esc(r.code||'')+' · '+esc(r.start)+' – '+esc(r.end)+(x.ext.length?' · uzatma: '+esc(x.ext.join(', ')):'')+'</div>'+
+        '<table><tr><th>Geçiş tarihi</th><th>Plaka</th><th>Yol / güzergâh</th><th class="n">Tutar</th></tr>'+body+'</table><div style="text-align:right;font-weight:800;margin-top:4px">Dönem toplamı: '+TL(x.total)+'</div>';
+    }).join('')||'<div>Bu aralıkta kiralama dönemi yok.</div>';
+    const un=d.unmatched.length?'<div class="sec">Eşleşmeyen geçişler</div><div class="warn">Bu geçişlerin tarihinde kiralama dönemi bulunamadı ('+d.unmatched.length+' kayıt, '+TL(d.unmatched.reduce((a,x)=>a+Number(x.amount||0),0))+').</div>':'';
+    return '<div class="tot"><div>Dönem: <b>'+esc(d.f.split('-').reverse().join('.'))+' – '+esc(d.t.split('-').reverse().join('.'))+'</b></div><div>Geçiş sayısı: <b>'+d.countAll+'</b></div><div>Toplam HGS: <b>'+TL(d.totalAll)+'</b></div></div>'+secs+un;
+  }
+
+  function panel(){
+    const fin=document.getElementById('finance'); if(!fin||document.getElementById('kgHgs'))return;
+    const anchor=document.getElementById('kgKarRep')||fin.querySelector('h1,h2')||fin.firstElementChild; if(!anchor)return;
+    const now=new Date(), first=new Date(now.getFullYear(),now.getMonth(),1).toISOString().slice(0,10), last=now.toISOString().slice(0,10);
+    const box=document.createElement('div');box.className='kg-hgs-p';box.id='kgHgs';
+    const veh=rows('vehicles').map(v=>'<option value="'+esc(v.plate)+'">'+esc(v.plate)+' · '+esc((v.brand||'')+' '+(v.model||''))+'</option>').join('');
+    box.innerHTML='<h3>🛣 HGS raporu ve tarih aralığı dökümü</h3>'+
+      '<div style="font-size:12.5px;color:#4a5565">HGS dosyasını (xlsx veya csv) yükleyin. Dosyada plaka sütunu yoksa geçişler seçtiğiniz araca atanır. Tutarlar TL olarak gösterilir, aynı geçiş ikinci kez eklenmez.</div>'+
+      '<div class="row"><select id="hgsPlate"><option value="">— Plaka seçin (dosyada plaka yoksa) —</option>'+veh+'</select><input type="file" id="hgsFile" accept=".xlsx,.xls,.csv"><span id="hgsMsg" style="font-size:13px"></span></div>'+
+      '<div class="row"><label style="font-size:13px;font-weight:700">Başlangıç <input type="date" id="hgsFrom" value="'+first+'"></label><label style="font-size:13px;font-weight:700">Bitiş <input type="date" id="hgsTo" value="'+last+'"></label><button class="btn primary" type="button" id="hgsRun">Dökümü göster</button><button class="btn" type="button" id="hgsCsv">⬇ Excel (CSV)</button></div>'+
+      '<div id="hgsOut"></div>';
+    anchor.insertAdjacentElement('afterend',box);
+    document.getElementById('hgsRun').onclick=()=>{
+      const f=document.getElementById('hgsFrom').value,t=document.getElementById('hgsTo').value;
+      if(!f||!t||f>t){document.getElementById('hgsOut').innerHTML='<div class="warn">Tarih aralığını kontrol edin.</div>';return}
+      window.__hgsD=dokum(f,t);
+      document.getElementById('hgsOut').innerHTML=dokumHtml(window.__hgsD);
+    };
+    document.getElementById('hgsCsv').onclick=()=>{
+      if(!window.__hgsD)document.getElementById('hgsRun').click();
+      const d=window.__hgsD; if(!d)return;
+      const L=[['Sözleşme','Plaka','Müşteri','Dönem başı','Dönem sonu','Uzatma','Geçiş tarihi','Saat','Yol','Tutar (TL)']];
+      d.sections.forEach(x=>x.items.forEach(i=>L.push([x.r.contract,i.plate,x.r.code||'',x.r.start,x.r.end,x.ext.join(' '),i.date,i.hgsTime||'',i.description,Number(i.amount).toFixed(2).replace('.',',')])));
+      const csv=L.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));a.download='hgs-dokum-'+d.f+'-'+d.t+'.csv';document.body.appendChild(a);a.click();a.remove();
+    };
+    document.getElementById('hgsFile').onchange=async e=>{
+      const f=e.target.files[0]; if(!f)return;
+      const msg=document.getElementById('hgsMsg'); msg.textContent='Okunuyor…';
+      try{
+        const sheets=await readFile(f);
+        const plate=document.getElementById('hgsPlate').value||'';
+        if(!plate){msg.textContent='Önce plaka seçin.';e.target.value='';return}
+        let all=[],info=[];
+        Object.keys(sheets).forEach(n=>{ if(!/Karayolları|Özel/i.test(n))return; const r=parseSheet(n,sheets[n],plate); all=all.concat(r.rows); info.push(n+': '+r.rows.length) });
+        const res=importRows(all);
+        msg.innerHTML='<b>'+res.add+'</b> geçiş eklendi, '+res.skip+' mükerrer atlandı, '+res.free+' ücretsiz kayıt. ('+info.join(' · ')+')';
+      }catch(err){msg.textContent='Hata: '+(err.message||err)}
+      e.target.value='';
+    };
+  }
+  window.kgHgsDokum=dokum;
+  window.kgHgsImport=importRows;
+  setInterval(panel,1500);
 })();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
