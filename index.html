@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kirala Go! | Filo ve Finans Yönetimi</title>
+<html lang="tr"><head><style id="kg-hide-warn-real">#kgWarn,.kg-warnbox{display:none!important}</style><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kirala Go! | Filo ve Finans Yönetimi</title>
 <style>:root{--blue:#1769aa;--navy:#17324d;--bg:#f3f7fb;--line:#dce6ef;--muted:#6c7e90;--green:#16845b;--red:#b54747}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);font:14px/1.45 "Segoe UI",Arial,sans-serif;color:#203449}
@@ -1176,7 +1176,7 @@ html.kg-dark .kg-stm .box{background:#121d33;color:#e6eef8}
 <div class="note">Veriler bulut veritabanı üzerinde merkezi olarak saklanır. Aynı uygulamaya yetkili Google hesabıyla giren kullanıcılar ortak kayıtları görür. Düzenli olarak “Yedek indir” ile harici yedek alın.</div></section>
 
 <section id="vehicles" class="section"><h1>Araçlar</h1><p class="sub">Araç kimlik, satın alma, durum ve bakım/evrak tarihleri</p><div class="panel"><div class="head"><h2 id="vehicleFormTitle">Araç kartı</h2></div><div id="vehicleEditBanner" class="hint hidden" style="margin:0 0 12px;padding:9px 12px;background:#fff7e0;border-radius:8px">✎ Düzenleme modundasınız: <b id="vehicleEditName"></b> kaydını değiştiriyorsunuz.</div><form id="vehicleForm"><div class="formgrid">
-<div class="field"><label>Plaka *</label><input name="plate" required></div><div class="field"><label>Marka *</label><input name="brand" required></div><div class="field"><label>Model *</label><input name="model" required></div><div class="field"><label>Model yılı</label><input name="year" type="number"></div><div class="field"><label>Şasi no</label><input name="vin"></div><div class="field"><label>Alış tarihi</label><input name="purchaseDate" type="date"></div><div class="field"><label>Alış bedeli</label><input name="purchasePrice" type="number" step=".01"></div><div class="field"><label>Para birimi</label><select name="currency"><option>TRY</option><option>USD</option><option>EUR</option></select></div><div class="field"><label>Durum</label><select name="status"><option>Müsait</option><option>Kirada</option><option>Bakımda</option><option>Pasif</option><option>Satıldı</option></select></div><div class="field"><label>Yakıt türü</label><select name="fuelType"><option value="">Seçiniz</option><option>Benzin</option><option>Dizel</option><option>LPG</option><option>Benzin + LPG</option><option>Hibrit</option><option>Elektrik</option></select></div><div class="field"><label>Motor</label><input name="engine" placeholder="Örn. 1.5 dCi 110 HP"></div><div class="field"><label>Paket</label><input name="package" placeholder="Örn. Joy / Touch / Premium"></div><div class="field"><label>Vites</label><select name="gear"><option value="">Seçiniz</option><option>Manuel</option><option>Otomatik</option><option>Yarı otomatik</option></select></div><div class="field"><label>Mevcut kilometre</label><input name="km" type="number" min="0"></div><div class="field"><label>Bir sonraki bakım kilometresi</label><input name="maintenanceKm" type="number" min="0" placeholder="Örn. 150000"></div><div class="field"><label>Muayene tarihi</label><input name="inspection" type="date"></div><div class="field"><label>Trafik sigorta şirketi</label><select name="insuranceCompany" class="co-select"><option value="">Seçiniz</option></select></div><div class="field"><label>Trafik sigorta bitiş</label><input name="insurance" type="date"></div><div class="field"><label>Kasko şirketi</label><select name="cascoCompany" class="co-select"><option value="">Seçiniz</option></select></div><div class="field"><label>Kasko bitiş</label><input name="casco" type="date"></div><div class="field"><label>Tescil belge seri</label><input name="registrationSerial" maxlength="12" placeholder="Örn. AB" autocomplete="off"></div><div class="field"><label>Tescil belge seri no</label><input name="registrationNo" maxlength="20" placeholder="Örn. 123456" autocomplete="off"></div><div class="field"><label>Tescil tarihi</label><input name="registrationDate" type="date"></div><div class="field"><label>Lastik cinsi</label><select name="tireType"><option value="">Seçiniz</option><option>Yazlık</option><option>Kışlık</option><option>4 Mevsim</option></select></div><div class="field"><label>Lastik takılma km</label><input name="tireKm" type="number" min="0" placeholder="Lastik takıldığındaki km"></div><div class="field"><label>Lastik takılma tarihi</label><input name="tireDate" type="date"></div><div class="field"><label>Notlar</label><input name="notes"></div></div><div class="actions"><button class="btn primary" id="vehicleSubmitBtn">Araç kaydet</button><button class="btn hidden" type="button" id="vehicleCancelBtn" onclick="cancelVehicleEdit()">Vazgeç</button></div></form></div><div class="panel vehicle-list-panel"><div class="head vehicle-list-head"><div><h2>Araç envanteri</h2><span class="hint" id="vehicleCountBadge">Araç kayıtları</span></div><div class="toolbar vehicle-tools"><input class="search" id="vehicleSearch" placeholder="Plaka, marka, model ara" oninput="filterVehicles(this.value)"><div class="view-switch"><button class="btn primary" id="vehicleCardsBtn" type="button" onclick="setVehicleView('cards')">▦ Kartlar</button><button class="btn" id="vehicleTableBtn" type="button" onclick="setVehicleView('list')">☷ Liste</button></div></div></div><div class="vehicle-summary" id="vehicleSummary"></div><div id="vehicleCardGrid" class="vehicle-grid"></div><div id="vehicleTableWrap" class="tablewrap hidden"><table><thead><tr><th>PLAKA</th><th>MARKA / MODEL</th><th>YIL</th><th>YAKIT</th><th>VİTES</th><th>KM</th><th>BAKIM KM</th><th>TRAFİK SİG.</th><th>KASKO</th><th>TESCİL</th><th>ALIŞ BEDELİ</th><th>DURUM</th><th></th></tr></thead><tbody id="vehicleRows"></tbody></table></div></div></section>
+<div class="field"><label>Plaka *</label><input name="plate" required></div><div class="field"><label>Marka *</label><input name="brand" required></div><div class="field"><label>Model *</label><input name="model" required></div><div class="field"><label>Model yılı</label><input name="year" type="number"></div><div class="field"><label>Şasi no</label><input name="vin"></div><div class="field"><label>Alış tarihi</label><input name="purchaseDate" type="date"></div><div class="field"><label>Alış bedeli</label><input name="purchasePrice" type="number" step=".01"></div><div class="field"><label>Para birimi</label><select name="currency"><option>TRY</option><option>USD</option><option>EUR</option></select></div><div class="field"><label>Durum</label><select name="status"><option>Müsait</option><option>Kirada</option><option>Bakımda</option><option>Pasif</option><option>Satıldı</option></select></div><div class="field"><label>Yakıt türü</label><select name="fuelType"><option value="">Seçiniz</option><option>Benzin</option><option>Dizel</option><option>LPG</option><option>Benzin + LPG</option><option>Hibrit</option><option>Elektrik</option></select></div><div class="field"><label>Motor</label><input name="engine" placeholder="Örn. 1.5 dCi 110 HP"></div><div class="field"><label>Paket</label><input name="package" placeholder="Örn. Joy / Touch / Premium"></div><div class="field"><label>Vites</label><select name="gear"><option value="">Seçiniz</option><option>Manuel</option><option>Otomatik</option><option>Yarı otomatik</option></select></div><div class="field"><label>Mevcut kilometre</label><input name="km" type="number" min="0"></div><div class="field"><label>Bir sonraki bakım kilometresi</label><input name="maintenanceKm" type="number" min="0" placeholder="Örn. 150000"></div><div class="field"><label>Muayene tarihi</label><input name="inspection" type="date"></div><div class="field"><label>Trafik sigorta şirketi</label><select name="insuranceCompany" class="co-select"><option value="">Seçiniz</option></select></div><div class="field"><label>Trafik sigorta bitiş</label><input name="insurance" type="date"></div><div class="field"><label>Kasko şirketi</label><select name="cascoCompany" class="co-select"><option value="">Seçiniz</option></select></div><div class="field"><label>Kasko bitiş</label><input name="casco" type="date"></div><div class="field"><label>Tescil belge seri</label><input name="registrationSerial" maxlength="12" placeholder="Örn. AB" autocomplete="off"></div><div class="field"><label>Tescil belge seri no</label><input name="registrationNo" maxlength="20" placeholder="Örn. 123456" autocomplete="off"></div><div class="field"><label>Tescil tarihi</label><input name="registrationDate" type="date"></div><div class="field"><label>Lastik cinsi</label><select name="tireType"><option value="">Seçiniz</option><option>Yazlık</option><option>Kışlık</option><option>4 Mevsim</option></select></div><div class="field"><label>Lastik takılma km</label><input name="tireKm" type="number" min="0" placeholder="Lastik takıldığındaki km"></div><div class="field"><label>Lastik takılma tarihi</label><input name="tireDate" type="date"></div><div class="field"><label>Ön sol lastik markası</label><input name="tireBrandFL" placeholder="Örn. Michelin"></div><div class="field"><label>Ön sağ lastik markası</label><input name="tireBrandFR" placeholder="Örn. Michelin"></div><div class="field"><label>Arka sol lastik markası</label><input name="tireBrandRL" placeholder="Örn. Michelin"></div><div class="field"><label>Arka sağ lastik markası</label><input name="tireBrandRR" placeholder="Örn. Michelin"></div><div class="field"><label>Notlar</label><input name="notes"></div></div><div class="actions"><button class="btn primary" id="vehicleSubmitBtn">Araç kaydet</button><button class="btn hidden" type="button" id="vehicleCancelBtn" onclick="cancelVehicleEdit()">Vazgeç</button></div></form></div><div class="panel vehicle-list-panel"><div class="head vehicle-list-head"><div><h2>Araç envanteri</h2><span class="hint" id="vehicleCountBadge">Araç kayıtları</span></div><div class="toolbar vehicle-tools"><input class="search" id="vehicleSearch" placeholder="Plaka, marka, model ara" oninput="filterVehicles(this.value)"><div class="view-switch"><button class="btn primary" id="vehicleCardsBtn" type="button" onclick="setVehicleView('cards')">▦ Kartlar</button><button class="btn" id="vehicleTableBtn" type="button" onclick="setVehicleView('list')">☷ Liste</button></div></div></div><div class="vehicle-summary" id="vehicleSummary"></div><div id="vehicleCardGrid" class="vehicle-grid"></div><div id="vehicleTableWrap" class="tablewrap hidden"><table><thead><tr><th>PLAKA</th><th>MARKA / MODEL</th><th>YIL</th><th>YAKIT</th><th>VİTES</th><th>KM</th><th>BAKIM KM</th><th>TRAFİK SİG.</th><th>KASKO</th><th>TESCİL</th><th>ALIŞ BEDELİ</th><th>DURUM</th><th></th></tr></thead><tbody id="vehicleRows"></tbody></table></div></div></section>
 
 <section id="customers" class="section"><h1>Cariler / Müşteriler</h1><p class="sub">Bireysel ve kurumsal cari kartları, fatura ve ek kullanıcı/kefil bilgileri</p><div class="panel customer-list-panel"><div class="head operational-list-head"><div><h2>Cari listesi</h2><span class="hint" id="customerCountBadge">Müşteri kayıtları</span></div><div class="toolbar operational-tools"><button class="btn primary" type="button" onclick="openSupplierForm()">＋ Alacaklı firma ekle</button><input class="search" id="customerSearch" placeholder="Kod, unvan, telefon veya e-posta ara" oninput="filterCustomers(this.value)"><div class="view-switch"><button class="btn primary" id="customerCardsBtn" type="button" onclick="setCustomerView('cards')">▦ Kartlar</button><button class="btn" id="customerTableBtn" type="button" onclick="setCustomerView('list')">☷ Liste</button></div></div></div><div class="customer-summary" id="customerSummary"></div><div id="customerCardGrid" class="customer-grid"></div><div id="customerTableWrap" class="tablewrap hidden"><div class="customer-table-toolbar"><div class="toolbar"><button class="btn primary" id="showCH" type="button" onclick="setCariView('CH')">C/H</button><button class="btn" id="showFAT" type="button" onclick="setCariView('FAT')">FAT</button></div><span class="hint">Cari ekstresi için ilgili karttaki Ekstre düğmesini kullanın.</span></div><table><thead><tr><th>KOD</th><th>UNVAN</th><th>TİP</th><th>TELEFON</th><th>E-POSTA</th><th>EK KULLANICI</th><th>KEFİL</th><th></th></tr></thead><tbody id="customerRows"></tbody></table></div></div><div class="panel"><div class="head"><h2 id="customerFormTitle">Cari kartı</h2></div><div id="customerEditBanner" class="hint hidden" style="margin:0 0 12px;padding:9px 12px;background:#fff7e0;border-radius:8px">✎ Düzenleme modundasınız: <b id="customerEditName"></b> kaydını değiştiriyorsunuz. Cari kodu değiştirilemez.</div><form id="customerForm"><div class="formgrid">
 <div class="field"><label>Kayıt türü *</label><select name="recordKind" id="customerKind"><option value="Cari">Cari / Müşteri (kiralama + fatura)</option><option value="Fatura">Sadece fatura müşterisi</option><option value="Tedarikçi">Tedarikçi / Alacaklı firma</option></select></div><div class="field"><label>Cari tipi *</label><select name="type" id="customerType"><option>Bireysel</option><option>Kurumsal</option></select></div><div class="field"><label>Vatandaşlık</label><select name="citizenship" id="customerCitizen"><option value="T.C.">T.C. vatandaşı</option><option value="Yabancı">Yabancı (T.C. vatandaşı değil)</option></select></div><div class="field"><label>Cari kodu (otomatik)</label><input name="code" id="customerCode" required title="Cari kodunu değiştirebilirsiniz"></div><div class="field" id="cusNameWrap"><label>Unvan *</label><input name="name" required></div><div class="field" id="cusFirstWrap"><label>Ad *</label><input name="firstName" autocomplete="off" placeholder="Örn. Ahmet"></div><div class="field" id="cusLastWrap"><label>Soyad *</label><input name="lastName" autocomplete="off" placeholder="Örn. YILMAZ"></div><div class="field"><label>Yazım düzeni</label><label class="chk-line"><input type="checkbox" id="autoCase" checked> Otomatik büyük harf (ad: baş harf, soyad ve adres: tümü)</label></div><div class="field"><label>Telefon</label><input name="phone"></div><div class="field"><label>E-posta</label><input name="email" type="email"></div><div class="field"><label>TC kimlik no</label><input name="tcNo" maxlength="11" inputmode="numeric" pattern="[0-9]{11}" placeholder="11 haneli TCKN"></div><div class="field"><label>Vergi dairesi</label><input name="taxOffice"></div><div class="field"><label>Vergi no</label><input name="taxNo" maxlength="10" inputmode="numeric" placeholder="10 haneli vergi no"></div><div class="addr-pair"><div class="field"><label>Adres</label><input name="address" placeholder="Mahalle, cadde, sokak, no, ilçe"><input type="hidden" name="addressLine"></div><div class="field"><label>Şehir (il)</label><select name="city"><option value="">İl seçiniz</option></select></div></div><div class="field hidden" id="linkedCariWrap"><label>İlişkili cari (isteğe bağlı)</label><select name="linkedCode" id="linkedCari"><option value="">Seçiniz / Yok</option></select></div><div class="field"><label>Müşteri yapısı</label><select name="structure"><option>Şahıs</option><option>Firma</option></select></div><div class="field"><label>Ek kullanıcı var mı?</label><select name="hasExtra"><option value="Hayır">Hayır</option><option value="Evet">Evet</option></select></div><div class="field"><label>Kefil var mı?</label><select name="hasGuarantor"><option value="Hayır">Hayır</option><option value="Evet">Evet</option></select></div><div class="field hidden" id="supplierCategoryWrap"><label>Alacaklı firma hizmet türü *</label><select name="supplierCategory"><option value="Yedek parça">Yedek parça</option><option value="Tamir">Tamir</option><option value="Servis">Servis</option><option value="İşçilik">İşçilik</option><option value="Boya">Boya</option><option value="Diğer">Diğer</option></select></div><div class="field"><label>Fatura firması unvanı</label><input name="invoiceName" list="invoiceFirmList" autocomplete="off" placeholder="Fatura kesilecek firma (kayıtlı firmalardan seçilebilir)"><datalist id="invoiceFirmList"></datalist><div class="hint" id="invoiceFirmRel" style="margin-top:4px"></div></div><div class="field"><label>Fatura vergi dairesi</label><input name="invoiceOffice"></div><div class="field"><label>Fatura vergi no</label><input name="invoiceNo"></div><div class="field" id="extraCustomerWrap"><label>Ek kullanıcı seçimi (kayıtlı müşteri)</label><select name="extraCode" id="extraCustomer"><option value="">Seçiniz / Yok</option></select></div><div class="field" id="guarantorCustomerWrap"><label>Kefil seçimi (kayıtlı müşteri)</label><select name="guarantorCode" id="guarantorCustomer"><option value="">Seçiniz / Yok</option></select></div><div class="field"><label>Yetkili / not</label><input name="notes"></div></div><div class="actions"><button class="btn primary" id="customerSubmitBtn">Cari kaydet</button><button class="btn hidden" type="button" id="customerCancelBtn" onclick="cancelCustomerEdit()">Vazgeç</button></div></form></div></section>
@@ -10563,7 +10563,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     h.insertAdjacentElement('afterend',wrap);
     draw();
   }
-  function draw(){
+  function draw(){ return; /* kart görünümü vehView tarafından çizilir */
     const g=document.getElementById('kgVGrid'); if(!g)return;
     const list=rows('vehicles');
     g.innerHTML=list.map(x=>{
@@ -11327,7 +11327,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v27 · 05.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v28 · 05.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -11393,6 +11393,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
       '<label style="font-size:12px;font-weight:700">Lastik cinsi</label><select id="tcType" style="width:100%;margin:4px 0 10px;padding:8px">'+opts+'</select>'+
       '<label style="font-size:12px;font-weight:700">Takılma km</label><input id="tcKm" type="number" min="0" value="'+km(v)+'" style="width:100%;margin:4px 0 10px;padding:8px">'+
       '<label style="font-size:12px;font-weight:700">Takılma tarihi</label><input id="tcDate" type="date" value="'+ymdNow()+'" style="width:100%;margin:4px 0 14px;padding:8px">'+
+      [['tireBrandFL','Ön sol'],['tireBrandFR','Ön sağ'],['tireBrandRL','Arka sol'],['tireBrandRR','Arka sağ']].map(([k,l])=>'<label style="font-size:12px;font-weight:700">'+l+' lastik markası</label><input data-brand="'+k+'" value="'+esc2(v[k]||'')+'" style="width:100%;margin:4px 0 10px;padding:8px">').join('')+
       '<div style="display:flex;justify-content:flex-end;gap:8px"><button id="tcNo" class="btn" type="button">Vazgeç</button><button id="tcOk" class="btn primary" type="button">Kaydet</button></div></div>';
     document.body.appendChild(w);
     w.addEventListener('click',e=>{if(e.target===w||e.target.id==='tcNo'){w.remove();return}
@@ -11400,8 +11401,11 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
         const type=document.getElementById('tcType').value, k=Number(document.getElementById('tcKm').value), date=document.getElementById('tcDate').value||ymdNow();
         if(!type){alert('Lastik cinsi seçin.');return}
         if(!(k>=0)){alert('Takılma km geçerli olmalı.');return}
+        const brands={}; w.querySelectorAll('[data-brand]').forEach(i=>{brands[i.dataset.brand]=i.value.trim()});
+        Object.assign(v,brands);
+        const bt=Object.entries(brands).filter(([,x])=>x).map(([kk,x])=>x).join(', ');
         v.tireType=type; v.tireKm=k; v.tireDate=date;
-        v.tireHist=(v.tireHist||[]).concat([{date:date,type:type,km:k}]);
+        v.tireHist=(v.tireHist||[]).concat([{date:date,type:type,km:k,brands:bt}]);
         save('vehicles'); w.remove();
         if(typeof render==='function')render();
         if(window.rcVehicleDetay)window.rcVehicleDetay(plate);
@@ -11414,6 +11418,67 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   const ih=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
   Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,enumerable:ih.enumerable,get:ih.get,
     set:function(v){ if(this.id==='kgVGrid'){ if(this.__kgH===v) return; this.__kgH=v; } return ih.set.call(this,v); }});
+})();
+</script>
+<script id="kg-tire-v28">
+(function(){
+  const TIRE_POS=[['tireBrandFL','Ön sol'],['tireBrandFR','Ön sağ'],['tireBrandRL','Arka sol'],['tireBrandRR','Arka sağ']];
+  const esc3=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const brandsOf=v=>TIRE_POS.map(([k,l])=>({l,b:(v&&v[k])||''}));
+  window.tireBrandsText=function(v){
+    const b=brandsOf(v).filter(x=>x.b);
+    if(!b.length)return '—';
+    const all=brandsOf(v).map(x=>x.b);
+    if(all.every(x=>x&&x===all[0]))return esc3(all[0]);
+    return b.map(x=>esc3(x.l)+': '+esc3(x.b)).join(' · ');
+  };
+  // Kart/liste/detay: marka satırı ekle
+  const prevCard=window.tireCardHtml;
+  window.tireCardHtml=function(v){
+    return (prevCard?prevCard(v):'')+'<div class="r"><span>Lastik markası</span><b>'+window.tireBrandsText(v)+'</b></div>';
+  };
+  const prevCell=window.tireCell;
+  window.tireCell=function(v){
+    return (prevCell?prevCell(v):'')+(brandsOf(v).some(x=>x.b)?'<div style="font-size:11px;margin-top:3px;color:#17324d">'+window.tireBrandsText(v)+'</div>':'');
+  };
+  const prevDetail=window.tireDetailHtml;
+  window.tireDetailHtml=function(v){
+    const grid='<table class="rc-t" style="margin:6px 0"><tr><th>Konum</th><th>Marka</th></tr>'+brandsOf(v).map(x=>'<tr><td>'+x.l+'</td><td>'+(x.b?esc3(x.b):'<span style="color:#6b7785">Girilmedi</span>')+'</td></tr>').join('')+'</table>';
+    const base=prevDetail?prevDetail(v):'';
+    return base.replace('<div style="display:grid;grid-template-columns:repeat(3,1fr)',grid+'<div style="display:grid;grid-template-columns:repeat(3,1fr)');
+  };
+
+  // Teslim / iade kontrol formu: seçilen sözleşmenin aracından lastik cinsi ve markası
+  function checklistTire(){
+    const sel=document.getElementById('checkContract'), f=document.getElementById('rentalCheckForm');
+    if(!sel||!f)return;
+    if(!document.getElementById('tireInfoBox')){
+      const tt=f.elements.tireType; if(!tt)return;
+      tt.closest('.field').insertAdjacentHTML('afterend','<div id="tireInfoBox" class="field" style="grid-column:1/-1"></div>');
+    }
+    const r=(db.rentals||[]).find(x=>x.contract===sel.value);
+    const v=r?(db.vehicles||[]).find(x=>x.plate===r.plate):null;
+    const html=v?('<div style="border:1px solid #dce6ef;background:#f6fafe;border-radius:10px;padding:10px;font-size:13px">🛞 <b>Araç lastikleri</b> (araç kaydından)'+
+      '<div style="margin-top:6px"><b>Cins:</b> '+esc3(v.tireType||'Girilmedi')+(Number(v.tireKm)>0?' · <b>Takılma km:</b> '+esc3(Number(v.tireKm).toLocaleString('tr-TR')):'')+'</div>'+
+      '<div style="margin-top:4px"><b>Marka:</b> '+window.tireBrandsText(v)+'</div></div>'):'';
+    const box=document.getElementById('tireInfoBox');
+    if(box&&box.__h!==html){box.__h=html;box.innerHTML=html;box.style.display=html?'':'none'}
+  }
+  // Sözleşme değişince cinsi otomatik seç
+  document.addEventListener('change',e=>{
+    if(e.target&&e.target.id==='checkContract'){
+      const f=document.getElementById('rentalCheckForm');
+      const r=(db.rentals||[]).find(x=>x.contract===e.target.value);
+      const v=r?(db.vehicles||[]).find(x=>x.plate===r.plate):null;
+      if(v&&v.tireType&&f&&f.elements.tireType){
+        const tt=f.elements.tireType; const o=[...tt.options].find(x=>x.value.toLowerCase()===String(v.tireType).toLowerCase());
+        if(o)tt.value=o.value;
+      }
+      checklistTire();
+    }
+  },true);
+  setInterval(checklistTire,1200);
+  setTimeout(checklistTire,600);
 })();
 </script>
 </body></html>
