@@ -1345,7 +1345,7 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
         <div class="field"><label>Banka / POS hesabı</label><select name="bankAccount" id="cashBank"><option value="">Kasa / banka seçiniz</option></select></div>
         <div class="field"><label>İşlem / provizyon referansı</label><input name="reference" placeholder="Banka işlem no (varsa)"></div>
         <div class="field"><label>Tahsilat makbuz no</label><input name="receiptNo" id="cashReceiptNo"></div>
-        <div class="field"><label>Açıklama</label><input name="description" placeholder="Tahsilat açıklaması"></div>
+        <div class="field"><label>Plakaya araç geliri olarak işle</label><select name="incPlate"><option value="">Plakaya işleme (yok)</option></select></div><div class="field"><label>Plakaya işlenecek tutar</label><input name="incAmount" type="number" min="0" step=".01" placeholder="Boş = tamamı"></div><div class="field"><label>Açıklama</label><input name="description" placeholder="Tahsilat açıklaması"></div>
       </div>
       <div class="actions"><button class="btn primary">Tahsilatı kaydet</button></div>
     </form>
@@ -4854,8 +4854,8 @@ function book(){if(!$('bookBody'))return;const all=list(),letters=[...new Set(al
  $('bookBody').innerHTML=rows.length?`<div class="fh-grid">${rows.map(c=>{let g='';const f=first(c);if(f!==cur){cur=f;g=`<div class="fh-letter">${E(f)}</div>`}
  const w=wa(c.phone),lg=c.legal&&c.legal.active,b=bal(c);
  const cls=b>0.004?'debt':b<-0.004?'cred':'zero',cariTxt=`Cari bakiye ${fm(b)}`;
- const avTxt=lg?`Avukat ${fm(b)}`:'';
- const bals=`<span class="fh-bals"><span class="fh-bal ${cls}">${cariTxt}</span>${lg?`<span class="fh-bal av">${avTxt}</span>`:''}</span>`;
+ const avTxt=lg?`Avukat ${fm(b)}`:'',fatTxt=`Faturalı ${fm(Math.max(0,invoiceFirmBal(c)))}`;
+ const bals=`<span class="fh-bals"><span class="fh-bal ${cls}">${cariTxt}</span><span class="fh-bal fat">${fatTxt}</span>${lg?`<span class="fh-bal av">${avTxt}</span>`:''}</span>`;
  return g+`<div class="fh-card"><div class="fh-top"><div class="fh-av">${E(f)}</div><div class="fh-info"><b class="fh-name" title="${E(c.name||'')}">${E(c.name||'—')}</b><div class="fh-sub"><span class="fh-code">${E(c.code)}</span>${lg?'<span class="pill warn">⚖ Avukatta</span>':''}</div></div></div>
  <div class="fh-phone">${c.phone?'☎ '+E(c.phone):'<span class="hint">Telefon kayıtlı değil</span>'}</div>
  <div class="fh-acts">${c.phone?`<a class="btn cx-b fh-ic" title="Ara" href="tel:${E(String(c.phone).replace(/[^\d+]/g,''))}">📞</a>`:''}${w?`<a class="btn cx-b fh-ic" title="WhatsApp" href="https://wa.me/${w}" target="_blank" rel="noopener">💬</a>`:''}<span class="fh-sp"></span><button type="button" class="btn cx-b primary fh-open" data-customer-account="${E(c.code)}"><span class="fh-open-t">↗ Cari hesabı</span>${bals}</button></div></div>`}).join('')}</div>`:'<div class="empty">Aramaya uygun müşteri bulunamadı.</div>'}
@@ -7433,7 +7433,7 @@ const ok=x=>!x.cheque||x.cheque.status==='Tahsil edildi'||x.cheque.status==='Cir
 window.__gelirTot=()=>{const C=window.__colls().filter(ok),R=window.__refs(),lk=new Set();
  C.forEach(x=>{if(x.stockMovId)lk.add('s'+x.stockMovId);if(x.saleId)lk.add('v'+x.saleId)});
  const I=db.income.filter(x=>live(x)&&x.type==='Gelir'&&!((x.stockMovId||x.saleId)&&(x.method==='Cari borçlandırma'||lk.has(x.stockMovId?'s'+x.stockMovId:'v'+x.saleId))));
- const inc=I.reduce((a,x)=>a+tl(x.amount,x.currency),0),col=C.reduce((a,x)=>a+tl(x.credit,x.currency),0),ref=R.reduce((a,x)=>a+tl(x.debit,x.currency),0);
+ const inc=I.reduce((a,x)=>a+tl(x.amount,x.currency),0),col=C.reduce((a,x)=>a+tl(Number(x.credit||0)-Number(x.plateAmount||0),x.currency),0),ref=R.reduce((a,x)=>a+tl(x.debit,x.currency),0);
  return {inc,col,ref,C,n:C.length,total:inc+col-ref}};
 const r0=window.render;
 window.render=function(){const v=r0.apply(this,arguments);try{const g=window.__gelirTot(),ie=db.income.filter(x=>live(x)&&x.type==='Gider').reduce((a,x)=>a+tl(x.amount,x.currency),0),set=(i,t)=>{const e=$(i);if(e)e.textContent=t};
@@ -11318,7 +11318,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v29 · 05.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v30 · 05.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -11482,6 +11482,71 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
     bar.appendChild(b);
   }
   setInterval(ensure,1000);
+})();
+</script>
+
+<script id="kg-v30-finans">
+(function(){
+  const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const BACK_BANKS=[{"bank": "Ziraat Bankası", "iban": "TR86 0001 0013 6069 7206 8250 01", "name": "Ziraat Şirket", "active": "Evet", "currency": "TRY", "type": "Banka (Havale/EFT)", "branch": "Küçükbakkalköy"}, {"bank": "Kuveyt Türk", "iban": "TR29 0020 5000 0100 9139 5000 03", "name": "Kuveyt Şirket", "active": "Evet", "currency": "TRY", "type": "Banka (Havale/EFT)", "branch": "Ferhatpaşa"}, {"bank": "Kuveyt Türk", "iban": "TR21 0020 5000 0100 9208 1000 02", "name": "Kuveyt Ali 02", "active": "Evet", "currency": "TRY", "type": "Banka (Havale/EFT)", "branch": "Ferhatpaşa"}, {"bank": "Kuveyt Türk", "iban": "TR91 0020 5000 0100 9208 1000 03", "name": "Kuveyt Ali 03", "active": "Evet", "currency": "TRY", "type": "Banka (Havale/EFT)", "branch": "Ferhatpaşa"}, {"bank": "Yapı Kredi", "iban": "TR71 0006 7010 0000 0048 9164 05", "name": "YKB Ali 05", "active": "Evet", "currency": "TRY", "type": "Banka (Havale/EFT)", "branch": "Küçükbakkalköy"}, {"bank": "Yapı Kredi", "iban": "TR58 0006 7010 0000 0028 9265 88", "name": "YKB Ali 88", "active": "Evet", "currency": "TRY", "type": "Banka (Havale/EFT)", "branch": "Küçükbakkalköy"}, {"bank": "Garanti BBVA", "iban": "TR76 0006 2000 7690 0006 6592 14", "name": "Garanti Ali 14", "active": "Evet", "currency": "TRY", "type": "Banka (Havale/EFT)", "branch": "Küçükbakkalköy"}, {"bank": "Garanti BBVA", "iban": "TR57 0006 2000 7690 0006 8502 58", "name": "Garanti Ali 58", "active": "Evet", "currency": "TRY", "type": "Banka (Havale/EFT)", "branch": "Küçükbakkalköy"}, {"bank": "Halkbank", "iban": "TR21 0001 2001 3130 0001 1170 95", "name": "Halkbank Ali", "active": "Evet", "currency": "TRY", "type": "Banka (Havale/EFT)", "branch": "Küçükbakkalköy"}];
+  const BACK_FIN={"sup": [{"id": "mwn8gvyec9a26", "kind": "Şahıs", "name": "HALİL İBRAHİM ATMACA", "cat": "Bakım", "no": "", "office": "", "phone": "", "iban": "", "address": ""}], "mov": [{"id": "mwn8iupo62fa", "sup": "mwn8gvyec9a26", "t": "alis", "date": "2026-11-06", "desc": "Açıklamalı gider – Araç Tamirleri için Halil usta ya giden", "plate": "", "docNo": "", "amount": 45000}, {"id": "mwn8iupoce16", "sup": "mwn8gvyec9a26", "t": "odeme", "date": "2026-11-06", "desc": "Açıklamalı gider – Araç Tamirleri için Halil usta ya giden", "plate": "", "method": "Diğer", "acc": "", "amount": 45000}, {"id": "mx37f9hq409b", "sup": "mwn8gvyec9a26", "t": "alis", "date": "2026-11-13", "desc": "34CDE209 · Bakım – Yağ,yağ-hava-mazot filtre değişim", "plate": "34CDE209", "docNo": "", "amount": 5500, "maintKm": "243069", "src": "veh", "st": "borc"}, {"id": "mx37f9hq9d1a", "sup": "mwn8gvyec9a26", "t": "alis", "date": "2026-11-13", "desc": "34CDE209 · İşçilik – işçilik", "plate": "34CDE209", "docNo": "", "amount": 1500, "maintKm": "243069", "src": "veh", "st": "borc"}, {"id": "mx37ri4vd21a", "sup": "mwn8gvyec9a26", "t": "alis", "date": "2026-11-27", "desc": "34BRT889 · Bakım – periyodik bakım maot filtre dahil", "plate": "34BRT889", "docNo": "", "amount": 6000, "maintKm": "190500", "src": "veh", "st": "borc"}, {"id": "mx37ri4vff39", "sup": "mwn8gvyec9a26", "t": "alis", "date": "2026-11-27", "desc": "34BRT889 · Parça – sağ-sol salıncak", "plate": "34BRT889", "docNo": "", "amount": 4000, "maintKm": "190500", "src": "veh", "st": "borc"}, {"id": "mx37ri4w373f", "sup": "mwn8gvyec9a26", "t": "alis", "date": "2026-11-27", "desc": "34BRT889 · Parça – sağ-sol askı rot", "plate": "34BRT889", "docNo": "", "amount": 1000, "maintKm": "190500", "src": "veh", "st": "borc"}, {"id": "mx37ri4w7116", "sup": "mwn8gvyec9a26", "t": "alis", "date": "2026-11-27", "desc": "34BRT889 · Parça – sağ-sol rotbaşı", "plate": "34BRT889", "docNo": "", "amount": 1500, "maintKm": "190500", "src": "veh", "st": "borc"}, {"id": "mx37ri4w676b", "sup": "mwn8gvyec9a26", "t": "alis", "date": "2026-11-27", "desc": "34BRT889 · Parça – aks körükleri", "plate": "34BRT889", "docNo": "", "amount": 2500, "maintKm": "190500", "src": "veh", "st": "borc"}, {"id": "mx37ri4w563e", "sup": "mwn8gvyec9a26", "t": "alis", "date": "2026-11-27", "desc": "34BRT889 · Parça – arka sağ-sol fren merkez", "plate": "34BRT889", "docNo": "", "amount": 8000, "maintKm": "190500", "src": "veh", "st": "borc"}, {"id": "mx37ri4w1d3b", "sup": "mwn8gvyec9a26", "t": "alis", "date": "2026-11-27", "desc": "34BRT889 · Parça – arka balata tk", "plate": "34BRT889", "docNo": "", "amount": 1000, "maintKm": "190500", "src": "veh", "st": "borc"}, {"id": "mx37ri4wd420", "sup": "mwn8gvyec9a26", "t": "alis", "date": "2026-11-27", "desc": "34BRT889 · Parça – şanzuman arka kulak", "plate": "34BRT889", "docNo": "", "amount": 4000, "maintKm": "190500", "src": "veh", "st": "borc"}, {"id": "mx37ri4waab6", "sup": "mwn8gvyec9a26", "t": "alis", "date": "2026-11-27", "desc": "34BRT889 · Bakım – şanzuman yağı 6 lt", "plate": "34BRT889", "docNo": "", "amount": 7500, "maintKm": "190500", "src": "veh", "st": "borc"}, {"id": "mx37ri4w6154", "sup": "mwn8gvyec9a26", "t": "alis", "date": "2026-11-27", "desc": "34BRT889 · İşçilik – şanzuman adaptasyon", "plate": "34BRT889", "docNo": "", "amount": 2500, "maintKm": "190500", "src": "veh", "st": "borc"}, {"id": "mx37ri4w8f71", "sup": "mwn8gvyec9a26", "t": "alis", "date": "2026-11-27", "desc": "34BRT889 · Parça – rot", "plate": "34BRT889", "docNo": "", "amount": 1000, "maintKm": "190500", "src": "veh", "st": "borc"}, {"id": "mx37ri4w1e49", "sup": "mwn8gvyec9a26", "t": "alis", "date": "2026-11-27", "desc": "34BRT889 · İşçilik – işçilik", "plate": "34BRT889", "docNo": "", "amount": 3000, "maintKm": "190500", "src": "veh", "st": "borc"}, {"id": "mx37ri4wb9df", "sup": "mwn8gvyec9a26", "t": "alis", "date": "2026-11-27", "desc": "34BRT889 · Parça – ön balata tk", "plate": "34BRT889", "docNo": "", "amount": 1000, "maintKm": "190500", "src": "veh", "st": "borc"}, {"id": "mx387e5ve2ba", "sup": "mwn8gvyec9a26", "t": "odeme", "date": "2026-11-30", "desc": "cari ödeme", "plate": "", "method": "Nakit", "acc": "", "amount": 50000}], "law": []};
+
+  /* 1) Yedek 16: banka hesapları ve finans kayıtlarını bir kez ekle (tekrar eklemez) */
+  function importYedek16(){
+    if(!cloudReady||!lists||lists.yedek16Imp)return false;
+    const banks=Array.isArray(lists.bankAccounts)?lists.bankAccounts:[];
+    const n=x=>String(x||'').replace(/\s+/g,'').toUpperCase();
+    BACK_BANKS.forEach(b=>{
+      const dup=banks.some(e=>(n(b.iban)&&n(e.iban)===n(b.iban))||(n(e.bank)===n(b.bank)&&n(e.name)===n(b.name)));
+      if(!dup)banks.push(b);
+    });
+    lists.bankAccounts=banks;
+    let cur={};try{cur=JSON.parse(lists.finCfg||'')||{}}catch(e){cur={}}
+    ['sup','mov','law'].forEach(k=>{
+      if(!Array.isArray(cur[k]))cur[k]=[];
+      const ids=new Set(cur[k].map(x=>x.id));
+      (BACK_FIN[k]||[]).forEach(x=>{if(!ids.has(x.id))cur[k].push(x)});
+    });
+    lists.finCfg=JSON.stringify(cur);
+    lists.yedek16Imp=true;
+    saveSettingsToCloud();
+    return true;
+  }
+  const t1=setInterval(()=>{if(importYedek16())clearInterval(t1)},1500);
+
+  /* 2) Cari tahsilatı plakaya araç geliri olarak işleme (tamamı veya bir kısmı) */
+  function fillPlates(){
+    const sel=document.querySelector('#cashReceiptForm [name="incPlate"]');if(!sel)return;
+    const plates=(db.vehicles||[]).map(v=>v.plate).filter(Boolean);
+    const key=plates.join(',');if(sel.dataset.k===key)return;
+    sel.dataset.k=key;
+    const cur=sel.value;
+    sel.innerHTML='<option value="">Plakaya işleme (yok)</option>'+plates.map(p=>'<option'+(p===cur?' selected':'')+'>'+p+'</option>').join('');
+  }
+  setInterval(fillPlates,1500);
+
+  let pending=null;
+  document.addEventListener('submit',function(e){
+    const f=e.target; if(!f||f.id!=='cashReceiptForm')return;
+    const x=Object.fromEntries(new FormData(f));
+    const plate=String(x.incPlate||'').trim(); if(!plate)return;
+    const amount=Number(x.amount||0);
+    const pa=(x.incAmount===''||x.incAmount==null)?amount:Number(x.incAmount);
+    if(!(pa>0)||pa>amount){e.preventDefault();e.stopImmediatePropagation();alert('Plakaya işlenecek tutar 0 ile tahsilat tutarı arasında olmalıdır.');return}
+    pending={plate,pa,amount,code:x.code||'',date:x.date,currency:x.currency||'TRY',method:x.method||'',desc:x.description||'',len:db.ledger.length};
+    setTimeout(()=>{
+      const p=pending;pending=null;if(!p||db.ledger.length<=p.len)return;
+      const row=db.ledger[db.ledger.length-1];
+      if(!row||Number(row.credit)!==p.amount||row.cashboxReceipt!==true)return;
+      row.plate=p.plate;row.plateAmount=p.pa;
+      const cust=(db.customers||[]).find(c=>c.code===p.code);
+      db.income.push({date:p.date,amount:p.pa,currency:p.currency,type:'Gelir',category:'Kiralama geliri',group:'araç',code:p.code,plate:p.plate,method:p.method,
+        description:'Cari tahsilat'+(cust?' · '+(cust.name||''):'')+(p.desc?' · '+p.desc:''),
+        notes:'Kasa tahsilatından aktarıldı'+(row.receiptNo?' · makbuz '+row.receiptNo:''),document:row.receiptNo||'',tax:'',_id:newId(),ledgerRef:row.receiptNo||''});
+      save('ledger');save('income');
+      if(typeof render==='function')render();
+    },0);
+  },true);
 })();
 </script>
 </body></html>
