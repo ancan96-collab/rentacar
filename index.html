@@ -2220,7 +2220,7 @@ function renderDashboardPulse(){
   const reminders=[...(db.reminders||[]),...vehicleReminders()].filter(r=>!r.completed&&r.date&&r.date>=today&&r.date<=until).length;
   const items=[
     {label:'Bugün iade',value:dueToday,detail:'Bugün teslim alınması gereken',section:'rentals',cls:dueToday?'alert':''},
-    {label:'Geciken iade',value:overdue,detail:'İade tarihi geçmiş sözleşme',section:'rentals',cls:overdue?'alert':''},
+    
     {label:'Bakım takibi',value:maintenance,detail:'Bakımda veya bakım km’si gelen',section:'vehicles',cls:maintenance?'alert':''},
     {label:'Yaklaşan hatırlatma',value:reminders,detail:'Önümüzdeki 15 gün',section:'dashboard',cls:reminders?'alert':'good'}
   ];
@@ -9911,11 +9911,11 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
 
   // Bildirim çanı
   function alerts(){
-    const now=new Date(), t0=now.toISOString().slice(0,10), in7=new Date(now.getTime()+7*864e5).toISOString().slice(0,10);
+    const now=new Date(), t0=now.toISOString().slice(0,10), in4=new Date(now.getTime()+4*864e5).toISOString().slice(0,10);
     const out=[];
     rows('rentals').filter(r=>r.status==='Aktif'&&r.end&&r.end<t0).forEach(r=>out.push('⏰ Gecikmiş iade: '+r.contract+' · '+r.plate));
-    rows('rentals').filter(r=>r.status==='Aktif'&&r.end&&r.end>=t0&&r.end<=in7).forEach(r=>out.push('🔁 Yaklaşan iade: '+r.contract+' · '+r.end));
-    rows('reminders').filter(x=>!x.completed&&x.due&&x.due<=in7).forEach(x=>out.push('🔔 Hatırlatma: '+(x.text||'')+' · '+x.due));
+    rows('rentals').filter(r=>r.status==='Aktif'&&r.end&&r.end>=t0&&r.end<=in4).forEach(r=>out.push('🔁 Yaklaşan iade: '+r.contract+' · '+r.end));
+    rows('reminders').filter(x=>!x.completed&&x.due&&x.due<=in4).forEach(x=>out.push('🔔 Hatırlatma: '+(x.text||'')+' · '+x.due));
     rows('vehicles').filter(v=>v.status==='Bakımda').forEach(v=>out.push('🛠 Bakımda: '+v.plate));
     return out;
   }
@@ -10668,11 +10668,13 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
   }
 
   // 8) Bildirim merkezi
+  function dayDiff(d){const a=new Date(d+'T00:00:00'),b=new Date(today()+'T00:00:00');return Math.round((a-b)/864e5)}
+  const LATE_ST='color:#7c3aed;font-weight:700;background:#f3e8ff;',SOON_ST='color:#8a5300;font-weight:700;background:#fff8d6;';
   function items(){
-    const now=today(),wk=addD(now,7),out=[];
-    rows('rentals').filter(r=>r.status==='Aktif'&&r.end&&r.end<now).forEach(r=>out.push({id:'late-'+r.contract,k:'⏰',t:'Gecikmiş iade: '+r.contract+' · '+(r.plate||''),go:()=>r.contract,kind:'rental'}));
-    rows('rentals').filter(r=>r.status==='Aktif'&&r.end&&r.end>=now&&r.end<=wk).forEach(r=>out.push({id:'soon-'+r.contract,k:'🔁',t:'Yaklaşan iade: '+r.contract+' · '+r.end,go:()=>r.contract,kind:'rental'}));
-    rows('reminders').filter(x=>!x.completed&&x.due&&x.due<=wk).forEach((x,i)=>out.push({id:'rem-'+(x._id||i),k:'🔔',t:'Hatırlatma: '+(x.text||'')+' · '+x.due,kind:'dash'}));
+    const now=today(),out=[];
+    rows('rentals').filter(r=>r.status==='Aktif'&&r.end&&r.end<now).forEach(r=>out.push({id:'late-'+r.contract,k:'⏰',t:'Gecikmiş iade: '+r.contract+' · '+(r.plate||''),go:()=>r.contract,kind:'rental',st:LATE_ST}));
+    rows('rentals').filter(r=>r.status==='Aktif'&&r.end&&r.end>=now&&dayDiff(r.end)<5).forEach(r=>out.push({id:'soon-'+r.contract,k:'🔁',t:'Yaklaşan iade: '+r.contract+' · '+r.end+(dayDiff(r.end)===0?' (bugün)':' ('+dayDiff(r.end)+' gün kaldı)'),go:()=>r.contract,kind:'rental',st:SOON_ST}));
+    rows('reminders').filter(x=>!x.completed&&x.due&&(x.due<now||dayDiff(x.due)<5)).forEach((x,i)=>out.push({id:'rem-'+(x._id||i),k:'🔔',t:'Hatırlatma: '+(x.text||'')+' · '+x.due,kind:'dash',st:x.due<now?LATE_ST:SOON_ST}));
     rows('vehicles').filter(v=>/bak/i.test(v.status||'')).forEach(v=>out.push({id:'veh-'+v.plate,k:'🛠',t:'Bakımda: '+v.plate,kind:'veh',plate:v.plate}));
     return out;
   }
@@ -10684,7 +10686,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     const d=dismissed(); const list=items().filter(x=>!d[x.id]);
     const p=document.createElement('div');p.className='kg-np';p.id='kgNp';
     p.innerHTML='<div class="hd"><span>Bildirimler ('+list.length+')</span><button class="btn" type="button" id="kgNpX" style="min-height:30px;padding:4px 10px">Kapat</button></div>'+
-      (list.map(x=>'<div class="n" data-id="'+esc(x.id)+'"><span class="t">'+x.k+' '+esc(x.t)+'</span><button type="button" data-go="'+esc(x.kind)+'" data-arg="'+esc(x.go?x.go():(x.plate||''))+'" class="p">Git</button><button type="button" data-dis="'+esc(x.id)+'">Kapat</button></div>').join('')||'<div class="n"><span class="t">Yeni bildirim yok.</span></div>');
+      (list.map(x=>'<div class="n" data-id="'+esc(x.id)+'" style="'+(x.st||'')+'"><span class="t">'+x.k+' '+esc(x.t)+'</span><button type="button" data-go="'+esc(x.kind)+'" data-arg="'+esc(x.go?x.go():(x.plate||''))+'" class="p">Git</button><button type="button" data-dis="'+esc(x.id)+'">Kapat</button></div>').join('')||'<div class="n"><span class="t">Yeni bildirim yok.</span></div>');
     document.body.appendChild(p);
     document.getElementById('kgNpX').onclick=()=>p.remove();
     p.addEventListener('click',e=>{
