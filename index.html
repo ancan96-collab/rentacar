@@ -11318,7 +11318,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v30 · 05.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v31 · 05.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -11525,28 +11525,121 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   }
   setInterval(fillPlates,1500);
 
-  let pending=null;
+})();
+</script>
+<script id="kg-v31-seri">
+(function(){
+  /* Plakaya tahsilat: tamamen bu akışla kaydedilir (eski akışın zamanlama sorununu atlar) */
+  const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   document.addEventListener('submit',function(e){
     const f=e.target; if(!f||f.id!=='cashReceiptForm')return;
     const x=Object.fromEntries(new FormData(f));
-    const plate=String(x.incPlate||'').trim(); if(!plate)return;
+    const plate=String(x.incPlate||'').trim();
+    if(!plate)return; // plaka seçilmezse eski kasa akışı aynen çalışır
+    e.preventDefault();e.stopImmediatePropagation();
     const amount=Number(x.amount||0);
     const pa=(x.incAmount===''||x.incAmount==null)?amount:Number(x.incAmount);
-    if(!(pa>0)||pa>amount){e.preventDefault();e.stopImmediatePropagation();alert('Plakaya işlenecek tutar 0 ile tahsilat tutarı arasında olmalıdır.');return}
-    pending={plate,pa,amount,code:x.code||'',date:x.date,currency:x.currency||'TRY',method:x.method||'',desc:x.description||'',len:db.ledger.length};
-    setTimeout(()=>{
-      const p=pending;pending=null;if(!p||db.ledger.length<=p.len)return;
-      const row=db.ledger[db.ledger.length-1];
-      if(!row||Number(row.credit)!==p.amount||row.cashboxReceipt!==true)return;
-      row.plate=p.plate;row.plateAmount=p.pa;
-      const cust=(db.customers||[]).find(c=>c.code===p.code);
-      db.income.push({date:p.date,amount:p.pa,currency:p.currency,type:'Gelir',category:'Kiralama geliri',group:'araç',code:p.code,plate:p.plate,method:p.method,
-        description:'Cari tahsilat'+(cust?' · '+(cust.name||''):'')+(p.desc?' · '+p.desc:''),
-        notes:'Kasa tahsilatından aktarıldı'+(row.receiptNo?' · makbuz '+row.receiptNo:''),document:row.receiptNo||'',tax:'',_id:newId(),ledgerRef:row.receiptNo||''});
-      save('ledger');save('income');
-      if(typeof render==='function')render();
-    },0);
+    if(!(amount>0)){alert('Tahsilat tutarı sıfırdan büyük olmalıdır.');return}
+    if(!(pa>0)||pa>amount){alert('Plakaya işlenecek tutar 0 ile tahsilat tutarı arasında olmalıdır.');return}
+    if(!cloudReady){alert('bulut veritabanı bağlantısı hazır olana kadar bekleyin.');return}
+    if(x.code&&!db.customers.some(c=>c.code===x.code)){alert('Seçilen cari bulunamadı.');return}
+    if((x.method==='Kredi kartı'||x.method==='Mail Order'||x.method==='Banka havalesi')&&!x.bankAccount){if(!confirm('Banka / POS hesabı seçilmedi. Bu şekilde kaydedilsin mi?'))return}
+    const rec=x.receiptNo||window.nextNo('collection',true);
+    const cust=(db.customers||[]).find(c=>c.code===x.code);
+    const cur=x.currency||'TRY';
+    db.ledger.push({date:x.date,code:x.code||'',kind:'Tahsilat',description:x.description||'Kasa tahsilatı',debit:0,credit:amount,currency:cur,rate:rates[cur]||1,
+      method:x.method,bankAccount:x.bankAccount,reference:x.reference,receiptNo:rec,cashboxReceipt:true,plate:plate,plateAmount:pa});
+    db.income.push({date:x.date,amount:pa,currency:cur,type:'Gelir',category:'Kiralama geliri',group:'araç',code:x.code||'',plate:plate,method:x.method,
+      description:'Cari tahsilat'+(cust?' · '+(cust.name||''):'')+(x.description?' · '+x.description:''),
+      notes:'Kasa tahsilatından aktarıldı · makbuz '+rec,document:rec,tax:'',_id:newId(),ledgerRef:rec});
+    save('ledger');save('income');f.reset();
+    if(typeof render==='function')render();
+    alert('Tahsilat kaydedildi. '+plate+' plakasına '+Number(pa).toLocaleString('tr-TR')+' '+cur+' araç geliri işlendi.');
   },true);
+
+  /* Finans: seri numara yönetimi ve baskı takibi */
+  const SER=[
+    {k:'bank',l:'Banka işlemi',p:'BNK-',fill:['cashReceiptForm','reference']},
+    {k:'cashbox',l:'Kasa makbuzu',p:'KSA-',fill:['cashReceiptForm','receiptNo']},
+    {k:'collection',l:'Tahsilat',p:'THS-'},
+    {k:'receipt',l:'Makbuz baskısı',p:'MKB-'},
+    {k:'invoice',l:'Fatura',p:'FAT-'},
+    {k:'invoiceCollection',l:'Faturalı tahsilat',p:'FTH-'},
+    {k:'contract',l:'Sözleşme',p:'SZL-'},
+    {k:'expense',l:'Gider belgesi',p:'GDR-',fill:['incomeForm','document']},
+    {k:'customer',l:'Cari kodu',p:'M'},
+    {k:'print',l:'Baskı föyü',p:'BSK-'}
+  ];
+  const seq=()=>{lists.sequences=lists.sequences||{};const q=lists.sequences;
+    SER.forEach(d=>{if(q[d.k+'Prefix']===undefined)q[d.k+'Prefix']=d.p;if(q[d.k+'Next']===undefined)q[d.k+'Next']=1});return q};
+  const logArr=()=>{if(!Array.isArray(lists.seriLog))lists.seriLog=[];return lists.seriLog};
+  const pad=n=>String(n).padStart(4,'0');
+  const fmtNo=k=>{const q=seq();return (q[k+'Prefix']||'')+pad(Math.max(1,Number(q[k+'Next'])||1))};
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function useSeries(k,withFill){
+    seq();
+    const no=fmtNo(k);
+    window.nextNo(k,true);
+    logArr().unshift({k,no,date:new Date().toISOString().slice(0,10),how:withFill?'Forma yazıldı':'Kopyalandı'});
+    lists.seriLog=logArr().slice(0,300);
+    saveSettingsToCloud();
+    const d=SER.find(x=>x.k===k);
+    if(withFill&&d&&d.fill){
+      const fm=document.getElementById(d.fill[0]);
+      const el=fm&&fm.elements[d.fill[1]];
+      if(el){el.value=no;el.dispatchEvent(new Event('input',{bubbles:true}));alert(no+' numarası forma yazıldı.');}
+      else alert('Bu forma ulaşılamadı. Numara: '+no);
+    }else{
+      if(navigator.clipboard)navigator.clipboard.writeText(no).catch(()=>{});
+      alert('Numara: '+no+' (panoya kopyalandı)');
+    }
+    draw();
+  }
+
+  function draw(){
+    const p=document.getElementById('seriPanel'); if(!p)return;
+    const q=seq(), log=logArr();
+    const rows=SER.map(d=>{
+      const used=log.filter(x=>x.k===d.k).length;
+      const lastLog=log.find(x=>x.k===d.k);
+      const last=Number(q[d.k+'Next'])>1?(q[d.k+'Prefix']||'')+pad(Number(q[d.k+'Next'])-1):'—';
+      return '<tr><td>'+esc(d.l)+'</td>'+
+        '<td><input data-p="'+d.k+'" value="'+esc(q[d.k+'Prefix']||'')+'" style="width:90px"></td>'+
+        '<td><input data-n="'+d.k+'" type="number" min="1" value="'+(Number(q[d.k+'Next'])||1)+'" style="width:90px"></td>'+
+        '<td>'+esc(fmtNo(d.k))+'</td><td>'+esc(last)+'</td><td>'+used+'</td>'+
+        '<td style="white-space:nowrap"><button class="btn" type="button" data-use="'+d.k+'">Kopyala &amp; kullan</button>'+
+        (d.fill?' <button class="btn primary" type="button" data-fill="'+d.k+'">Forma yaz</button>':'')+'</td></tr>';
+    }).join('');
+    const hist=log.slice(0,15).map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc((SER.find(s=>s.k===x.k)||{}).l||x.k)+'</td><td>'+esc(x.no)+'</td><td>'+esc(x.how)+'</td></tr>').join('');
+    p.innerHTML='<div class="head"><div><h2>Seri numaraları ve baskı takibi</h2><span class="hint">Her belge türü için önek ve sıradaki numara. "Kopyala &amp; kullan" numarayı panoya alır ve sıradakini ilerletir; "Forma yaz" numarayı ilgili forma yazar.</span></div></div>'+
+      '<div class="table-wrap"><table><thead><tr><th>Belge türü</th><th>Önek</th><th>Sıradaki no</th><th>Sıradaki</th><th>Son kullanılan</th><th>Kullanım</th><th>İşlem</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+      '<div class="actions" style="margin:8px 0"><button class="btn primary" type="button" data-save="1">Seri ayarlarını kaydet</button></div>'+
+      '<h3 style="margin:12px 0 6px;font-size:14px">Son kullanılan numaralar (takip)</h3>'+
+      '<div class="table-wrap"><table><thead><tr><th>Tarih</th><th>Belge türü</th><th>Numara</th><th>Nasıl</th></tr></thead><tbody>'+(hist||'<tr><td colspan="4" class="empty">Henüz numara kullanılmadı.</td></tr>')+'</tbody></table></div>';
+  }
+  function mount(){
+    const fin=document.getElementById('finance'); if(!fin||document.getElementById('seriPanel'))return;
+    const wrap=document.createElement('div');wrap.className='panel';wrap.style.marginTop='14px';
+    wrap.innerHTML='<div id="seriPanel"></div>';fin.appendChild(wrap);
+    wrap.addEventListener('click',e=>{
+      const u=e.target.closest('[data-use]');if(u){useSeries(u.dataset.use,false);return}
+      const f=e.target.closest('[data-fill]');if(f){useSeries(f.dataset.fill,true);return}
+      if(e.target.closest('[data-save]')){
+        const q=seq();
+        wrap.querySelectorAll('[data-p]').forEach(i=>{q[i.dataset.p+'Prefix']=i.value.trim()});
+        wrap.querySelectorAll('[data-n]').forEach(i=>{q[i.dataset.n+'Next']=Math.max(1,Number(i.value)||1)});
+        saveSettingsToCloud();draw();alert('Seri ayarları kaydedildi.');
+      }
+    });
+    draw();
+  }
+  const t=setInterval(()=>{if(document.getElementById('finance')){mount();clearInterval(t)}},1000);
+
+  /* Kasa: ödeme kanalı kutucuklarında rakamlar küçük ve sığar */
+  const st=document.createElement('style');
+  st.textContent='#kpCards .cards .card .num,#csSum .cs-n{font-size:15px!important;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#kpCards .cards .card{padding:10px 12px;min-width:0}#csSum .cs-c{min-width:0}';
+  document.head.appendChild(st);
 })();
 </script>
 </body></html>
