@@ -1362,6 +1362,7 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
   // Gelir kaydı, aynı araç/tutar/tarih aralığında zaten bir tahsilat (ledger alacak) ise mükerrerdir
   window.rcIsDupGelir=function(x){
     if(!x||x.type!=='Gelir')return false;
+    if(x.tahsilatLink)return false;
     const amt=Number(x.amount)||0; if(!(amt>0))return false;
     const d0=Date.parse(x.date||'');
     // Plaka: doğrudan alandan, yoksa sözleşme numarasından (kiralama kaydı) bulunur
@@ -4477,12 +4478,13 @@ function newEntry(code,kind,openInv,preDebt){
  F('İşlem tarihi','date',today(),'date','required')+
  F('Tutar','amount','','number','min="0.01" step="0.01" required')+
  SEL('Para birimi','currency',CUR,'TRY')+
- SEL('Yöntem','method',METH,'Nakit')+(debit?SEL('Borç türü','dtype',['Borç (genel)','Uzama','HGS hareketi','Trafik cezası','Köprü / otoyol','Park cezası','Ek hizmet'],'Borç (genel)'):'')+(debit?SEL('Araç plakası (isteğe bağlı)','plate',['—'].concat(db.vehicles.map(v=>v.plate).filter(Boolean)),'—'):'')+(debit?F('Vade tarihi','due','','date')+'<div class="hint" style="grid-column:1/-1;margin-top:-4px">Boş bırakırsanız işlem tarihi vade kabul edilir.</div>':'')+
+ SEL('Yöntem','method',METH,'Nakit')+(debit?SEL('Borç türü','dtype',['Borç (genel)','Uzama','HGS hareketi','Trafik cezası','Köprü / otoyol','Park cezası','Ek hizmet'],'Borç (genel)'):'')+(debit?SEL('Araç plakası (isteğe bağlı)','plate',['—'].concat(db.vehicles.map(v=>v.plate).filter(Boolean)),'—'):'')+(!debit?`<div class="field" style="grid-column:1/-1;border:1px solid #cfe0ee;background:#f6fafe;border-radius:10px;padding:10px"><label class="chk-line"><input type="checkbox" name="plateOn"> Tahsilatın tamamını veya bir kısmını araç plakasına gelir olarak işle</label><div class="cx-pl" style="display:none;margin-top:8px"><div class="formgrid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${SEL('Araç plakası','gelirPlate',['—'].concat(db.vehicles.map(v=>v.plate).filter(Boolean)),'—')}${F('Gelire işlenecek tutar (boş = tamamı)','gelirAmt','','number','min="0" step="0.01"')}</div><div class="hint" style="margin-top:6px">Bu tutar araç gelir/gider tablosunda ve karlılık raporunda gelir olarak görünür. Cari bakiyesi bu işlemle değişmez.</div></div></div>`:'')+(debit?F('Vade tarihi','due','','date')+'<div class="hint" style="grid-column:1/-1;margin-top:-4px">Boş bırakırsanız işlem tarihi vade kabul edilir.</div>':'')+
  `<div class="field" style="grid-column:1/-1"><label>${debit?'Borçlanma açıklaması *':'Tahsilat açıklaması *'}</label><input name="description" type="text" placeholder="${debit?'Örn. kira bedeli, hasar bedeli, ek hizmet…':'Tahsilat açıklaması'}" required></div>`+(debit?`<div id="cxKdvBox" class="field" style="grid-column:1/-1;border:1px solid #cfe0ee;background:#f6fafe;border-radius:10px;padding:10px"><label class="chk-line"><input type="checkbox" name="kdvOn"> % Her kalemin KDV'sini ayrı işle</label><div class="cx-kdv" style="display:none;margin-top:8px"><div class="formgrid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div class="field"><label>Tutarlar</label><select name="kdvMode"><option value="dahil">KDV dahil girilir</option><option value="haric">KDV hariç girilir (KDV eklenir)</option></select></div><div class="field"><label>1. kalem KDV %</label><input name="kr" list="cxKr" value="20"></div><div class="field"><label>1. kalem KDV %0 ise istisna nedeni</label><input name="kn" placeholder="Örn. Masraf yansıtma"></div></div><datalist id="cxKr"><option value="20"><option value="10"><option value="1"><option value="0"></datalist><div class="hint" style="margin-top:6px">Her ek kalemin satırında kendi KDV oranı yazılır. KDV %0 olan kalemde istisna / muafiyet nedeni zorunludur. Cari borç, KDV dahil toplam üzerinden yazılır; oran ve neden için mali müşavirinize danışın.</div></div></div>`:'')+(debit?`<div id="cxLines" class="field" style="grid-column:1/-1;border:1px solid #cfe0ee;background:#f6fafe;border-radius:10px;padding:10px"><label style="font-weight:700">➕ Ek kalemler (isteğe bağlı)</label><div class="hint" style="margin:2px 0 8px">Yukarıdaki bilgiler 1. kalemdir. Farklı kalemleri buradan ekleyin; her kalem cari dökümde ayrı satır olur.</div><div id="cxLinesBody"></div><div class="toolbar" style="gap:10px;align-items:center"><button type="button" class="btn" id="cxLineAdd">＋ Kalem ekle</button><span id="cxLinesSum" class="hint"></span></div></div>`:'')+(debit?`<div class="field" style="grid-column:1/-1"><label class="chk-line"><input type="checkbox" name="invOn"> 🧾 Fatura kes (borç cari hesaba yazılır, faturalı bakiyeye de işlenir)</label></div>`+F('Fatura no (elle girin)','invNo')+billField(''):'')+invHtml+dbHtml,
  f=>{
   const a=num(f.amount),description=String(f.description||'').trim();
   if(!(a>0)){alert('Tutar sıfırdan büyük olmalıdır.');return false}
   if(!description){alert('Borçlanma / tahsilat açıklaması girin.');return false}
+  if(!debit&&f.plateOn==='on'&&f.gelirPlate&&f.gelirPlate!=='—'&&num(f.gelirAmt)>a+.005){alert('Plakaya gelir olarak işlenecek tutar, tahsilat tutarını ('+fm(a)+') aşamaz.');return false}
   if(!cloudReady){alert('bulut veritabanı bağlantısı henüz hazır değil. Üstte bağlantı hazır uyarısını gördükten sonra tekrar kaydedin.');return false}
   const allocs=[],nos=[];let sumA=0;
   if(!debit&&f.invMode==='1'){
@@ -4516,6 +4518,7 @@ function newEntry(code,kind,openInv,preDebt){
   if(kOn){const dec=(e,z)=>{e.kdv={mode:kMode,rate:z.k.rate,net:z.k.net,kdv:z.k.kdv,gross:z.k.gross};if(z.reason)e.kdv.reason=z.reason;e.description+=' (KDV %'+z.k.rate+': '+nf(z.k.kdv)+(z.k.rate===0?' — '+z.reason:'')+')'};dec(entry,kRows[0]);extras.forEach((e,i)=>dec(e,kRows[i+1]))}
   let invIt=null;
   if(debit&&f.invOn==='on'){const _n=String(f.invNo||'').trim(),_d=_n&&window.rcInvDup?window.rcInvDup(_n):'';if(_d){alert('Bu fatura numarası zaten kayıtlı: '+_d);return false}entry._id=nid();{const _c=cust(code),_o=billOwner(_c,billInfo(_c,f.billTo));entry.code=_o.code;if(_o!==_c)entry.description+=' ('+(_c.name||_c.code)+')';extras.forEach(e=>{e._id=nid();e.code=_o.code;if(_o!==_c)e.description+=' ('+(_c.name||_c.code)+')'})}db.ledger.push(entry,...extras);invIt=issueInvoice(cust(code),{date:f.date,no:_n,billName:f.billTo,cur:f.currency,desc:((entry.plate?entry.plate+' ':'')+description),lines:[{x:entry,a:+A1.toFixed(2)}].concat(extras.map(e=>({x:e,a:+e.debit.toFixed(2)})))});if(kOn){const S=ivSummary(kRows.map(z=>({amt:z.amt,rate:z.rate})),kMode);invIt.kdvMode=kMode;invIt.rows=kRows.map(z=>({desc:noCtr(z.d),net:z.k.net,rate:z.k.rate,kdv:z.k.kdv,gross:z.k.gross,reason:z.reason}));invIt.kdv={net:S.t.net,kdv:S.t.kdv,gross:S.t.gross,byRate:S.by}}}else db.ledger.push(entry,...extras);
+  if(!debit&&f.plateOn==='on'&&f.gelirPlate&&f.gelirPlate!=='—'){const gA=num(f.gelirAmt)>0?num(f.gelirAmt):a;db.income.push({_id:nid(),date:f.date,type:'Gelir',category:'Kiralama tahsilatı',description:description+' · '+((cust(code)||{}).name||code),plate:f.gelirPlate,amount:+gA.toFixed(2),currency:f.currency,method:f.method,status:'Aktif',tahsilatLink:true,tahsilatCode:code,createdAt:new Date().toISOString()});try{save('income')}catch(e){console.error(e)}}
   const undo=()=>{[entry,...extras].forEach(en=>{const i=db.ledger.indexOf(en);if(i>=0)db.ledger.splice(i,1)});if(invIt)dropInv(invIt,cust(code))};
   const pre=(allocs.length||invIt)?Promise.resolve(save('customers')):Promise.resolve(true);
   return pre.then(ok0=>{
@@ -11318,7 +11321,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v33 · 05.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v34 · 05.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -11798,4 +11801,5 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   setInterval(()=>{try{seed();scan()}catch(e){}},1500);
 })();
 </script>
+<script id="rc-tahsilat-plaka">document.addEventListener('change',e=>{if(e.target&&e.target.name==='plateOn'){const b=e.target.closest('.field')&&e.target.closest('.field').querySelector('.cx-pl');if(b)b.style.display=e.target.checked?'':'none'}});</script>
 </body></html>
