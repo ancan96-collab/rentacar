@@ -7738,6 +7738,13 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     const last=new Date(Date.UTC(ny,nm+1,0)).getUTCDate();
     return ny+'-'+String(nm+1).padStart(2,'0')+'-'+String(Math.min(da,last)).padStart(2,'0')+'T'+t;
   }
+  function addDaysDT(value,n){
+    const [d,t='12:00']=String(value).split('T');
+    const [y,mo,da]=d.split('-').map(Number);
+    const x=new Date(Date.UTC(y,mo-1,da+n));
+    const p=k=>String(k).padStart(2,'0');
+    return x.getUTCFullYear()+'-'+p(x.getUTCMonth()+1)+'-'+p(x.getUTCDate())+'T'+t;
+  }
   function rentalEndValue(r){
     const date=String(r.end||today()).slice(0,10);
     const time=String(r.endTime||'12:00').slice(0,5);
@@ -7791,7 +7798,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
           <div class="field"><label id="racRateLbl">Uzatma günlük bedeli (${esc2(r.currency||'TRY')})</label><input name="daily" id="racExtendDaily" type="number" min="0" step="0.01" value="${Number(r.daily||0)}" required></div>
           <div class="field"><label>Ek süre</label><input id="racExtendDays" type="text" readonly value="1 gün"></div>
           <div class="field"><label>Uzatma kira borcu (düzenlenebilir)</label><input name="amount" id="racExtendTotal" type="number" min="0" step="0.01" value="${Number(r.daily||0).toFixed(2)}" required></div>
-          <div class="field" style="grid-column:1/-1"><div class="hint">Uzatma bedeli, ek süre × bedel olarak hesaplanır. Aylık uzatmada her ay 30 gün sayılır. Bedeli veya tutarı değiştirebilirsiniz; biri değişince diğeri otomatik güncellenir. Kayıt edildiğinde kiralama bitişi ve toplam kira güncellenir; uzatma tutarı ${esc2(r.code||'')} cari hesabına borç yazılır.</div></div>
+          <div class="field" style="grid-column:1/-1"><div class="hint">Uzatma bedeli, ek süre × bedel olarak hesaplanır. Aylık uzatmada her ay 30 takvim günü sayılır; iade tarihi mevcut iade tarihine 30 gün eklenerek bulunur (örn. 5 Aralık → 4 Ocak, 15 Ocak → 14 Şubat). Bedeli veya tutarı değiştirebilirsiniz; biri değişince diğeri otomatik güncellenir. Kayıt edildiğinde kiralama bitişi ve toplam kira güncellenir; uzatma tutarı ${esc2(r.code||'')} cari hesabına borç yazılır.</div></div>
           <div class="rac-hgs-wrap">
             <div><b>🛣 HGS raporu ve tarih aralığı</b><div class="rac-help">Tarih aralığını seçin; ${esc2(r.plate||'')} plakalı araca ait HGS geçişleri listelenir. İsterseniz yeni HGS raporu (xlsx / csv) yükleyin. Seçili geçişlerin toplamı, uzatma ile birlikte cariye <b>borç</b> yazılır. Daha önce borçlandırılan geçişler tekrar eklenmez.</div></div>
             <div class="rac-hgs-row">
@@ -7832,7 +7839,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
       let days=0,units=0,months=0;
       if(isM){
         months=Math.max(1,Math.floor(Number(monthsInput.value)||1));
-        const computed=addMonthsDT(oldEnd,months);
+        const computed=addDaysDT(oldEnd,months*30); /* aylık uzatma = ay × 30 takvim günü (5 Aralık → 4 Ocak) */
         endInput.value=computed;
         days=months*30; /* aylık uzatmada her ay 30 gün */
         units=months;
@@ -11939,4 +11946,17 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 })();
 </script>
 <script id="rc-tahsilat-plaka">document.addEventListener('change',e=>{if(e.target&&e.target.name==='plateOn'){const b=e.target.closest('.field')&&e.target.closest('.field').querySelector('.cx-pl');if(b)b.style.display=e.target.checked?'':'none'}});</script>
+<style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
+<script id="kg-ver">
+(function(){
+  var V='V41',D='05.12.2026';
+  function put(){
+    document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
+    var e=document.getElementById('kgAppVer');
+    if(!e){e=document.createElement('div');e.id='kgAppVer';e.className='kg-appver';document.body.appendChild(e)}
+    e.textContent=V+' · '+D;
+  }
+  put();setInterval(put,3000);
+})();
+</script>
 </body></html>
