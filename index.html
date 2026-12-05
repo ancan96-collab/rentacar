@@ -1118,6 +1118,33 @@ html.kg-dark .kg-hgsb{background:#18263f;color:#e6eef8}
 .kg-cfm{position:fixed;inset:0;background:rgba(8,14,28,.55);z-index:9950;display:flex;align-items:center;justify-content:center;padding:12px}
 .kg-cfm .box{background:#fff;border-radius:16px;padding:18px;max-width:460px;width:100%;color:#0f1d2e;box-shadow:0 30px 80px rgba(0,0,0,.35)}
 html.kg-dark .kg-cfm .box{background:#121d33;color:#e6eef8}
+</style><style>
+/* --- v20: uyarı kutuları, araç listesi, araç ekstresi, gelir/gider şeridi kaldırıldı --- */
+#kgStrip{display:none!important}
+.kg-warn{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:14px;margin:6px 0;font-size:13.5px;color:#fff;box-shadow:0 6px 18px rgba(16,40,70,.12)}
+.kg-warn.bl{background:linear-gradient(90deg,#1e6fd9,#0ea5e9)}
+.kg-warn.pu{background:linear-gradient(90deg,#7c3aed,#a855f7)}
+.kg-warn.rd{background:linear-gradient(90deg,#dc2626,#f43f5e)}
+.kg-warn b{font-size:14.5px}
+.kg-warn small,.kg-warn span,.kg-warn b{color:#fff!important}.kg-warn small{opacity:.95}
+.kg-warnbox{display:grid;gap:4px;margin:8px 0 12px}
+.kg-vc{cursor:pointer}
+.kg-vlist{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff;border-radius:14px;overflow:hidden}
+.kg-vlist th{text-align:left;background:#f5f8fc;padding:9px;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:#3d4b5f}
+.kg-vlist td{padding:9px;border-bottom:1px solid #eef2f7}
+.kg-vlist tr{cursor:pointer}.kg-vlist tr:hover td{background:#f7fbff}
+.kg-vlist td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+html.kg-dark .kg-vlist{background:#121d33;color:#e6eef8}html.kg-dark .kg-vlist th{background:#1a2844;color:#cbd8ee}
+.kg-vmode{display:flex;gap:6px;margin:6px 0}
+.kg-vmode button{border:1px solid #d6dde6;background:#fff;border-radius:10px;padding:6px 12px;font-weight:700;cursor:pointer}
+.kg-vmode button.on{background:linear-gradient(90deg,#00b8d9,#7c3aed);color:#fff;border-color:transparent}
+.kg-stm{position:fixed;inset:0;background:rgba(8,14,28,.55);z-index:9950;display:flex;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto}
+.kg-stm .box{background:#fff;border-radius:18px;max-width:900px;width:100%;padding:18px;color:#0f1d2e;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+html.kg-dark .kg-stm .box{background:#121d33;color:#e6eef8}
+.kg-stm table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+.kg-stm th{text-align:left;background:#f5f8fc;padding:7px;font-size:11px;text-transform:uppercase}
+.kg-stm td{padding:6px 7px;border-bottom:1px solid #eef2f7}
+.kg-stm td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 </style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
@@ -1529,11 +1556,7 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
   const promote = {
     vehicles: o => ({ plate: o.plate, brand: o.brand, model: o.model, year: num(o.year),
                       fuel: o.fuel, gear: o.gear, km: num(o.km), status: o.status || 'Aktif' }),
-    customers: o => ({ code: o.code, kind: ['Bireysel','Kurumsal','Yabancı'].includes(o.type || o.kind) ? (o.type || o.kind) : 'Bireysel', name: o.name || '',
-                       tc_no: o.tcNo || o.tc || null, tax_office: o.taxOffice || null,
-                       tax_no: o.taxNo || null, phone: o.phone || null, email: o.email || null,
-                       address: o.address || null, foreign_address: o.foreignAddress || null,
-                       nationality: o.nationality || null }),
+    customers: o => { const k = ['Bireysel','Kurumsal','Yabancı'].includes(o.type || o.kind) ? (o.type || o.kind) : 'Bireysel'; const corp = k === 'Kurumsal'; const tcFromTax = (!corp && /^\d{11}$/.test(String(o.taxNo || ''))) ? String(o.taxNo) : null; return { code: o.code, kind: k, name: o.name || '', tc_no: (o.tcNo || o.tc || tcFromTax || null), tax_office: corp ? (o.taxOffice || null) : null, tax_no: corp ? (o.taxNo || null) : null, phone: o.phone || null, email: o.email || null, address: o.address || null, foreign_address: o.foreignAddress || null, nationality: o.nationality || null }; },
     rentals: o => ({ contract_no: String(o.contract || ''), customer_id: uuidOrNull(o.customerId),
                      vehicle_id: uuidOrNull(o.vehicleId), plate: o.plate, code: o.code,
                      status: o.status || 'Aktif', start_at: o.start || null, end_at: o.end || null,
@@ -1650,8 +1673,10 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
     const removed = [...prev.keys()].filter(id => !next.has(id));
 
     if (upserts.length) {
-      const { error } = await sb.from(TABLES[k].table).upsert(upserts, { onConflict: 'owner_id,id' });
-      if (error) return { ok: false, message: error.message };
+      for (let i = 0; i < upserts.length; i += 150) {
+        const { error } = await sb.from(TABLES[k].table).upsert(upserts.slice(i, i + 150), { onConflict: 'owner_id,id' });
+        if (error) return { ok: false, message: k + ' (' + (i + 1) + '-' + Math.min(i + 150, upserts.length) + '): ' + error.message };
+      }
     }
     if (removed.length) {
       const { error } = await sb.from(TABLES[k].table)
@@ -1804,7 +1829,8 @@ window.RC_CONFIG = { url: 'https://vcrpwnoygxjsnmuomffn.supabase.co', anonKey: '
     },
     async importAllData(json) {
       const d = JSON.parse(json);
-      for (const k of DATASETS) if (Array.isArray(d[k])) await RC.saveDataset(k, JSON.stringify(d[k]));
+      const errs = []; for (const k of DATASETS) if (Array.isArray(d[k])) { const r = await RC.saveDataset(k, JSON.stringify(d[k])); if (r && r.ok === false) errs.push(r.message); }
+    if (errs.length) return { ok: false, message: 'Yedek yüklenirken hata: ' + errs.join(' | ') };
       await RC.saveSettings({ rates: d.rates, lists: d.lists, formDesign: formDesignOf(), uiPrefs: collectPrefs() });
       return { ok: true, data: await RC.bootstrap() };
     },
@@ -10092,7 +10118,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
 })();
 </script><script id="rc-surum">
 (function(){
-  const V='v19 · 03.12.2026';
+  const V='v20 · 03.12.2026';
   function badge(){
     if(document.getElementById('kgSurum'))return;
     const b=document.createElement('span');b.id='kgSurum';b.textContent=V;
@@ -11074,6 +11100,119 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
 
   function run(){approvePanel();cardButtons();}
   setInterval(run,1300);
+})();
+</script><script id="rc-v20">
+(function(){
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const rows=k=>((typeof db!=='undefined'&&db[k])||[]).filter(x=>x);
+  const TL=n=>(Number(n)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺';
+  const today=()=>new Date().toISOString().slice(0,10);
+  const addD=(d,n)=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+  const dTR=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));return m?m[3]+'.'+m[2]+'.'+m[1]:'—'};
+  const ym=new Date().toISOString().slice(0,7);
+
+  // 1) Gelir/gider şeridini tamamen kaldır
+  function noStrip(){const k=document.getElementById('kgStrip');if(k)k.remove()}
+
+  // 2) Genel Bakış uyarı kutuları
+  function kind(t){t=(t||'').toLowerCase();if(/sigorta|kasko/.test(t))return 'Sigorta / kasko';if(/muayene/.test(t))return 'Muayene';if(/bakım|servis/.test(t))return 'Bakım';if(/teslim/.test(t))return 'Teslim';if(/iade/.test(t))return 'İade';return 'Hatırlatma'}
+  function warnings(){
+    const t=today(),u=addD(t,15),out=[];
+    rows('reminders').filter(r=>!r.completed&&r.due).forEach(r=>{
+      const txt=(r.text||'')+' '+(r.plate||'');
+      if(r.due<t)out.push({c:'pu',ic:'⛔',h:kind(txt)+' gecikti',b:(r.text||'Hatırlatma')+' · '+dTR(r.due)});
+      else if(r.due<=u)out.push({c:'bl',ic:'🔔',h:kind(txt)+' yaklaşıyor',b:(r.text||'Hatırlatma')+' · '+dTR(r.due)+' ('+Math.round((new Date(r.due)-new Date(t))/864e5)+' gün)'});
+    });
+    rows('rentals').filter(r=>r.status==='Aktif'&&r.end&&r.end<t).forEach(r=>out.push({c:'rd',ic:'🚨',h:'İade gecikti',b:r.contract+' · '+(r.plate||'')+' · bitiş '+dTR(r.end)}));
+    rows('rentals').filter(r=>r.status!=='İptal'&&r.start&&r.start<=t&&!rows('rentalChecks').some(k=>k.contract===r.contract&&k.stage==='Teslim')).forEach(r=>{
+      out.push({c:r.start<t?'rd':'bl',ic:r.start<t?'🚨':'🚗',h:r.start<t?'Teslimi geciken':'Bugün teslim',b:r.contract+' · '+(r.plate||'')+' · başlangıç '+dTR(r.start)});
+    });
+    return out;
+  }
+  function drawWarn(){
+    const d=document.getElementById('dashboard'); if(!d)return;
+    let box=document.getElementById('kgWarn');
+    const list=warnings();
+    if(!box){box=document.createElement('div');box.id='kgWarn';box.className='kg-warnbox';
+      const tabs=document.getElementById('kgDtabs'); if(tabs)tabs.insertAdjacentElement('afterend',box);else d.insertBefore(box,d.children[2]||null);}
+    box.innerHTML=list.length?list.slice(0,12).map(x=>'<div class="kg-warn '+x.c+'"><span><span style="font-size:17px">'+x.ic+'</span> <b>'+esc(x.h)+'</b> · <small>'+esc(x.b)+'</small></span></div>').join(''):'<div style="font-size:13px;color:#4a5565">Yaklaşan veya geciken bir işlem yok.</div>';
+  }
+
+  // 3) Araç kartı / liste / detay
+  function vehMode(){return localStorage.getItem('kg_vmode')||'card'}
+  function vehStats(v){
+    const inc=rows('rentals').filter(r=>r.plate===v.plate&&String(r.start||'').startsWith(ym)&&r.status!=='İptal').reduce((a,r)=>a+Number(r.total||0),0)+rows('income').filter(i=>i.plate===v.plate&&i.type==='Gelir'&&String(i.date||'').startsWith(ym)).reduce((a,i)=>a+Number(i.amount||0),0);
+    const last=rows('income').filter(i=>i.plate===v.plate&&/bakım/i.test(i.category||'')).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+    const next=last?addD(last.date,182):'—';
+    return {inc,last:last?last.date:'—',next};
+  }
+  function vehView(){
+    const g=document.getElementById('kgVGrid'); if(!g)return;
+    const mode=vehMode(); const list=rows('vehicles');
+    const bar=document.getElementById('kgVMode');
+    if(bar)bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+    if(mode==='list'){
+      g.style.display='block';
+      g.innerHTML='<table class="kg-vlist"><tr><th>Plaka</th><th>Marka / model</th><th>Yıl</th><th>Durum</th><th class="n">Km</th><th class="n">Bu ay gelir</th><th>Son bakım</th><th>Sonraki (tahmini)</th></tr>'+list.map(v=>{const s=vehStats(v);return '<tr data-vp="'+esc(v.plate)+'"><td><b>'+esc(v.plate)+'</b></td><td>'+esc((v.brand||'')+' '+(v.model||''))+'</td><td>'+esc(v.year||'')+'</td><td>'+esc(v.status||'Müsait')+'</td><td class="n">'+esc(v.km||'—')+'</td><td class="n">'+TL(s.inc)+'</td><td>'+esc(s.last)+'</td><td>'+esc(s.next)+'</td></tr>'}).join('')+'</table>';
+    }else{
+      g.style.display='';
+      g.className='kg-vgrid';
+      g.innerHTML=list.map(v=>{const s=vehStats(v);const st=(v.status||'');const cls=/bak/i.test(st)?'s-b':/kirada|kiralı/i.test(st)?'s-k':/müsait/i.test(st)?'s-m':'s-d';
+        return '<div class="kg-vc '+cls+'" data-vp="'+esc(v.plate)+'"><div class="p">'+esc(v.plate)+'</div><div class="m">'+esc((v.brand||'')+' '+(v.model||''))+' · '+esc(v.year||'')+'</div><span class="st">'+esc(st||'Müsait')+'</span><div class="r"><span>Km</span><b>'+esc(v.km||'—')+'</b></div><div class="r"><span>Bu ay gelir</span><b>'+TL(s.inc)+'</b></div><div class="r"><span>Son bakım</span><b>'+esc(s.last)+'</b></div><div class="r"><span>Sonraki (tahmini)</span><b>'+esc(s.next)+'</b></div></div>'}).join('');
+    }
+  }
+  function vehToolbar(){
+    const h=document.getElementById('kgVG'); if(!h||document.getElementById('kgVMode'))return;
+    const bar=document.createElement('div');bar.id='kgVMode';bar.className='kg-vmode';
+    bar.innerHTML='<button type="button" data-m="card">▦ Kart görünümü</button><button type="button" data-m="list">☰ Liste görünümü</button>';
+    bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;localStorage.setItem('kg_vmode',b.dataset.m);vehView()});
+    h.insertBefore(bar,h.children[1]||null);
+  }
+  // Kart/satır tıklama → araç detayı; satır sonundaki ⋯ düğmesi de detay açar
+  window.addEventListener('click',e=>{
+    const card=e.target.closest&&e.target.closest('#kgVG [data-vp]');
+    if(card){e.stopImmediatePropagation();e.preventDefault();window.rcVehicleDetay&&rcVehicleDetay(card.dataset.vp);return}
+    const row=e.target.closest&&e.target.closest('#vehicles tr');
+    if(row&&!e.target.closest('input,select,textarea')){
+      const plate=(rows('vehicles').find(v=>row.textContent.includes(v.plate))||{}).plate;
+      const isMenu=e.target.closest('button')&&/⋯|…|\.\.\./.test(e.target.closest('button').textContent||'');
+      if(plate&&(isMenu||!e.target.closest('button'))){e.stopImmediatePropagation();e.preventDefault();window.rcVehicleDetay&&rcVehicleDetay(plate)}
+    }
+  },true);
+
+  // 4) Araç ekstresi: kiralama düğmesinden araç hareketleri
+  function ekstre(plate,contract){
+    const v=rows('vehicles').find(x=>x.plate===plate)||{plate};
+    const rs=rows('rentals').filter(r=>r.plate===plate);
+    const ev=[];
+    rs.forEach(r=>ev.push({d:r.start,t:'Kiralama',a:r.contract+' · '+(r.code||'')+' · '+dTR(r.start)+' – '+dTR(r.end),borc:Number(r.total||0),alac:0}));
+    rs.forEach(r=>rows('rentalChecks').filter(k=>k.contract===r.contract).forEach(k=>ev.push({d:(k.date||'').slice(0,10),t:k.stage,a:r.contract+' · km '+(k.km||'—')+(k.notes?' · '+k.notes:''),borc:0,alac:0})));
+    rows('ledger').filter(l=>rs.some(r=>r.contract===l.contract)||l.plate===plate).forEach(l=>ev.push({d:l.date||'',t:l.kind||'Cari',a:(l.description||'')+(l.receiptNo?' · '+l.receiptNo:''),borc:Number(l.debit||0),alac:Number(l.credit||0)}));
+    rows('income').filter(i=>i.plate===plate).forEach(i=>ev.push({d:i.date||'',t:i.type+' · '+(i.category||''),a:(i.description||''),borc:i.type==='Gider'?Number(i.amount||0):0,alac:i.type==='Gelir'?Number(i.amount||0):0}));
+    ev.sort((a,b)=>String(a.d).localeCompare(String(b.d)));
+    let bak=0,tb=0,ta=0;
+    const body=ev.map(e=>{tb+=e.borc;ta+=e.alac;bak+=e.alac-e.borc;return '<tr><td>'+dTR(e.d)+'</td><td>'+esc(e.t)+'</td><td>'+esc(e.a)+'</td><td class="n">'+(e.borc?TL(e.borc):'—')+'</td><td class="n">'+(e.alac?TL(e.alac):'—')+'</td><td class="n" style="color:'+(bak<0?'#c62828':'#1e8e3e')+';font-weight:800">'+TL(bak)+'</td></tr>'}).join('')||'<tr><td colspan="6">Bu araca ait hareket yok.</td></tr>';
+    const old=document.getElementById('kgEks');if(old)old.remove();
+    const d=document.createElement('div');d.className='kg-stm';d.id='kgEks';
+    d.innerHTML='<div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:16px">🚘 Araç ekstresi · '+esc(plate)+'</b><div style="font-size:12.5px;opacity:.75">'+esc((v.brand||'')+' '+(v.model||''))+(contract?' · seçilen sözleşme: '+esc(contract):'')+'</div></div><button class="btn" type="button" id="ekX">Kapat</button></div>'+
+      '<div style="display:flex;gap:14px;flex-wrap:wrap;margin:10px 0;font-size:13.5px"><div>Gelir / borç: <b>'+TL(tb)+'</b></div><div>Tahsilat / alacak: <b>'+TL(ta)+'</b></div><div>Net: <b style="color:'+(ta-tb<0?'#c62828':'#1e8e3e')+'">'+TL(ta-tb)+'</b></div></div>'+
+      '<table><tr><th>Tarih</th><th>Tür</th><th>Açıklama</th><th class="n">Borç / gider</th><th class="n">Tahsilat / gelir</th><th class="n">Bakiye</th></tr>'+body+'</table></div>';
+    document.body.appendChild(d);
+    d.querySelector('#ekX').onclick=()=>d.remove();
+    d.addEventListener('click',ev2=>{if(ev2.target===d)d.remove()});
+  }
+  window.addEventListener('click',e=>{
+    const b=e.target.closest&&e.target.closest('#rentals button');
+    if(!b||!/Araç ekstresi/.test(b.textContent||''))return;
+    let el=b,c=null;for(let i=0;i<8&&el;i++){const m=/SZL-\d{4}-\d{4}/.exec(el.textContent||'');if(m){c=m[0];break}el=el.parentElement}
+    const r=rows('rentals').find(x=>x.contract===c);
+    if(!r)return;
+    e.stopImmediatePropagation();e.preventDefault();
+    ekstre(r.plate,c);
+  },true);
+
+  function run(){noStrip();drawWarn();vehToolbar();vehView()}
+  setInterval(run,1400);
 })();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
