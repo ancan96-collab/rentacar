@@ -11829,6 +11829,21 @@ window.addEventListener('click',function(e){
   },true);
   setInterval(panel,1500);
 })();
+</script><script id="rc-v46b">
+(function(){
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let last='';
+  function refresh(){
+    const box=document.getElementById('hg46'); if(!box)return;
+    const vs=(db.vehicles||[]).filter(Boolean).map(v=>v.plate).filter(Boolean).sort();
+    let st={}; try{st=JSON.parse(localStorage.getItem('kg_hgs_stage_v46')||'{}')}catch(e){}
+    const key=vs.join('|')+'#'+Object.keys(st).join('|');
+    if(key===last)return; last=key;
+    const pl=box.querySelector('#hgPlate'); if(pl){const cur=pl.value; pl.innerHTML='<option value="">— Plaka seçin —</option>'+vs.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join(''); pl.value=cur;}
+    const sel=box.querySelector('#hgSel'); if(sel){const cur=[...sel.selectedOptions].map(o=>o.value); sel.innerHTML=Object.keys(st).filter(p=>(st[p]||[]).length).map(p=>'<option value="'+esc(p)+'"'+(cur.includes(p)?' selected':'')+'>'+esc(p)+' ('+st[p].length+' geçiş)</option>').join('');}
+  }
+  setInterval(refresh,1000);
+})();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
@@ -12418,7 +12433,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='V45',D='06.12.2026';
+  var V='v46',D='06.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
