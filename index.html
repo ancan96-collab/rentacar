@@ -1169,6 +1169,16 @@ html.kg-dark .hg46 .btn2{background:#18263f;color:#e6eef8}
 .hg46 .pri{border:none;background:linear-gradient(90deg,#00b8d9,#7c3aed);color:#fff;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
 .hg46 .muted{font-size:12.5px;color:#4a5565}
 .hg46 .box{border:1px dashed #b9c7d8;border-radius:12px;padding:12px;margin-top:10px}
+</style><style>
+/* --- v47: iptal / iade satırları varsayılan gizli, dökümde açılıp kapanır --- */
+tr.kg-iade-row{display:none}
+tr.kg-iade-row.kg-open{display:table-row;background:#fff7f5!important}
+tr.kg-iade-row.kg-open td{color:#8c2d2d}
+.kg-iade-tg{display:inline-flex;align-items:center;gap:6px;margin:6px 0;border:1px dashed #d6a0a0;background:#fff8f8;color:#8c2d2d;border-radius:10px;padding:5px 10px;font-size:12.5px;font-weight:700;cursor:pointer}
+.kg-iade-tg:hover{background:#fdeaea}
+.kg-iade-tg .cnt{background:#c62828;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px}
+html.kg-dark .kg-iade-tg{background:#2a1820;color:#f4b6b6;border-color:#7a3a3a}
+html.kg-dark tr.kg-iade-row.kg-open{background:#2a1820!important}
 </style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
@@ -11844,6 +11854,40 @@ window.addEventListener('click',function(e){
   }
   setInterval(refresh,1000);
 })();
+</script><script id="rc-iade-gizle">
+(function(){
+  // Yalnızca satır metninde iptal / iade geçen tablo satırlarını hedefle (düğme metinleri hariç)
+  const RX=/İptal edildi|İptal kaydı|\bİptal\b\s*\(|Ters kayıt|Tahsilat İadesi|İade makbuzu|İade \(|Cari iade|iade alındı|\bİade\b.*\b(tahsilat|ödeme|ücret)\b|\bİPTAL\b/i;
+  const SKIP=/^(TARİH|TARIH|İŞLEM|AÇIKLAMA|DURUM)$/i;
+  function rowText(tr){
+    const clone=tr.cloneNode(true);
+    clone.querySelectorAll('button,select,input,textarea,label').forEach(e=>e.remove());
+    return (clone.textContent||'').replace(/\s+/g,' ').trim();
+  }
+  function scan(){
+    document.querySelectorAll('table').forEach(tbl=>{
+      const bodyRows=[...tbl.querySelectorAll(':scope > tbody > tr, :scope > tr')].filter(tr=>tr.querySelector('td'));
+      const hits=bodyRows.filter(tr=>RX.test(rowText(tr)) && !tr.closest('.kg-stm,.kg-hgs-w') || (RX.test(rowText(tr)) && tr.closest('.kg-stm')) );
+      if(!hits.length){ return }
+      hits.forEach(tr=>tr.classList.add('kg-iade-row'));
+      if(!tbl.dataset.kgIade){
+        tbl.dataset.kgIade='1';
+        const tg=document.createElement('button');tg.type='button';tg.className='kg-iade-tg';
+        tg.innerHTML='↩ İptal / iade işlemlerini göster <span class="cnt"></span>';
+        tg.onclick=()=>{
+          const open=tg.dataset.open==='1';
+          tbl.querySelectorAll('tr.kg-iade-row').forEach(r=>r.classList.toggle('kg-open',!open));
+          tg.dataset.open=open?'0':'1';
+          tg.firstChild.textContent=(open?'↩ İptal / iade işlemlerini göster ':'↩ İptal / iade işlemlerini gizle ');
+        };
+        tbl.parentElement.insertBefore(tg,tbl);
+      }
+      const tg=tbl.parentElement.querySelector('.kg-iade-tg');
+      if(tg){const c=tg.querySelector('.cnt');if(c)c.textContent=tbl.querySelectorAll('tr.kg-iade-row').length}
+    });
+  }
+  setInterval(scan,1200);
+})();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
@@ -11949,7 +11993,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v46 · 06.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v47 · 06.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
