@@ -11840,7 +11840,7 @@ window.addEventListener('click',function(e){
     const key=vs.join('|')+'#'+Object.keys(st).join('|');
     if(key===last)return; last=key;
     const pl=box.querySelector('#hgPlate'); if(pl){const cur=pl.value; pl.innerHTML='<option value="">— Plaka seçin —</option>'+vs.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join(''); pl.value=cur;}
-    const sel=box.querySelector('#hgSel'); if(sel){const cur=[...sel.selectedOptions].map(o=>o.value); sel.innerHTML=Object.keys(st).filter(p=>(st[p]||[]).length).map(p=>'<option value="'+esc(p)+'"'+(cur.includes(p)?' selected':'')+'>'+esc(p)+' ('+st[p].length+' geçiş)</option>').join('');}
+    const sel=box.querySelector('#hgSel'); if(sel){const cur=[...sel.selectedOptions].map(o=>o.value); const plates=Object.keys(st).filter(p=>(st[p]||[]).length); sel.innerHTML=plates.map(p=>'<option value="'+esc(p)+'"'+(cur.includes(p)||(!cur.length)?' selected':'')+'>'+esc(p)+' ('+st[p].length+' geçiş)</option>').join(''); sel.size=Math.min(Math.max(plates.length,2),8);}
   }
   setInterval(refresh,1000);
 })();
