@@ -1146,6 +1146,29 @@ html.kg-dark .kg-stm .box{background:#121d33;color:#e6eef8}
 .kg-stm th{text-align:left;background:#f5f8fc;padding:7px;font-size:11px;text-transform:uppercase}
 .kg-stm td{padding:6px 7px;border-bottom:1px solid #eef2f7}
 .kg-stm td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+</style><style>
+/* --- v46: HGS paneli yeniden tasarım (tek plaka / çoklu plaka) --- */
+.hg46{margin:0 0 16px;padding:16px 18px;border-radius:16px;background:#fff;border:1px solid rgba(0,229,255,.25);box-shadow:0 6px 22px rgba(16,40,70,.06);color:#0f1d2e}
+html.kg-dark .hg46{background:#121d33;color:#e6eef8;border-color:#24365a}
+.hg46 h3{margin:0 0 4px;font-size:17px}
+.hg46 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.hg46 input,.hg46 select{min-height:38px;border:1px solid #d6dde6;border-radius:10px;padding:6px 10px;background:#fff;color:inherit}
+html.kg-dark .hg46 input,html.kg-dark .hg46 select{background:#0e1a30;border-color:#2a3d62;color:#eef5ff}
+.hg46 .card{border-radius:14px;padding:14px;background:linear-gradient(135deg,#eef9ff,#f4f0ff);border:1px solid #cfe7f5;margin:10px 0}
+html.kg-dark .hg46 .card{background:#18263f;border-color:#2a3d62}
+.hg46 .card .big{font-size:24px;font-weight:900;background:linear-gradient(90deg,#0891b2,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hg46 table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.hg46 th{text-align:left;background:#f5f8fc;padding:8px;font-size:11.5px;text-transform:uppercase;color:#3d4b5f}
+html.kg-dark .hg46 th{background:#1a2844;color:#cbd8ee}
+.hg46 td{padding:7px 8px;border-bottom:1px solid #eef2f7}
+.hg46 td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hg46 tr.click{cursor:pointer}.hg46 tr.click:hover td{background:#f5fbff}
+.hg46 .btn2{border:1px solid #17324d;background:#fff;color:#17324d;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer}
+.hg46 .btn2:hover{background:#17324d;color:#fff}
+html.kg-dark .hg46 .btn2{background:#18263f;color:#e6eef8}
+.hg46 .pri{border:none;background:linear-gradient(90deg,#00b8d9,#7c3aed);color:#fff;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
+.hg46 .muted{font-size:12.5px;color:#4a5565}
+.hg46 .box{border:1px dashed #b9c7d8;border-radius:12px;padding:12px;margin-top:10px}
 </style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
@@ -11663,6 +11686,149 @@ window.addEventListener('click',function(e){
     if(t){t.scrollIntoView({behavior:'smooth',block:'center'}); t.focus()}
   },350);
 },true);
+</script><script id="rc-v46">
+(function(){
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const rows=k=>((typeof db!=='undefined'&&db[k])||[]).filter(x=>x);
+  const TL=n=>(Number(n)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺';
+  const today=()=>new Date().toISOString().slice(0,10);
+  const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);
+  const KEY='kg_hgs_stage_v46';
+  let stage={}; try{stage=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){stage={}}
+  function saveStage(){try{localStorage.setItem(KEY,JSON.stringify(stage))}catch(e){alert('Tarayıcı depolama alanı dolu. Eski plakaların HGS verisini temizleyin.')}}
+  const dTR=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||''));return m?m[3]+'.'+m[2]+'.'+m[1]:'—'};
+  function loadXlsx(){ if(window.XLSX)return Promise.resolve(); return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';sc.onload=res;sc.onerror=()=>rej(new Error('Excel kitaplığı yüklenemedi. Dosyayı CSV olarak kaydedip deneyin.'));document.head.appendChild(sc)}) }
+  async function readFile(f){
+    if(/\.csv$/i.test(f.name)){ const t=await f.text(); return {'Karayolları Geçişleri':t.split(/\r?\n/).map(l=>l.split(';').map(c=>c.trim()))}; }
+    await loadXlsx(); const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}); const o={};
+    wb.SheetNames.forEach(n=>{o[n]=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true})}); return o;
+  }
+  // Tarih aralığı / ay / kiralama dönemine göre seçim
+  function pick(plate,type,p){
+    const list=(stage[plate]||[]);
+    if(type==='ay') return list.filter(x=>String(x.date).startsWith(p.ym));
+    if(type==='aralik') return list.filter(x=>x.date>=p.from&&x.date<=p.to);
+    if(type==='kira'){const r=rows('rentals').find(x=>x.contract===p.contract);if(!r)return[];return list.filter(x=>x.date>=r.start&&x.date<=r.end)}
+    return list;
+  }
+  function label(type,p){
+    if(type==='ay')return 'Ay: '+p.ym.split('-').reverse().join('.');
+    if(type==='aralik')return 'Tarih aralığı: '+dTR(p.from)+' – '+dTR(p.to);
+    if(type==='kira'){const r=rows('rentals').find(x=>x.contract===p.contract);return 'Kiralama: '+(p.contract||'')+(r?' ('+dTR(r.start)+' – '+dTR(r.end)+')':'')}
+    return '';
+  }
+  function sumOf(list){return list.reduce((a,x)=>a+Number(x.amount||0),0)}
+  function detailTable(list){
+    if(!list.length)return '<div class="muted">Bu seçimde geçiş yok.</div>';
+    return '<table><tr><th>Tarih</th><th>Saat</th><th>Yol / güzergâh</th><th class="n">Tutar</th></tr>'+
+      list.slice().sort((a,b)=>String(a.date+(a.time||'')).localeCompare(String(b.date+(b.time||'')))).map(x=>'<tr><td>'+dTR(x.date)+'</td><td>'+esc(x.time||'')+'</td><td>'+esc((x.road||'')+(x.from?' · '+x.from:'')+(x.to?' → '+x.to:''))+'</td><td class="n">'+TL(x.amount)+'</td></tr>').join('')+'</table>';
+  }
+  // Tek plaka özeti
+  function single(box,plate,type,p){
+    const list=pick(plate,type,p), tot=sumOf(list);
+    const v=rows('vehicles').find(x=>x.plate===plate)||{};
+    const cu=rows('customers');
+    const custOpts=cu.map(c=>'<option value="'+esc(c.code)+'">'+esc(c.code)+' — '+esc(c.name||'')+'</option>').join('');
+    box.innerHTML='<div class="card"><div class="muted">'+esc(plate)+' · '+esc((v.brand||'')+' '+(v.model||''))+' · '+esc(label(type,p))+'</div><div class="big" style="margin-top:4px">'+TL(tot)+'</div><div class="muted">'+list.length+' geçiş</div>'+
+      '<div class="row" style="margin-top:10px"><button class="btn2" type="button" data-a="det">Detay göster</button><button class="pri" type="button" data-a="borc">Müşteriye borçlandır</button><button class="btn2" type="button" data-a="gider">Dönemi gidere işle (tek kayıt)</button></div>'+
+      '<div id="hg46det" style="display:none">'+detailTable(list)+'</div>'+
+      '<div id="hg46borc" class="box" style="display:none"><div class="row"><label style="font-size:13px;font-weight:700">Cari <select id="hgCust"><option value="">Seçiniz</option>'+custOpts+'</select></label><label style="font-size:13px;font-weight:700">Borç tutarı (₺) <input type="number" id="hgAmt" min="0" step="0.01" value="'+(tot||0).toFixed(2)+'" style="width:140px"></label></div><div class="row"><input id="hgDesc" style="flex:1;min-width:220px" value="HGS · '+esc(plate)+' · '+esc(label(type,p))+'"><button class="pri" type="button" id="hgSave">Borcu kaydet</button></div><div class="muted">Tutar serbesttir; geçiş toplamından farklı girebilirsiniz.</div></div>'+
+      '<div id="hg46gider" style="display:none"></div>';
+    box.querySelector('[data-a=det]').onclick=e=>{const d=box.querySelector('#hg46det');const open=d.style.display==='none';d.style.display=open?'':'none';e.target.textContent=open?'Detayı gizle':'Detay göster'};
+    box.querySelector('[data-a=borc]').onclick=()=>{const b=box.querySelector('#hg46borc');b.style.display=b.style.display==='none'?'':'none'};
+    box.querySelector('[data-a=gider]').onclick=()=>{
+      const key='hgs-gider:'+plate+':'+label(type,p);
+      if(rows('income').some(x=>x.hgsKey===key)){alert('Bu dönem zaten gidere işlenmiş.');return}
+      if(!list.length){alert('İşlenecek geçiş yok.');return}
+      if(!confirm(plate+' için '+TL(tot)+' tek gider kaydı oluşturulacak. Onaylıyor musunuz?'))return;
+      db.income.push({_id:uid(),date:today(),type:'Gider',category:'HGS',description:'HGS · '+label(type,p),plate:plate,amount:+tot.toFixed(2),currency:'TRY',method:'Kredi kartı',status:'İşlendi',hgsKey:key});
+      try{save('income')}catch(e){console.error(e)}
+      alert('Gider kaydı oluşturuldu: '+TL(tot));
+    };
+    box.querySelector('#hgSave').onclick=()=>{
+      const code=box.querySelector('#hgCust').value; const amt=Number(box.querySelector('#hgAmt').value);
+      if(!code){alert('Cari seçin.');return}
+      if(!(amt>0)){alert('Geçerli bir tutar girin.');return}
+      const desc=box.querySelector('#hgDesc').value.trim()||'HGS';
+      const ctr=p.contract||'';
+      db.ledger.push({_id:uid(),date:today(),code:code,kind:'HGS borçlandırma',lineType:'HGS',description:desc,plate:plate,contract:ctr,debit:+amt.toFixed(2),credit:0,currency:'TRY',rate:1,method:'Cari borçlandırma',status:'Aktif'});
+      try{save('ledger')}catch(e){console.error(e)}
+      alert('Cariye '+TL(amt)+' HGS borcu yazıldı.');
+    };
+  }
+  // Çoklu plaka özeti
+  function multi(box,plates,type,p){
+    const data=plates.map(pl=>{const l=pick(pl,type,p);const v=rows('vehicles').find(x=>x.plate===pl)||{};return {pl,n:l.length,t:sumOf(l),name:(v.brand||'')+' '+(v.model||'')}});
+    const grand=data.reduce((a,x)=>a+x.t,0);
+    box.innerHTML='<div class="card"><div class="muted">'+esc(label(type,p))+' · '+plates.length+' plaka</div><div class="big" style="margin-top:4px">'+TL(grand)+'</div></div>'+
+      '<table><tr><th>Plaka</th><th>Araç</th><th class="n">Geçiş</th><th class="n">Toplam</th><th></th></tr>'+data.map(x=>'<tr class="click" data-pl="'+esc(x.pl)+'"><td><b>'+esc(x.pl)+'</b></td><td>'+esc(x.name)+'</td><td class="n">'+x.n+'</td><td class="n">'+TL(x.t)+'</td><td><button class="btn2" type="button">Detay</button></td></tr>').join('')+'</table>'+
+      '<div id="hg46one" style="margin-top:12px"></div>';
+    box.querySelectorAll('tr[data-pl]').forEach(tr=>tr.onclick=()=>{const one=box.querySelector('#hg46one');one.innerHTML='<div class="muted" style="margin-bottom:6px">Plaka detayı: '+esc(tr.dataset.pl)+'</div><div id="hg46d"></div>';const d=one.querySelector('#hg46d');single(d,tr.dataset.pl,type,p)});
+  }
+  function panel(){
+    const fin=document.getElementById('finance'); if(!fin)return;
+    // Eski panelleri kaldır, yenisini tek kez ekle
+    document.querySelectorAll('#kgHgs,#kgHgsW').forEach(e=>{ if(e.id==='kgHgs'&&e.classList.contains('hg46'))return; if(e.id==='kgHgs'){e.style.display='none';return} e.remove(); });
+    if(document.getElementById('hg46'))return;
+    if(!document.getElementById('kgHgs')){const ph=document.createElement('div');ph.id='kgHgs';ph.style.display='none';fin.appendChild(ph)}
+    const anchor=document.getElementById('kgKarRep')||fin.querySelector('h1,h2')||fin.firstElementChild; if(!anchor)return;
+    const veh=rows('vehicles').map(v=>'<option value="'+esc(v.plate)+'">'+esc(v.plate)+' · '+esc((v.brand||'')+' '+(v.model||''))+'</option>').join('');
+    const box=document.createElement('div');box.className='hg46';box.id='hg46';
+    const now=new Date(),ym=now.toISOString().slice(0,7),first=ym+'-01',last=now.toISOString().slice(0,10);
+    const stagedPlates=Object.keys(stage).filter(p=>(stage[p]||[]).length);
+    box.innerHTML='<h3>🛣 HGS raporu</h3><div class="muted">Dosyayı seçtiğiniz plakaya yükler. Yükleme sırasında kayda geçiş yazılmaz; döküm, detay ve borç ekranlarında kullanılır.</div>'+
+      '<div class="row"><select id="hgPlate"><option value="">— Plaka seçin —</option>'+veh+'</select><input type="file" id="hgFile" accept=".xlsx,.xls,.csv"><span id="hgMsg" class="muted"></span></div>'+
+      '<div class="box"><div class="row"><label style="font-weight:700;font-size:13px">Plakalar <select id="hgSel" multiple size="4" style="min-width:260px">'+stagedPlates.map(p=>'<option value="'+esc(p)+'">'+esc(p)+' ('+(stage[p]||[]).length+' geçiş)</option>').join('')+'</select></label>'+
+      '<label style="font-weight:700;font-size:13px">Döküm türü <select id="hgType"><option value="ay">Ay</option><option value="aralik">Tarih aralığı</option><option value="kira">Kiralama dönemi</option></select></label></div>'+
+      '<div class="row" id="hgP"></div><div class="row"><button class="pri" type="button" id="hgGo">Göster</button><button class="btn2" type="button" id="hgClr">Seçili plakanın verisini sil</button></div></div>'+
+      '<div id="hgOut" style="margin-top:8px"></div>';
+    anchor.insertAdjacentElement('afterend',box);
+    const pBox=()=>box.querySelector('#hgP');
+    function drawParams(){
+      const t=box.querySelector('#hgType').value; const sel=[...box.querySelector('#hgSel').selectedOptions].map(o=>o.value);
+      if(t==='ay')pBox().innerHTML='<label style="font-weight:700;font-size:13px">Ay <input type="month" id="hgYm" value="'+ym+'"></label>';
+      else if(t==='aralik')pBox().innerHTML='<label style="font-weight:700;font-size:13px">Başlangıç <input type="date" id="hgF" value="'+first+'"></label><label style="font-weight:700;font-size:13px">Bitiş <input type="date" id="hgT" value="'+last+'"></label>';
+      else{const pl=sel[0]||'';const cs=rows('rentals').filter(r=>r.plate===pl);pBox().innerHTML=pl?'<label style="font-weight:700;font-size:13px">Sözleşme <select id="hgC">'+cs.map(r=>'<option value="'+esc(r.contract)+'">'+esc(r.contract)+' ('+dTR(r.start)+' – '+dTR(r.end)+')</option>').join('')+'</select></label>':'<span class="muted">Kiralama dönemi için tek plaka seçin.</span>'}
+    }
+    box.querySelector('#hgType').onchange=drawParams; box.querySelector('#hgSel').onchange=drawParams; drawParams();
+    box.querySelector('#hgGo').onclick=()=>{
+      const t=box.querySelector('#hgType').value; const sel=[...box.querySelector('#hgSel').selectedOptions].map(o=>o.value);
+      if(!sel.length){box.querySelector('#hgOut').innerHTML='<div class="muted">Önce en az bir plaka seçin.</div>';return}
+      let p={};
+      if(t==='ay')p.ym=(box.querySelector('#hgYm')||{}).value||ym;
+      if(t==='aralik'){p.from=box.querySelector('#hgF').value;p.to=box.querySelector('#hgT').value;if(p.from>p.to){box.querySelector('#hgOut').innerHTML='<div class="muted">Tarih aralığını kontrol edin.</div>';return}}
+      if(t==='kira'){if(sel.length>1){box.querySelector('#hgOut').innerHTML='<div class="muted">Kiralama dönemi için tek plaka seçin.</div>';return}p.contract=(box.querySelector('#hgC')||{}).value||''}
+      const out=box.querySelector('#hgOut');
+      if(sel.length===1)single(out,sel[0],t,p); else multi(out,sel,t,p);
+    };
+    box.querySelector('#hgClr').onclick=()=>{const pl=box.querySelector('#hgPlate').value||[...box.querySelector('#hgSel').selectedOptions].map(o=>o.value)[0];if(!pl){alert('Önce plaka seçin.');return}if(!confirm(pl+' plakasının yüklenmiş HGS verisi silinsin mi?'))return;delete stage[pl];saveStage();box.remove();panel()};
+    box.querySelector('#hgFile').onchange=async e=>{
+      const f=e.target.files[0]; if(!f)return;
+      const plate=box.querySelector('#hgPlate').value; const msg=box.querySelector('#hgMsg');
+      if(!plate){msg.textContent='Önce plaka seçin.';e.target.value='';return}
+      msg.textContent='Okunuyor…';
+      try{
+        const sheets=await readFile(f); let all=[];
+        Object.keys(sheets).forEach(n=>{if(!/Karayolları|Özel/i.test(n))return;all=all.concat(window.kgHgsParse(n,sheets[n],plate).rows)});
+        const prev=stage[plate]||[]; const seen=new Set(prev.map(x=>x.key)); let add=0,skip=0;
+        all.forEach(x=>{ if(x.free)return; if(seen.has(x.key)){skip++;return} seen.add(x.key); prev.push({key:x.key,date:x.date,time:x.time,road:x.road,from:x.from,to:x.to,amount:x.amount,plate:plate}); add++; });
+        stage[plate]=prev; saveStage();
+        msg.innerHTML='<b>'+add+'</b> geçiş eklendi, '+skip+' tekrar atlandı. Kayda yazılmadı.';
+        box.remove(); panel();
+      }catch(err){msg.textContent='Hata: '+(err.message||err)}
+      e.target.value='';
+    };
+  }
+  // Kiralama HGS düğmesi: dönem özeti (yeni pencere)
+  window.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('.kg-hgsb');if(!h)return;e.stopImmediatePropagation();e.preventDefault();
+    const c=h.dataset.hc; const r=rows('rentals').find(x=>x.contract===c); if(!r){alert('Sözleşme bulunamadı');return}
+    const d=document.createElement('div');d.className='kg-ovx';d.style.cssText='position:fixed;inset:0;background:rgba(8,14,28,.55);z-index:9900;display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px;overflow:auto';
+    d.innerHTML='<div class="hg46" style="max-width:820px;width:100%;margin:0"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">🛣 HGS · '+esc(c)+'</b><button class="btn2" type="button" id="hgXc">Kapat</button></div><div class="muted">'+esc(r.plate)+' · dönem '+dTR(r.start)+' – '+dTR(r.end)+'</div><div id="hgXb" style="margin-top:8px"></div></div>';
+    document.body.appendChild(d); d.querySelector('#hgXc').onclick=()=>d.remove(); d.addEventListener('click',ev=>{if(ev.target===d)d.remove()});
+    single(d.querySelector('#hgXb'),r.plate,'kira',{contract:c});
+  },true);
+  setInterval(panel,1500);
+})();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
@@ -11768,7 +11934,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v37 · 05.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v46 · 06.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
