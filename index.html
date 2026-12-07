@@ -12589,4 +12589,57 @@ tr:not(.kg-sel) td.kg-actcell::after{content:'⋯';color:#b4bfcc;font-weight:700
   run();
 })();
 </script>
+
+<style id="kg-v49b-css">
+/* ===== v49b: küçük özet kutucukları ===== */
+html body .cards{gap:8px!important}
+html body .card,html body .card.operation-stat,html body .operation-stat{padding:7px 11px!important;min-height:0!important;border-radius:10px!important;box-shadow:none!important;justify-content:center}
+html body .card:after{display:none!important}
+html body .operation-stat:before{width:3px!important}
+html body .card small{font-size:10px!important;font-weight:600!important;letter-spacing:0!important}
+html body .card .num,html body .operation-stat .num{font-size:16px!important;font-weight:700!important;margin:2px 0 0!important;letter-spacing:-.2px!important;line-height:1.2!important}
+html body .operation-stat>span,html body .card .hint,html body .card>span{font-size:9.5px!important;margin-top:1px!important;line-height:1.25!important}
+html body .customer-summary,html body .rental-summary{gap:5px!important;margin:0 0 8px!important}
+html body .customer-summary span,html body .rental-summary span{padding:3px 8px!important;font-size:10px!important;border-radius:7px!important}
+html body .customer-summary b,html body .rental-summary b{font-size:11px!important}
+html body .operation-icon{width:26px!important;height:26px!important;font-size:13px!important}
+/* ===== v49b: tablo boyutu seçici (sabit çubuk kaldırıldı, pencere içine taşındı) ===== */
+#kgTs{display:none!important}
+.kg-tsi{display:flex;justify-content:flex-end;align-items:center;gap:2px;margin:2px 0 6px;font-size:10.5px;color:#7a8799}
+.kg-tsi span{margin-right:4px}
+.kg-tsi button{border:1px solid #e1e8f0;background:#fff;color:#51647a;border-radius:6px;padding:1px 8px;font-size:10.5px;font-weight:600;cursor:pointer;line-height:1.5}
+.kg-tsi button.on{background:#1769aa;border-color:#1769aa;color:#fff}
+html.kg-dark .kg-tsi button{background:#18263f;border-color:#2a3d62;color:#cbd8ee}
+html.kg-dark .kg-tsi button.on{background:#2b6fb8;color:#fff}
+@media print{.kg-tsi{display:none!important}}
+</style>
+<script id="kg-v49b">
+(function(){
+  var KEY='kg_tablo_boyut',MODES=[['small','Küçük'],['normal','Normal'],['large','Büyük']];
+  function cur(){var a=document.documentElement.getAttribute('data-kgts');return a||'normal'}
+  function sync(){var c=cur();document.querySelectorAll('.kg-tsi button').forEach(function(b){b.classList.toggle('on',b.dataset.m===c)})}
+  function setM(m){document.documentElement.setAttribute('data-kgts',m==='normal'?'':m);try{localStorage.setItem(KEY,m)}catch(e){}sync()}
+  function shown(el){return !!(el&&el.getClientRects().length)}
+  function make(){
+    var d=document.createElement('div');d.className='kg-tsi';
+    d.innerHTML='<span>Tablo boyutu</span>'+MODES.map(function(x){return '<button type="button" data-m="'+x[0]+'">'+x[1]+'</button>'}).join('');
+    d.addEventListener('click',function(e){var b=e.target.closest('button');if(b){e.stopPropagation();setM(b.dataset.m)}});
+    return d;
+  }
+  function place(){
+    var heads=document.querySelectorAll('.dash-modal.open .dash-box > .head, .dash-modal.open .dash-box > div:first-child, #rcModal .rc-box > .rc-h, #kgEks .box > div:first-child');
+    var seenBox=new Set();
+    heads.forEach(function(h){
+      var box=h.parentElement;if(!box||seenBox.has(box)||!shown(box))return;
+      seenBox.add(box);
+      var has=box.querySelector(':scope > .kg-tsi');
+      if(!box.querySelector('table')){if(has)has.remove();return}
+      if(!has)h.insertAdjacentElement('afterend',make());
+    });
+    document.querySelectorAll('.kg-tsi').forEach(function(t){if(!shown(t.parentElement))t.remove()});
+    sync();
+  }
+  setInterval(function(){try{place()}catch(e){}},700);
+})();
+</script>
 </body></html>
