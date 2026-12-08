@@ -12759,4 +12759,231 @@ html.kg-dark .kg-tsi button.on{background:#2b6fb8;color:#fff}
   setInterval(function(){try{place()}catch(e){}},700);
 })();
 </script>
+<style id="kg-perm-css">
+#kgPermModal{position:fixed;inset:0;background:rgba(10,20,35,.45);z-index:10000;display:none;align-items:center;justify-content:center;padding:14px}
+#kgPermModal .kgp-box{background:#fff;color:#17324d;border-radius:14px;max-width:860px;width:100%;max-height:90vh;overflow:auto;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+html.kg-dark #kgPermModal .kgp-box{background:#14202f;color:#e6edf7}
+#kgPermModal .kgp-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+#kgPermModal .kgp-sub{font-size:12px;color:#6b7785;margin-top:3px}
+#kgPermModal .kgp-sec{grid-column:1/-1;font-weight:800;font-size:11.5px;letter-spacing:.05em;color:#1769aa;margin:12px 0 0;text-transform:uppercase}
+#kgPermModal .kgp-msg{color:#b54747;font-size:13px;min-height:18px;margin-top:8px;font-weight:600}
+</style>
+<script id="kg-perm-v52">
+(function(){
+'use strict';
+var TB={income:'incomeRows',moves:'moveRows',ledger:'ledgerRows'};
+var LBL={income:'Gelir / Gider',moves:'Araç hareketi',ledger:'Cari hareket'};
+var CUR=['TRY','EUR','USD'];
+var PAY=['Banka havalesi','Nakit','Kredi kartı','Diğer'];
+var SPEC={
+  income:[['date','Tarih','date'],['type','Tür','sel',['Gelir','Gider']],['category','Kategori','text'],['description','Açıklama','text'],['plate','İlgili plaka','plate'],['code','Cari kodu','cust'],['document','Belge / fiş no','text'],['amount','Tutar','num'],['currency','Para birimi','sel',CUR],['method','Ödeme yöntemi','sel',PAY],['notes','Notlar','text']],
+  moves:[['date','Tarih','date'],['plate','Araç','plate'],['type','Tür','sel',['Gelir','Gider']],['category','Kategori','text'],['description','Açıklama','text'],['code','Cari kodu','cust'],['document','Belge no','text'],['income','Gelir','num'],['expense','Gider','num'],['currency','Para birimi','sel',CUR]],
+  ledger:[['date','Tarih','date'],['code','Cari','cust'],['kind','İşlem','text'],['description','Açıklama','text'],['debit','Borç','num'],['credit','Alacak','num'],['currency','Para birimi','sel',CUR],['method','Ödeme yöntemi','text'],['invoiceNo','Fatura no','text']]
+};
+
+function H(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]});}
+function uid(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);}
+function nowIso(){return new Date().toISOString();}
+function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function findRec(type,id){return (db[type]||[]).find(function(x){return x._id===id;});}
+function amountOf(type,x){
+  if(type==='income')return Number(x.amount)||0;
+  if(type==='moves')return Number(x.income)>0?Number(x.income):(Number(x.expense)||0);
+  return Number(x.debit)>0?Number(x.debit):(Number(x.credit)||0);
+}
+function optHtml(list,cur){
+  var arr=list.slice(); if(cur&&arr.indexOf(cur)<0)arr.push(cur);
+  return arr.map(function(o){return '<option value="'+H(o)+'"'+(String(o)===String(cur==null?'':cur)?' selected':'')+'>'+H(o)+'</option>';}).join('');
+}
+function plateOpts(cur){return '<option value="">—</option>'+optHtml(db.vehicles.map(function(v){return v.plate;}).filter(Boolean),cur);}
+function custOpts(cur){
+  var s='<option value="">—</option>';
+  db.customers.forEach(function(c){s+='<option value="'+H(c.code)+'"'+(c.code===cur?' selected':'')+'>'+H(c.code+' — '+(c.name||''))+'</option>';});
+  if(cur&&!db.customers.some(function(c){return c.code===cur;}))s+='<option value="'+H(cur)+'" selected>'+H(cur)+'</option>';
+  return s;
+}
+
+function fieldHtml(f,x){
+  var k=f[0],l=f[1],t=f[2],val=x[k]==null?'':x[k],inner;
+  if(t==='sel')inner='<select name="'+k+'">'+optHtml(f[3],val)+'</select>';
+  else if(t==='plate')inner='<select name="'+k+'">'+plateOpts(val)+'</select>';
+  else if(t==='cust')inner='<select name="'+k+'">'+custOpts(val)+'</select>';
+  else inner='<input name="'+k+'" type="'+(t==='date'?'date':t==='num'?'number':'text')+'"'+(t==='num'?' step="0.01" min="0"':'')+' value="'+H(val)+'">';
+  return '<div class="field"><label>'+H(l)+'</label>'+inner+'</div>';
+}
+
+function closeKg(){var m=document.getElementById('kgPermModal');if(m)m.style.display='none';}
+
+function openBox(title,sub,fields,onSave,extra){
+  var m=document.getElementById('kgPermModal');
+  if(!m){
+    m=document.createElement('div');m.id='kgPermModal';document.body.appendChild(m);
+    m.addEventListener('click',function(e){
+      if(e.target===m){closeKg();return;}
+      var b=e.target.closest&&e.target.closest('[data-kgp]');if(!b)return;
+      if(b.dataset.kgp==='x'){closeKg();return;}
+      if(b.dataset.kgp==='full'){
+        var i=db.vehicles.findIndex(function(v){return v.plate===b.dataset.plate;});
+        closeKg();
+        if(i>=0&&typeof startEditVehicle==='function')startEditVehicle(i);
+      }
+    });
+  }
+  m.innerHTML='<div class="kgp-box" role="dialog"><div class="kgp-h"><div><b>'+H(title)+'</b><div class="kgp-sub">'+H(sub)+'</div></div><button type="button" class="btn" data-kgp="x">Kapat ✕</button></div>'+
+    '<form><div class="formgrid">'+fields+'</div><div class="kgp-msg" id="kgpMsg"></div>'+
+    '<div class="actions"><button class="btn primary" type="submit">Kaydet</button><button class="btn" type="button" data-kgp="x">Vazgeç</button>'+(extra||'')+'</div></form></div>';
+  m.style.display='flex';
+  var f=m.querySelector('form');
+  f.addEventListener('submit',function(e){
+    e.preventDefault();
+    var fd={};Array.from(f.elements).forEach(function(el){if(el.name)fd[el.name]=el.value;});
+    var err=onSave(fd);
+    if(err){document.getElementById('kgpMsg').textContent=err;return;}
+    closeKg();
+  });
+}
+
+/* ---- Gelir / gider fişi düzenleme ---- */
+function saveReceipt(type,x,fd){
+  var out={};
+  for(var i=0;i<SPEC[type].length;i++){
+    var f=SPEC[type][i],k=f[0],raw=String(fd[k]==null?'':fd[k]).trim();
+    if(f[2]==='num'){
+      out[k]=raw===''?0:Number(raw);
+      if(!isFinite(out[k])||out[k]<0)return 'Geçersiz tutar: '+f[1];
+    }else out[k]=raw;
+  }
+  if(!out.date)return 'Tarih zorunlu.';
+  if(type==='income'&&!(out.amount>0))return 'Tutar sıfırdan büyük olmalı.';
+  if(type==='moves'){
+    if(!(out.income>0||out.expense>0))return 'Gelir veya gider tutarı girin.';
+    if(out.income>0&&out.expense>0)return 'Aynı kayıtta hem gelir hem gider olamaz.';
+  }
+  if(type==='ledger'&&((out.debit>0)===(out.credit>0)))return 'Borç veya alacaktan yalnızca birini girin.';
+  Object.assign(x,out);
+  x.updatedAt=nowIso();
+  save(type);render();
+  return '';
+}
+function openReceipt(type,id){
+  var x=findRec(type,id);if(!x)return alert('Kayıt bulunamadı.');
+  var fields=SPEC[type].map(function(f){return fieldHtml(f,x);}).join('');
+  var sub=LBL[type]+' · '+(x.document?'Belge: '+x.document:'belge no yok')+(x.refundedTotal?' · iade edilen: '+x.refundedTotal:'');
+  openBox('Fiş / kayıt düzenle',sub,fields,function(fd){return saveReceipt(type,x,fd);});
+}
+
+/* ---- İade (kısmi veya tam) ---- */
+function openRefund(type,id){
+  var x=findRec(type,id);if(!x)return alert('Kayıt bulunamadı.');
+  if(x.status==='İptal'||x.cancelledAt)return alert('İptal edilmiş kayıt iade edilemez.');
+  var amt=amountOf(type,x),done=Number(x.refundedTotal)||0,rem=Math.round((amt-done)*100)/100,cur=x.currency||'TRY';
+  if(!(rem>0))return alert('Bu kaydın iade edilebilecek tutarı kalmadı.');
+  var fields=
+    '<div class="field"><label>İade tarihi</label><input name="date" type="date" value="'+today()+'"></div>'+
+    '<div class="field"><label>İade tutarı (en fazla '+H(rem)+')</label><input name="amt" type="number" step="0.01" min="0" value="'+H(rem)+'"></div>'+
+    '<div class="field"><label>Ödeme yöntemi</label><select name="method">'+optHtml(PAY,x.method||'Banka havalesi')+'</select></div>'+
+    '<div class="field" style="grid-column:1/-1"><label>İade açıklaması</label><input name="desc" value="'+H('İADE: '+(x.description||''))+'"></div>';
+  openBox('İade işlemi','Kayıt: '+(x.description||'—')+' · Tutar: '+amt+' '+cur+' · Önceki iade: '+done+' · Kalan: '+rem+' '+cur,fields,function(fd){
+    var a=Number(fd.amt);
+    if(!(a>0))return 'İade tutarı sıfırdan büyük olmalı.';
+    if(a>rem+0.004)return 'İade tutarı kalan tutarı aşamaz.';
+    if(!fd.date)return 'İade tarihi zorunlu.';
+    var r={_id:uid(),date:fd.date,description:fd.desc||('İADE: '+(x.description||'')),currency:cur,rate:x.rate,method:fd.method,status:'Aktif',refundOf:x._id,isRefund:true,createdAt:nowIso()};
+    if(type==='income'){
+      r.type=x.type==='Gider'?'Gelir':'Gider';
+      r.category=x.category;r.plate=x.plate;r.code=x.code;r.document=x.document?'İADE-'+x.document:'';
+      r.amount=a;
+    }else if(type==='moves'){
+      r.plate=x.plate;r.category=x.category;r.code=x.code;r.document=x.document?'İADE-'+x.document:'';
+      if(Number(x.income)>0){r.income=0;r.expense=a;r.type='Gider';}
+      else{r.income=a;r.expense=0;r.type='Gelir';}
+    }else{
+      r.code=x.code;r.kind='İade';
+      if(Number(x.debit)>0){r.debit=0;r.credit=a;}
+      else{r.debit=a;r.credit=0;}
+    }
+    db[type].push(r);
+    x.refundedTotal=Math.round((done+a)*100)/100;
+    x.refundIds=(x.refundIds||[]).concat([r._id]);
+    x.updatedAt=nowIso();
+    save(type);render();
+    return '';
+  });
+}
+
+/* ---- Araç: motor/şase, muayene, sigorta, kasko, bakım, lastik ---- */
+function openVehicleQuick(plate){
+  var v=db.vehicles.find(function(x){return x.plate===plate;});
+  if(!v)return alert('Araç bulunamadı.');
+  var F=function(k,l,t,extra){return '<div class="field"><label>'+H(l)+'</label><input name="'+k+'" type="'+(t||'text')+'" value="'+H(v[k]==null?'':v[k])+'"'+(extra||'')+'></div>';};
+  var tire='<div class="field"><label>Lastik cinsi</label><select name="tireType"><option value="">Seçiniz</option>'+optHtml(['Yazlık','Kışlık','4 Mevsim'],v.tireType||'')+'</select></div>';
+  var fields=
+    '<div class="kgp-sec">Motor ve şase</div>'+F('engine','Motor no')+F('vin','Şasi no')+
+    '<div class="kgp-sec">Muayene</div>'+F('inspection','Muayene tarihi','date')+
+    '<div class="kgp-sec">Trafik sigortası</div>'+F('insuranceCompany','Sigorta şirketi')+F('insurance','Bitiş tarihi','date')+
+    '<div class="kgp-sec">Kasko</div>'+F('cascoCompany','Kasko şirketi')+F('casco','Kasko bitiş tarihi','date')+
+    '<div class="kgp-sec">Bakım</div>'+F('km','Mevcut km','number',' min="0"')+F('maintenanceKm','Sonraki bakım km (elle)','number',' min="0"')+
+    '<div class="kgp-sec">Lastik</div>'+tire+F('tireKm','Lastik takılma km','number',' min="0"')+F('tireDate','Lastik takılma tarihi','date')+
+    F('tireBrandFL','Ön sol lastik markası')+F('tireBrandFR','Ön sağ lastik markası')+F('tireBrandRL','Arka sol lastik markası')+F('tireBrandRR','Arka sağ lastik markası');
+  var prevMk=String(v.maintenanceKm==null?'':v.maintenanceKm);
+  openBox('Araç bilgileri · '+plate,(v.brand||'')+' '+(v.model||'')+' · tüm alanlar yeniden düzenlenebilir',fields,function(fd){
+    var keys=['engine','vin','inspection','insuranceCompany','insurance','cascoCompany','casco','km','tireType','tireKm','tireDate','tireBrandFL','tireBrandFR','tireBrandRL','tireBrandRR'];
+    keys.forEach(function(k){if(fd[k]!==undefined)v[k]=String(fd[k]).trim();});
+    var mk=String(fd.maintenanceKm==null?'':fd.maintenanceKm).trim();
+    if(mk!==prevMk){
+      v.maintenanceKm=mk;
+      v.maintNextManual=mk?'1':'';
+    }
+    v.updatedAt=nowIso();
+    save('vehicles');render();
+    return '';
+  },'<button class="btn" type="button" data-kgp="full" data-plate="'+H(plate)+'">Tam araç formunu aç</button>');
+}
+
+/* ---- Tıklama yönlendirme (eski işleyicilerden önce) ---- */
+window.addEventListener('click',function(e){
+  var t=e.target;if(!t||!t.closest)return;
+  var b=t.closest('[data-kgp-act]');
+  if(b){
+    e.preventDefault();e.stopImmediatePropagation();
+    if(b.dataset.kgpAct==='receipt')openReceipt(b.dataset.kgpType,b.dataset.kgpId);
+    else openRefund(b.dataset.kgpType,b.dataset.kgpId);
+    return;
+  }
+  var v=t.closest('[data-vehicle-edit],[data-vha="edit"]');
+  if(v){
+    var plate=null;
+    if(v.dataset.vehicleEdit!==undefined){var vv=db.vehicles[Number(v.dataset.vehicleEdit)];plate=vv&&vv.plate;}
+    else plate=v.dataset.p;
+    if(!plate)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    var vh=document.getElementById('vhModal');if(vh)vh.classList.remove('open');
+    openVehicleQuick(plate);
+  }
+},true);
+
+/* ---- Gelir/gider tablolarına Fiş düzenle ve İade düğmeleri ---- */
+function decorate(){
+  Object.keys(TB).forEach(function(type){
+    var tb=document.getElementById(TB[type]);if(!tb)return;
+    tb.querySelectorAll('tr').forEach(function(tr){
+      if(tr.dataset.kgpDone)return;
+      var ed=tr.querySelector('[data-op-action="edit"]');if(!ed)return;
+      var bar=ed.parentElement,id=ed.dataset.opId;
+      tr.dataset.kgpDone='1';
+      bar.insertAdjacentHTML('beforeend',
+        '<button class="btn" type="button" data-kgp-act="receipt" data-kgp-type="'+type+'" data-kgp-id="'+H(id)+'">Fiş düzenle</button>'+
+        '<button class="btn danger" type="button" data-kgp-act="refund" data-kgp-type="'+type+'" data-kgp-id="'+H(id)+'">↩ İade</button>');
+      var x=findRec(type,id);
+      if(x&&x.refundOf)tr.style.background='#fff8f6';
+    });
+  });
+}
+Object.keys(TB).forEach(function(type){
+  var tb=document.getElementById(TB[type]);
+  if(tb)new MutationObserver(decorate).observe(tb,{childList:true,subtree:true});
+});
+decorate();
+})();
+</script>
 </body></html>
