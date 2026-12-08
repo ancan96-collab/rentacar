@@ -5057,7 +5057,7 @@ const norm=v=>UP(String(v==null?'':v).trim());
 const RULES={
   customerForm:[{field:'code',label:'Cari kodu',hard:true,skip:()=>typeof editingCustomer!=='undefined'&&!!editingCustomer,pool:()=>(db.customers||[]).map(x=>x.code)}],
   ledgerForm:[{field:'invoiceNo',label:'Fatura no',pool:()=>(db.ledger||[]).map(x=>x.invoiceNo)}],
-  incomeForm:[{field:'document',label:'Belge no (gelir/gider)',pool:()=>[...(db.income||[]).map(x=>x.document),...(db.moves||[]).map(x=>x.document)]}],
+  incomeForm:[{field:'document',label:'Belge no (gelir/gider)',pool:()=>window.rcDocPool?window.rcDocPool():[...(db.income||[]).map(x=>x.document),...(db.moves||[]).map(x=>x.document)]}],
   vehicleMoveForm:[{field:'document',label:'Belge no (araç hareketi)',pool:()=>[...(db.income||[]).map(x=>x.document),...(db.moves||[]).map(x=>x.document)]}],
   cashReceiptForm:[{field:'receiptNo',label:'Tahsilat makbuz no',pool:()=>(db.ledger||[]).map(x=>x.receiptNo)}]
 };
@@ -12146,7 +12146,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v54 · 08.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v55 · 08.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -12630,7 +12630,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v54',D='08.12.2026';
+  var V='v55',D='08.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
@@ -13275,6 +13275,82 @@ Object.keys(TB).forEach(function(type){
   var tb=document.getElementById(TB[type]);
   if(tb) new MutationObserver(ensurePanels).observe(tb.parentNode.parentNode,{childList:true});
 });
+})();
+</script>
+<script id="kg-v55">
+(function(){
+'use strict';
+var inc=document.getElementById('incomeForm'); if(!inc) return;
+var $=function(id){return document.getElementById(id);};
+
+/* 1) Belge no: iptal/tam iade edilmiş kayıtların numarası yeniden kullanılabilir */
+function amtOf(x){return Number(x.amount)||0;}
+function released(x){
+  if(x.status==='İptal'||x.cancelledAt) return true;
+  var rt=Number(x.refundedTotal)||0;
+  return rt>0 && rt>=amtOf(x)-0.004;
+}
+window.rcDocPool=function(){
+  var incs=db.income||[], mvs=db.moves||[], out=[];
+  incs.forEach(function(x){ if(!released(x)) out.push(x.document); });
+  mvs.forEach(function(m){
+    if(m.status==='İptal'||m.cancelledAt) return;
+    var match=incs.find(function(x){return x.document===m.document && x.plate===m.plate && x.date===m.date;});
+    if(match && released(match)) return;
+    out.push(m.document);
+  });
+  return out;
+};
+
+/* 2) Belge cinsi: Fatura / Fiş / Makbuz / Diğer */
+var docEl=inc.elements.document;
+if(docEl && !inc.elements.docType){
+  var df=docEl.closest('.field');
+  df.insertAdjacentHTML('afterend','<div class="field"><label>Belge cinsi</label><select name="docType"><option value="">Seçiniz</option><option value="Fatura">Fatura</option><option value="Fiş">Fiş</option><option value="Makbuz">Makbuz</option><option value="Diğer">Diğer</option></select></div>');
+}
+
+/* 3) Kategori: Yemek / Market / Pazar */
+var cat=inc.elements.category;
+if(cat){
+  ['Yemek','Market','Pazar'].forEach(function(v){
+    if(![].some.call(cat.options,function(o){return o.value===v;})){
+      var opt=new Option(v,v);
+      var dig=[].find.call(cat.options,function(o){return o.value==='Diğer';});
+      cat.add(opt,dig||null);
+    }
+  });
+}
+
+/* 4) Gelir/gider grubu: seçimli liste */
+var gi=inc.elements.group;
+if(gi && gi.tagName==='INPUT'){
+  var cur=gi.value;
+  var sel=document.createElement('select');
+  sel.name='group';
+  var list=['','Araç giderleri','Araç gelirleri','Ofis gelir','Ofis gider','Sigorta','Vergi / SGK','Personel','Genel gider (masraf)','Diğer'];
+  sel.innerHTML=list.map(function(v){return '<option value="'+v+'">'+(v||'Seçiniz (opsiyonel)')+'</option>';}).join('');
+  if(cur && list.indexOf(cur)<0) sel.insertAdjacentHTML('beforeend','<option value="'+cur.replace(/"/g,'&quot;')+'">'+cur.replace(/</g,'&lt;')+'</option>');
+  sel.value=cur;
+  gi.replaceWith(sel);
+}
+
+/* 5) İlgili taraf = Araç (plaka) iken cari kodu pasif */
+var rel=$('incRel'), cc=$('incomeCustomer');
+function lockCode(){
+  if(!rel||!cc) return;
+  var lock=rel.value==='arac';
+  if(lock) cc.value='';
+  cc.style.pointerEvents=lock?'none':'';
+  cc.style.opacity=lock?'.55':'';
+  cc.tabIndex=lock?-1:0;
+  cc.setAttribute('aria-disabled',lock?'true':'false');
+}
+if(rel&&cc){
+  inc.addEventListener('change',lockCode);
+  inc.addEventListener('reset',function(){setTimeout(lockCode,0);});
+  cc.addEventListener('change',function(){ if(rel.value==='arac') cc.value=''; });
+  lockCode();
+}
 })();
 </script>
 </body></html>
