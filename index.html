@@ -12023,7 +12023,7 @@ window.addEventListener('click',function(e){
       db.moves.push({date:v.date,plate:v.plate,type:'Gider',category:v.category,description:v.description,code:v.code||'',document:'',income:0,expense:Number(v.amount||0),currency:v.currency||'TRY',autoOto:true});
       try{save('moves')}catch(e){console.error(e)}
     }
-    if(v.category==='Muayene'){veh.inspection=v.muaTarih||v.date}
+    if(v.category==='Muayene'&&!(veh.inspectionManualAt&&veh.inspectionManualAt>v.at)){veh.inspection=v.muaTarih||v.date}
     if(v.category==='Lastik değişimi'){veh.tireDate=v.date;veh.tireKm=veh.km||''}
     if(v.category==='Bakım'){veh.lastServiceDate=v.date}
     try{save('vehicles')}catch(e){console.error(e)}
@@ -12035,7 +12035,7 @@ window.addEventListener('click',function(e){
     if(!AUTO.includes(cat))return;
     const plate=(f.elements.plate||{}).value||'';
     if(!plate||plate==='—'){e.preventDefault();e.stopImmediatePropagation();alert(LAB[cat]+' işlemi için araç plakası seçin. İşlem plakaya otomatik yazılır.');return}
-    const v={date:(f.elements.date||{}).value,plate:plate,category:cat,amount:(f.elements.amount||{}).value,description:(f.elements.description||{}).value||LAB[cat],code:(f.elements.code||{}).value||'',currency:(f.elements.currency||{}).value||'TRY',type:(f.elements.type||{}).value||'Gider',muaTarih:(f.elements.muaTarih||{}).value||''};
+    const v={date:(f.elements.date||{}).value,plate:plate,category:cat,amount:(f.elements.amount||{}).value,description:(f.elements.description||{}).value||LAB[cat],code:(f.elements.code||{}).value||'',currency:(f.elements.currency||{}).value||'TRY',type:(f.elements.type||{}).value||'Gider',muaTarih:(f.elements.muaTarih||{}).value||'',at:new Date().toISOString()};
     const before=(db.income||[]).length;
     setTimeout(()=>{ if((db.income||[]).length>before) applyToPlate(v) },1500);
   },true);
@@ -12146,7 +12146,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v57 · 08.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v58 · 08.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -12630,7 +12630,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v57',D='08.12.2026';
+  var V='v58',D='08.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
@@ -12934,6 +12934,7 @@ function openVehicleQuick(plate){
     F('tireBrandFL','Ön sol lastik markası')+F('tireBrandFR','Ön sağ lastik markası')+F('tireBrandRL','Arka sol lastik markası')+F('tireBrandRR','Arka sağ lastik markası');
   var prevMk=String(v.maintenanceKm==null?'':v.maintenanceKm);
   openBox('Araç bilgileri · '+plate,(v.brand||'')+' '+(v.model||'')+' · tüm alanlar yeniden düzenlenebilir',fields,function(fd){
+    var prevIns=v.inspection;
     var keys=['engine','vin','inspection','insuranceCompany','insurance','cascoCompany','casco','km','tireType','tireKm','tireDate','tireBrandFL','tireBrandFR','tireBrandRL','tireBrandRR'];
     keys.forEach(function(k){
       if(fd[k]===undefined)return;
@@ -12945,6 +12946,7 @@ function openVehicleQuick(plate){
       v.maintenanceKm=mk;
       v.maintNextManual=mk?'1':'';
     }
+    if(fd.inspection!==undefined && String(v.inspection||'')!==String(prevIns||'')) v.inspectionManualAt=nowIso();
     v.updatedAt=nowIso();
     save('vehicles');render();
     return '';
@@ -13127,7 +13129,7 @@ function injectForm(){
     if(p.c==='Bakım'||p.c==='Onarım'){
       if(p.km>0){v.maintenanceKm=String(p.km);v.maintNextManual='1';}
     }
-    if(p.c==='Muayene'&&p.muaTarih) v.inspection=p.muaTarih;
+    if(p.c==='Muayene'&&p.muaTarih&&!(v.inspectionManualAt&&v.inspectionManualAt>p.at)) v.inspection=p.muaTarih;
     if(p.c==='Trafik sigortası'){
       if(p.sigortaSirket) v.insuranceCompany=p.sigortaSirket;
       if(p.sigortaBitis) v.insurance=p.sigortaBitis;
@@ -13153,7 +13155,7 @@ document.addEventListener('submit',function(e){
     return;
   }
   var g=function(n){return f.elements[n]?String(f.elements[n].value||'').trim():'';};
-  pending={len:db.income.length,plate:plate,c:c,km:Number(g('maintKm'))||0,
+  pending={at:new Date().toISOString(),len:db.income.length,plate:plate,c:c,km:Number(g('maintKm'))||0,
     muaTarih:g('muaTarih'),sigortaSirket:g('sigortaSirket'),sigortaBitis:g('sigortaBitis'),
     kaskoSirket:g('kaskoSirket'),kaskoBitis:g('kaskoBitis')};
 },true);
@@ -13451,6 +13453,79 @@ new MutationObserver(function(){
   if(pending) return; pending=true;
   requestAnimationFrame(function(){ pending=false; try{addVehicleBtn();}catch(err){} });
 }).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<style id="kg58-css">
+#kg58Due{position:fixed;inset:0;background:rgba(10,20,35,.45);z-index:10002;display:none;align-items:center;justify-content:center;padding:14px}
+#kg58Due .kg58-box{background:#fff;color:#17324d;border-radius:14px;max-width:720px;width:100%;max-height:90vh;overflow:auto;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+html.kg-dark #kg58Due .kg58-box{background:#14202f;color:#e6edf7}
+#kg58Due .kg58-row{border:1px solid #e3eaf3;border-radius:10px;padding:10px 12px;margin:8px 0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+#kg58Due .kg58-r{font-size:13px;margin:2px 0}
+#kg58Due .kg58-over{color:#b42318;font-weight:700}
+#kg58Due .kg58-soon{color:#b35c00;font-weight:700}
+</style>
+<script id="kg-v58">
+(function(){
+'use strict';
+var K=window.kg52;
+var base=function(){var t=new Date();t.setHours(0,0,0,0);return t;};
+var PARSE=function(s){s=String(s||'').trim();var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);if(m)return new Date(+m[1],+m[2]-1,+m[3]);m=/^(\d{1,2})[./](\d{1,2})[./](\d{4})/.exec(s);if(m)return new Date(+m[3],+m[2]-1,+m[1]);return null;};
+var FD=function(s){var d=PARSE(s);return d?String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear():'—';};
+var H=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+
+/* 1) Yaklaşan / geçen işlem listesi */
+function dueList(){
+  var b=base(), out=[];
+  (db.vehicles||[]).forEach(function(v){
+    var reasons=[];
+    [['Muayene',v.inspection],['Trafik sigortası',v.insurance],['Kasko',v.casco]].forEach(function(x){
+      var d=PARSE(x[1]); if(!d) return;
+      var days=Math.round((d-b)/86400000);
+      if(days<=30) reasons.push({label:x[0],over:days<0,text:days<0?'süresi doldu ('+FD(x[1])+')':(days===0?'bugün bitiyor':days+' gün kaldı ('+FD(x[1])+')')});
+    });
+    if(v.maintenanceKm&&v.km){
+      var rem=Number(v.maintenanceKm)-Number(v.km);
+      if(rem<=1000) reasons.push({label:'Bakım',over:rem<=0,text:rem<=0?'bakım zamanı geçti ('+Math.abs(rem).toLocaleString('tr-TR')+' km)':'bakıma '+rem.toLocaleString('tr-TR')+' km kaldı'});
+    }
+    if(reasons.length) out.push({v:v,reasons:reasons,over:reasons.some(function(r){return r.over;})});
+  });
+  out.sort(function(a,b){return (b.over-a.over);});
+  return out;
+}
+function ensureDue(){
+  var m=document.getElementById('kg58Due');
+  if(m) return m;
+  m=document.createElement('div'); m.id='kg58Due'; document.body.appendChild(m);
+  m.addEventListener('click',function(e){
+    if(e.target===m){m.style.display='none';return;}
+    var b=e.target.closest&&e.target.closest('[data-k58]'); if(!b) return;
+    if(b.dataset.k58==='close'){m.style.display='none';return;}
+    if(b.dataset.k58==='edit'){m.style.display='none'; if(K&&K.openVehicleQuick) K.openVehicleQuick(b.dataset.plate);}
+  });
+  return m;
+}
+function openDue(){
+  var m=ensureDue(), list=dueList();
+  var rows=list.length?list.map(function(it){
+    return '<div class="kg58-row"><div><b>'+H(it.v.plate)+'</b> · '+H((it.v.brand||'')+' '+(it.v.model||''))+
+      it.reasons.map(function(r){return '<div class="kg58-r '+(r.over?'kg58-over':'kg58-soon')+'">'+(r.over?'⛔ ':'⚠ ')+H(r.label)+': '+H(r.text)+'</div>';}).join('')+
+      '</div><button class="btn primary" type="button" data-k58="edit" data-plate="'+H(it.v.plate)+'">Araç bilgileri</button></div>';
+  }).join(''):'<div class="kg58-r">Yaklaşan veya geçmiş işlem yok.</div>';
+  m.innerHTML='<div class="kg58-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 style="margin:0;font-size:17px">Yaklaşan / geçen işlemler</h3><button class="btn" type="button" data-k58="close">Kapat ✕</button></div>'+
+    '<div style="font-size:12px;color:#6b7785;margin:4px 0 6px">Muayene, trafik sigortası, kasko (30 gün içinde veya geçmiş) ve bakım (1000 km veya daha az kalan) uyarıları.</div>'+rows+'</div>';
+  m.style.display='flex';
+}
+var sumEl=document.getElementById('vehicleSummary');
+if(sumEl){
+  sumEl.addEventListener('click',function(e){
+    if(!e.target.closest||!e.target.closest('.due-chip')) return;
+    openDue();
+  });
+}
+
+/* 2) Muayene: elle girilen tarih, sonradan girilen muayene işlemi girilene kadar korunur */
+var cur=window.kg52;
+/* Araç bilgileri kaydı: manuel muayene zamanını işaretle (app kodu içinde) */
 })();
 </script>
 </body></html>
