@@ -12146,7 +12146,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v55 · 08.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v56 · 08.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -12630,7 +12630,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v55',D='08.12.2026';
+  var V='v56',D='08.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
@@ -13017,7 +13017,7 @@ function ensureBars(){
     wrap.parentNode.insertBefore(bar,wrap);
   });
 }
-window.kg52={openReceipt:openReceipt,openRefund:openRefund,findRec:findRec,H:H};
+window.kg52={openReceipt:openReceipt,openRefund:openRefund,findRec:findRec,H:H,openVehicleQuick:openVehicleQuick};
 ensureBars();
 Object.keys(TB).forEach(function(type){
   var tb=document.getElementById(TB[type]);
@@ -13351,6 +13351,106 @@ if(rel&&cc){
   cc.addEventListener('change',function(){ if(rel.value==='arac') cc.value=''; });
   lockCode();
 }
+})();
+</script>
+<script id="kg-v56">
+(function(){
+'use strict';
+var K=window.kg52, KF=window.kg53;
+var inc=document.getElementById('incomeForm');
+
+/* A) Belge cinsi: belge no kutusunun başına */
+if(inc && inc.elements.document && inc.elements.docType){
+  var docIn=inc.elements.document, docSel=inc.elements.docType;
+  var dField=docIn.closest('.field'), sField=docSel.closest('.field');
+  if(dField && sField && !dField.querySelector('.kg56-row')){
+    var row=document.createElement('div');
+    row.className='kg56-row';
+    row.style.cssText='display:flex;gap:6px;align-items:center';
+    docSel.style.cssText='width:118px;flex:0 0 118px';
+    docIn.style.flex='1';
+    row.appendChild(docSel);
+    row.appendChild(docIn);
+    dField.insertBefore(row, dField.querySelector('label').nextSibling);
+    sField.remove();
+  }
+}
+
+/* B) Gizlenebilir bölümler: düğmeyle aç/kapa */
+function toggleBlock(el,label){
+  if(!el||el.dataset.k56) return;
+  el.dataset.k56='1';
+  var b=document.createElement('button');
+  b.type='button'; b.className='btn primary'; b.style.margin='8px 0';
+  b.textContent=label+' göster';
+  el.parentNode.insertBefore(b,el);
+  el.style.display='none';
+  b.addEventListener('click',function(){
+    var hidden=el.style.display==='none';
+    el.style.display=hidden?'':'none';
+    b.textContent=label+(hidden?' gizle':' göster');
+  });
+}
+function applyToggles(){
+  var print=document.getElementById('erpPrint_inc');
+  if(print) toggleBlock(print,'Gelir / gider fişi yazdır');
+  var dok=document.querySelector('#income .operation-list');
+  if(dok) toggleBlock(dok,'Gelir / gider dökümü');
+}
+applyToggles();
+
+/* C) Fiş yazdır satırına tıklayınca fiş kaydı (düzenleme/iade/iptal) */
+var pr=document.getElementById('erpPrint_inc');
+if(pr && KF){
+  pr.addEventListener('click',function(e){
+    if(e.target.closest('button,input,select,textarea,label,a')) return;
+    var tr=e.target.closest('tbody tr'); if(!tr) return;
+    var btn=tr.querySelector('[data-id]'); if(!btn) return;
+    KF.open('income', btn.dataset.id);
+  });
+}
+
+/* D) Döküm satırına tıklayınca açılan ekran (tüm satır tipleri) */
+['incomeRows','moveRows','ledgerRows'].forEach(function(id){
+  var tb=document.getElementById(id); if(!tb||!KF) return;
+  var type={incomeRows:'income',moveRows:'moves',ledgerRows:'ledger'}[id];
+  tb.addEventListener('click',function(e){
+    if(e.target.closest('button,input,select,textarea,label,a,.menu')) return;
+    var tr=e.target.closest('tr'); if(!tr) return;
+    var idEl=tr.querySelector('[data-op-id]'); if(!idEl) return;
+    KF.open(type, idEl.dataset.opId);
+  });
+});
+
+/* E) Araç detayı penceresine "Araç bilgilerini düzenle" düğmesi */
+function addVehicleBtn(){
+  var heads=[].filter.call(document.querySelectorAll('div,h2,h3,b,span'),function(e){
+    return e.children.length===0 && /^Araç detayı\s*·/.test(e.textContent.trim());
+  });
+  heads.forEach(function(h){
+    var c=h.parentElement, box=null;
+    while(c && c!==document.body){
+      if(c.querySelector('button') && [].some.call(c.querySelectorAll('button'),function(b){return b.textContent.trim()==='Kapat';})){box=c;break;}
+      c=c.parentElement;
+    }
+    if(!box || box.querySelector('[data-k56-veh]')) return;
+    var close=[].find.call(box.querySelectorAll('button'),function(b){return b.textContent.trim()==='Kapat';});
+    var plate=h.textContent.split('·')[1].trim();
+    var b=document.createElement('button');
+    b.type='button'; b.className='btn primary'; b.dataset.k56Veh='1';
+    b.textContent='✎ Araç bilgilerini düzenle';
+    b.addEventListener('click',function(){
+      if(close) close.click();
+      if(K && K.openVehicleQuick) K.openVehicleQuick(plate);
+    });
+    close.parentElement.insertBefore(b,close);
+  });
+}
+var pending=false;
+new MutationObserver(function(){
+  if(pending) return; pending=true;
+  requestAnimationFrame(function(){ pending=false; try{addVehicleBtn();}catch(err){} });
+}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body></html>
