@@ -12144,7 +12144,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v51 · 08.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v52 · 08.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -12628,7 +12628,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v49',D='06.12.2026';
+  var V='v52',D='08.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
@@ -12767,6 +12767,10 @@ html.kg-dark #kgPermModal .kgp-box{background:#14202f;color:#e6edf7}
 #kgPermModal .kgp-sub{font-size:12px;color:#6b7785;margin-top:3px}
 #kgPermModal .kgp-sec{grid-column:1/-1;font-weight:800;font-size:11.5px;letter-spacing:.05em;color:#1769aa;margin:12px 0 0;text-transform:uppercase}
 #kgPermModal .kgp-msg{color:#b54747;font-size:13px;min-height:18px;margin-top:8px;font-weight:600}
+#kgPermModal .kgp-msg{color:#b54747}
+.kgp-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0 8px;padding:8px 10px;border:1px dashed #b9cfe4;border-radius:10px;background:#f6fafe}
+.kgp-bar .kgp-hint{font-size:12.5px;color:#51647a;margin-right:auto}
+html.kg-dark .kgp-bar{background:#15233a;border-color:#2b4466}
 </style>
 <script id="kg-perm-v52">
 (function(){
@@ -12820,7 +12824,7 @@ function openBox(title,sub,fields,onSave,extra){
     m=document.createElement('div');m.id='kgPermModal';document.body.appendChild(m);
     m.addEventListener('click',function(e){
       if(e.target===m){closeKg();return;}
-      var b=e.target.closest&&e.target.closest('[data-kgp]');if(!b)return;
+      var b=e.target.closest&&e.target.closest('[data-kgp]');if(!b||b.dataset.kgp==='save')return;
       if(b.dataset.kgp==='x'){closeKg();return;}
       if(b.dataset.kgp==='full'){
         var i=db.vehicles.findIndex(function(v){return v.plate===b.dataset.plate;});
@@ -12830,17 +12834,18 @@ function openBox(title,sub,fields,onSave,extra){
     });
   }
   m.innerHTML='<div class="kgp-box" role="dialog"><div class="kgp-h"><div><b>'+H(title)+'</b><div class="kgp-sub">'+H(sub)+'</div></div><button type="button" class="btn" data-kgp="x">Kapat ✕</button></div>'+
-    '<form><div class="formgrid">'+fields+'</div><div class="kgp-msg" id="kgpMsg"></div>'+
-    '<div class="actions"><button class="btn primary" type="submit">Kaydet</button><button class="btn" type="button" data-kgp="x">Vazgeç</button>'+(extra||'')+'</div></form></div>';
+    '<div class="kgp-form"><div class="formgrid" id="kgpFields">'+fields+'</div><div class="kgp-msg" id="kgpMsg"></div>'+
+    '<div class="actions"><button class="btn primary" type="button" data-kgp="save">Kaydet</button><button class="btn" type="button" data-kgp="x">Vazgeç</button>'+(extra||'')+'</div></div></div>';
   m.style.display='flex';
-  var f=m.querySelector('form');
-  f.addEventListener('submit',function(e){
-    e.preventDefault();
-    var fd={};Array.from(f.elements).forEach(function(el){if(el.name)fd[el.name]=el.value;});
+  var saveBtn=m.querySelector('[data-kgp="save"]');
+  saveBtn.onclick=function(ev){
+    if(ev){ev.preventDefault();}
+    var fd={};
+    m.querySelectorAll('#kgpFields [name]').forEach(function(el){fd[el.name]=el.value;});
     var err=onSave(fd);
     if(err){document.getElementById('kgpMsg').textContent=err;return;}
     closeKg();
-  });
+  };
 }
 
 /* ---- Gelir / gider fişi düzenleme ---- */
@@ -12928,7 +12933,11 @@ function openVehicleQuick(plate){
   var prevMk=String(v.maintenanceKm==null?'':v.maintenanceKm);
   openBox('Araç bilgileri · '+plate,(v.brand||'')+' '+(v.model||'')+' · tüm alanlar yeniden düzenlenebilir',fields,function(fd){
     var keys=['engine','vin','inspection','insuranceCompany','insurance','cascoCompany','casco','km','tireType','tireKm','tireDate','tireBrandFL','tireBrandFR','tireBrandRL','tireBrandRR'];
-    keys.forEach(function(k){if(fd[k]!==undefined)v[k]=String(fd[k]).trim();});
+    keys.forEach(function(k){
+      if(fd[k]===undefined)return;
+      var raw=String(fd[k]).trim();
+      v[k]=(k==='km'||k==='tireKm')?(raw===''?'':Number(raw)):raw;
+    });
     var mk=String(fd.maintenanceKm==null?'':fd.maintenanceKm).trim();
     if(mk!==prevMk){
       v.maintenanceKm=mk;
@@ -12943,13 +12952,8 @@ function openVehicleQuick(plate){
 /* ---- Tıklama yönlendirme (eski işleyicilerden önce) ---- */
 window.addEventListener('click',function(e){
   var t=e.target;if(!t||!t.closest)return;
-  var b=t.closest('[data-kgp-act]');
-  if(b){
-    e.preventDefault();e.stopImmediatePropagation();
-    if(b.dataset.kgpAct==='receipt')openReceipt(b.dataset.kgpType,b.dataset.kgpId);
-    else openRefund(b.dataset.kgpType,b.dataset.kgpId);
-    return;
-  }
+  var lr=t.closest('[data-kgp-vedit]');
+  if(lr){e.preventDefault();e.stopImmediatePropagation();openVehicleQuick(lr.dataset.kgpVedit);return;}
   var v=t.closest('[data-vehicle-edit],[data-vha="edit"]');
   if(v){
     var plate=null;
@@ -12962,28 +12966,58 @@ window.addEventListener('click',function(e){
   }
 },true);
 
-/* ---- Gelir/gider tablolarına Fiş düzenle ve İade düğmeleri ---- */
-function decorate(){
-  Object.keys(TB).forEach(function(type){
-    var tb=document.getElementById(TB[type]);if(!tb)return;
-    tb.querySelectorAll('tr').forEach(function(tr){
-      if(tr.dataset.kgpDone)return;
-      var ed=tr.querySelector('[data-op-action="edit"]');if(!ed)return;
-      var bar=ed.parentElement,id=ed.dataset.opId;
-      tr.dataset.kgpDone='1';
-      bar.insertAdjacentHTML('beforeend',
-        '<button class="btn" type="button" data-kgp-act="receipt" data-kgp-type="'+type+'" data-kgp-id="'+H(id)+'">Fiş düzenle</button>'+
-        '<button class="btn danger" type="button" data-kgp-act="refund" data-kgp-type="'+type+'" data-kgp-id="'+H(id)+'">↩ İade</button>');
-      var x=findRec(type,id);
-      if(x&&x.refundOf)tr.style.background='#fff8f6';
-    });
+
+/* ---- Araç listesi (tablo görünümü): her satıra 'Bilgileri düzenle' ---- */
+function ensureVehicleRows(){
+  var thead=document.querySelector('#vehicleTableWrap thead tr');
+  if(thead&&!thead.querySelector('[data-kgp-vh]')){var th=document.createElement('th');th.dataset.kgpVh='1';th.textContent='DÜZENLE';thead.appendChild(th);}
+  var tb=document.getElementById('vehicleRows');if(!tb)return;
+  tb.querySelectorAll('tr').forEach(function(tr){
+    if(tr.dataset.kgpV)return;
+    var td0=tr.querySelector('td');if(!td0||td0.hasAttribute('colspan'))return;
+    tr.dataset.kgpV='1';
+    var plate=td0.textContent.trim();
+    var td=document.createElement('td');
+    td.innerHTML='<button class="btn primary" type="button" data-kgp-vedit="'+H(plate)+'">Bilgileri düzenle</button>';
+    tr.appendChild(td);
   });
 }
+ensureVehicleRows();
+(function(){var tb=document.getElementById('vehicleRows');if(tb)new MutationObserver(ensureVehicleRows).observe(tb.parentNode,{childList:true,subtree:true});})();
+
+/* ---- Gelir/gider tablolarının üstüne sabit işlem çubuğu (seçili satır için) ---- */
+function act(type,kind){
+  var tr=document.querySelector('#'+TB[type]+' tr.kg-sel');
+  if(!tr)return alert('Önce listeden bir satır seçin (satıra tıklayın).');
+  var b=tr.querySelector('[data-op-id]');
+  if(!b)return alert('Bu satır düzenlenemiyor.');
+  if(kind==='receipt')openReceipt(type,b.dataset.opId);
+  else openRefund(type,b.dataset.opId);
+}
+function ensureBars(){
+  Object.keys(TB).forEach(function(type){
+    var tb=document.getElementById(TB[type]);if(!tb)return;
+    var wrap=tb.closest('.tablewrap');if(!wrap||!wrap.parentNode)return;
+    var prev=wrap.previousElementSibling;
+    if(prev&&prev.classList.contains('kgp-bar'))return;
+    var bar=document.createElement('div');
+    bar.className='kgp-bar';
+    bar.innerHTML='<span class="kgp-hint">Listeden bir satır seçin, sonra işlemi yapın:</span>'+
+      '<button class="btn primary" type="button" data-kgp-bar="receipt">✎ Fiş düzenle</button>'+
+      '<button class="btn danger" type="button" data-kgp-bar="refund">↩ İade et</button>';
+    bar.addEventListener('click',function(e){
+      var b=e.target.closest&&e.target.closest('[data-kgp-bar]');if(!b)return;
+      e.preventDefault();e.stopPropagation();
+      act(type,b.dataset.kgpBar);
+    });
+    wrap.parentNode.insertBefore(bar,wrap);
+  });
+}
+ensureBars();
 Object.keys(TB).forEach(function(type){
   var tb=document.getElementById(TB[type]);
-  if(tb)new MutationObserver(decorate).observe(tb,{childList:true,subtree:true});
+  if(tb)new MutationObserver(ensureBars).observe(tb.parentNode.parentNode,{childList:true});
 });
-decorate();
 })();
 </script>
 </body></html>
