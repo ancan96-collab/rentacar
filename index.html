@@ -1724,6 +1724,7 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
   // Yalnızca değişen satırları yazar: ekle/güncelle + yumuşak silme
   async function saveDataset(k, payloadJson) {
     if (!TABLES[k]) return { ok: true, revision: Date.now() };   // moves vb.
+    if (!sb) return { ok: false, message: 'Bulut bağlantısı henüz hazır değil.' };
     const list = JSON.parse(payloadJson);
     const prev = snapshot[k] || new Map();
     const next = new Map();
@@ -1755,6 +1756,7 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
   }
 
   async function saveSettings(settings) {
+    if (!sb) return { ok: false, message: 'Bulut bağlantısı henüz hazır değil.' };
     const { error } = await sb.from('settings').upsert({
       owner_id: owner.id, rates: settings.rates, lists: settings.lists,
       form_design: settings.formDesign ?? null, ui_prefs: settings.uiPrefs || {}
@@ -1848,7 +1850,7 @@ window.RC_CONFIG = { url: 'https://vcrpwnoygxjsnmuomffn.supabase.co', anonKey: '
   const formDesignOf = () => { try { return JSON.parse(rawGet.call(localStorage, 'rentacar_form_design_v1')); } catch (e) { return null; } };
   function schedulePush() {
     clearTimeout(pushTimer);
-    pushTimer = setTimeout(() => Cloud.saveSettings(JSON.stringify(lastRatesLists)), 800);
+    pushTimer = setTimeout(() => { try { Promise.resolve(Cloud.saveSettings(JSON.stringify(lastRatesLists))).catch(() => {}); } catch (e) {} }, 800);
   }
   Storage.prototype.setItem = function (k, v) {
     rawSet.call(this, k, v);
@@ -12144,7 +12146,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v53 · 08.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v54 · 08.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -12628,7 +12630,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v53',D='08.12.2026';
+  var V='v54',D='08.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
