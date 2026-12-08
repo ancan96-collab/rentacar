@@ -12023,7 +12023,7 @@ window.addEventListener('click',function(e){
       db.moves.push({date:v.date,plate:v.plate,type:'Gider',category:v.category,description:v.description,code:v.code||'',document:'',income:0,expense:Number(v.amount||0),currency:v.currency||'TRY',autoOto:true});
       try{save('moves')}catch(e){console.error(e)}
     }
-    if(v.category==='Muayene'){veh.inspection=v.date}
+    if(v.category==='Muayene'){veh.inspection=v.muaTarih||v.date}
     if(v.category==='Lastik değişimi'){veh.tireDate=v.date;veh.tireKm=veh.km||''}
     if(v.category==='Bakım'){veh.lastServiceDate=v.date}
     try{save('vehicles')}catch(e){console.error(e)}
@@ -12035,7 +12035,7 @@ window.addEventListener('click',function(e){
     if(!AUTO.includes(cat))return;
     const plate=(f.elements.plate||{}).value||'';
     if(!plate||plate==='—'){e.preventDefault();e.stopImmediatePropagation();alert(LAB[cat]+' işlemi için araç plakası seçin. İşlem plakaya otomatik yazılır.');return}
-    const v={date:(f.elements.date||{}).value,plate:plate,category:cat,amount:(f.elements.amount||{}).value,description:(f.elements.description||{}).value||LAB[cat],code:(f.elements.code||{}).value||'',currency:(f.elements.currency||{}).value||'TRY',type:(f.elements.type||{}).value||'Gider'};
+    const v={date:(f.elements.date||{}).value,plate:plate,category:cat,amount:(f.elements.amount||{}).value,description:(f.elements.description||{}).value||LAB[cat],code:(f.elements.code||{}).value||'',currency:(f.elements.currency||{}).value||'TRY',type:(f.elements.type||{}).value||'Gider',muaTarih:(f.elements.muaTarih||{}).value||''};
     const before=(db.income||[]).length;
     setTimeout(()=>{ if((db.income||[]).length>before) applyToPlate(v) },1500);
   },true);
@@ -12146,7 +12146,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v56 · 08.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v57 · 08.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -12630,7 +12630,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v56',D='08.12.2026';
+  var V='v57',D='08.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
