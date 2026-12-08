@@ -12004,6 +12004,41 @@ window.addEventListener('click',function(e){
   }
   setInterval(hookCards,700);
 })();
+</script><script id="rc-plaka-oto">
+(function(){
+  const AUTO=['Muayene','Bakım','Lastik değişimi'];
+  const LAB={'Muayene':'Muayene','Bakım':'Bakım','Lastik değişimi':'Lastik değişimi'};
+  function addLastikOpt(){
+    const sel=document.querySelector('#incomeForm select[name=category]');
+    if(!sel||sel.querySelector('option[value="Lastik değişimi"]'))return;
+    const o=document.createElement('option');o.value='Lastik değişimi';o.textContent='Lastik değişimi';sel.appendChild(o);
+  }
+  function applyToPlate(v){
+    const veh=(db.vehicles||[]).find(x=>x.plate===v.plate); if(!veh)return;
+    const dup=(db.moves||[]).some(m=>m.plate===v.plate&&m.date===v.date&&m.category===v.category&&Number(m.expense)===Number(v.amount)&&m.autoOto);
+    if(!dup){
+      db.moves=db.moves||[];
+      db.moves.push({date:v.date,plate:v.plate,type:'Gider',category:v.category,description:v.description,code:v.code||'',document:'',income:0,expense:Number(v.amount||0),currency:v.currency||'TRY',autoOto:true});
+      try{save('moves')}catch(e){console.error(e)}
+    }
+    if(v.category==='Muayene'){veh.inspection=v.date}
+    if(v.category==='Lastik değişimi'){veh.tireDate=v.date;veh.tireKm=veh.km||''}
+    if(v.category==='Bakım'){veh.lastServiceDate=v.date}
+    try{save('vehicles')}catch(e){console.error(e)}
+    try{render()}catch(e){}
+  }
+  document.addEventListener('submit',function(e){
+    const f=e.target; if(!f||f.id!=='incomeForm')return;
+    const cat=(f.elements.category||{}).value||'';
+    if(!AUTO.includes(cat))return;
+    const plate=(f.elements.plate||{}).value||'';
+    if(!plate||plate==='—'){e.preventDefault();e.stopImmediatePropagation();alert(LAB[cat]+' işlemi için araç plakası seçin. İşlem plakaya otomatik yazılır.');return}
+    const v={date:(f.elements.date||{}).value,plate:plate,category:cat,amount:(f.elements.amount||{}).value,description:(f.elements.description||{}).value||LAB[cat],code:(f.elements.code||{}).value||'',currency:(f.elements.currency||{}).value||'TRY',type:(f.elements.type||{}).value||'Gider'};
+    const before=(db.income||[]).length;
+    setTimeout(()=>{ if((db.income||[]).length>before) applyToPlate(v) },1500);
+  },true);
+  setInterval(addLastikOpt,1000);
+})();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
@@ -12109,7 +12144,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v50 · 08.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v51 · 08.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
