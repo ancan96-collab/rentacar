@@ -1194,6 +1194,23 @@ html[data-kgts="large"] .dash-modal table td .btn,html[data-kgts="large"] .dash-
 .kg-ts button.on{background:linear-gradient(90deg,#00b8d9,#7c3aed);color:#fff}
 html.kg-dark .kg-ts{background:rgba(18,29,51,.96);border-color:#2a3d62;color:#cbd8ee}
 html.kg-dark .kg-ts button{color:#cbd8ee}
+</style><style>
+/* --- v50: Gelir / Gider özet kartları tarih aralığı detayı; kayıt sayısı kartı gizli --- */
+#incomeSummary .operation-stat.kg-click{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+#incomeSummary .operation-stat.kg-click:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(16,40,70,.14)}
+.kg-kd{position:fixed;inset:0;background:rgba(8,14,28,.55);z-index:9960;display:flex;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto}
+.kg-kd .box{background:#fff;border-radius:18px;max-width:880px;width:100%;padding:18px;color:#0f1d2e;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+html.kg-dark .kg-kd .box{background:#121d33;color:#e6eef8}
+.kg-kd .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.kg-kd input{min-height:38px;border:1px solid #d6dde6;border-radius:10px;padding:6px 10px;background:#fff;color:inherit}
+html.kg-dark .kg-kd input{background:#0e1a30;border-color:#2a3d62;color:#eef5ff}
+.kg-kd table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+.kg-kd th{text-align:left;background:#f5f8fc;padding:7px;font-size:11px;text-transform:uppercase}
+html.kg-dark .kg-kd th{background:#1a2844}
+.kg-kd td{padding:6px 7px;border-bottom:1px solid #eef2f7}
+.kg-kd td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kg-kd .tot{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;margin:6px 0}
+.kg-kd .tot b{font-size:16px}
 </style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
@@ -11922,6 +11939,71 @@ window.addEventListener('click',function(e){
   function vis(){const d=document.getElementById('kgTs'); if(!d)return; const open=!!document.querySelector('.dash-modal.open, #kgEks, #rcModal, .kg-stm'); d.style.display=open?'flex':'none';}
   setInterval(()=>{bar();vis()},800);
 })();
+</script><script id="rc-gelir-detay">
+(function(){
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const TL=n=>(Number(n)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺';
+  const dTR=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||''));return m?m[3]+'.'+m[2]+'.'+m[1]:'—'};
+  const today=()=>new Date().toISOString().slice(0,10);
+  const first=()=>today().slice(0,8)+'01';
+  const live=x=>x&&x.status!=='İptal'&&!x.cancelledAt;
+  function items(kind,from,to){
+    const inR=d=>{const k=String(d||'').slice(0,10);return k>=from&&k<=to};
+    const out=[];
+    if(kind!=='gider'){
+      // Gelir kayıtları (stok/satış bağlı çift sayımlar hariç)
+      const C=(window.__colls&&window.__colls())||[];
+      const lk=new Set();
+      C.forEach(x=>{if(x.stockMovId)lk.add('s'+x.stockMovId);if(x.saleId)lk.add('v'+x.saleId)});
+      db.income.filter(x=>live(x)&&x.type==='Gelir'&&inR(x.date)&&!((x.stockMovId||x.saleId)&&(x.method==='Cari borçlandırma'||lk.has(x.stockMovId?'s'+x.stockMovId:'v'+x.saleId))))
+        .forEach(x=>out.push({d:x.date,t:'Gelir · '+(x.category||'Gelir'),a:(x.description||'')+(x.plate?' · '+x.plate:''),v:Number(x.amount||0),sg:1,cur:x.currency||'TRY'}));
+      C.filter(x=>inR(x.date)&&Number(x.credit||0)>0).forEach(x=>{
+        const net=Number(x.credit||0)-(window.allocSum?window.allocSum(x):Number(x.plateAmount||0));
+        if(net>0.005)out.push({d:x.date,t:'Tahsilat',a:(x.description||'')+(x.code?' · '+x.code:''),v:net,sg:1,cur:x.currency||'TRY'});
+      });
+      const R=(window.__refs&&window.__refs())||[];
+      R.filter(x=>inR(x.date)&&Number(x.debit||0)>0).forEach(x=>out.push({d:x.date,t:'İade (düşülür)',a:x.description||'',v:Number(x.debit||0),sg:-1,cur:x.currency||'TRY'}));
+    }
+    if(kind!=='gelir'){
+      db.income.filter(x=>live(x)&&x.type==='Gider'&&inR(x.date))
+        .forEach(x=>out.push({d:x.date,t:'Gider · '+(x.category||''),a:(x.description||'')+(x.plate?' · '+x.plate:''),v:Number(x.amount||0),sg:-1,cur:x.currency||'TRY',gider:true}));
+    }
+    return out.sort((a,b)=>String(a.d).localeCompare(String(b.d)));
+  }
+  const TITLE={gelir:'Toplam gelir',gider:'Toplam gider',net:'Net sonuç'};
+  function show(kind){
+    const old=document.getElementById('kgKd');if(old)old.remove();
+    const d=document.createElement('div');d.className='kg-kd';d.id='kgKd';
+    d.innerHTML='<div class="box"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:16px">'+TITLE[kind]+' · tarih aralığı detayı</b><button class="btn" type="button" id="kdX">Kapat</button></div>'+
+      '<div class="row"><label style="font-weight:700;font-size:13px">Başlangıç <input type="date" id="kdF" value="'+first()+'"></label><label style="font-weight:700;font-size:13px">Bitiş <input type="date" id="kdT" value="'+today()+'"></label><button class="btn primary" type="button" id="kdGo">Göster</button></div><div id="kdOut"></div></div>';
+    document.body.appendChild(d);
+    const run=()=>{
+      const f=d.querySelector('#kdF').value,t=d.querySelector('#kdT').value;
+      if(!f||!t||f>t){d.querySelector('#kdOut').innerHTML='<div>Tarih aralığını kontrol edin.</div>';return}
+      const list=items(kind==='net'?'hepsi':kind,f,t);
+      const g=list.filter(x=>!x.gider&&x.sg>0).reduce((a,x)=>a+x.v,0)-list.filter(x=>x.sg<0&&!x.gider).reduce((a,x)=>a+x.v,0);
+      const e=list.filter(x=>x.gider).reduce((a,x)=>a+x.v,0);
+      const shown=kind==='gelir'?list.filter(x=>!x.gider):kind==='gider'?list.filter(x=>x.gider):list;
+      const big=kind==='gelir'?g:kind==='gider'?e:g-e;
+      d.querySelector('#kdOut').innerHTML='<div class="tot"><div>Dönem: <b>'+dTR(f)+' – '+dTR(t)+'</b></div><div>'+TITLE[kind]+': <b>'+TL(big)+'</b></div>'+(kind==='net'?'<div>Gelir: <b>'+TL(g)+'</b></div><div>Gider: <b>'+TL(e)+'</b></div>':'')+'</div>'+
+        (shown.length?'<table><tr><th>Tarih</th><th>Tür</th><th>Açıklama</th><th class="n">Tutar</th></tr>'+shown.map(x=>'<tr><td>'+dTR(x.d)+'</td><td>'+esc(x.t)+'</td><td>'+esc(x.a)+'</td><td class="n" style="color:'+(x.sg<0?'#c62828':'#1e8e3e')+'">'+(x.sg<0?'−':'+')+TL(x.v)+'</td></tr>').join('')+'</table>':'<div>Bu tarih aralığında kayıt yok.</div>');
+    };
+    d.querySelector('#kdGo').onclick=run; d.querySelector('#kdX').onclick=()=>d.remove();
+    d.addEventListener('click',e=>{if(e.target===d)d.remove()});
+    run();
+  }
+  function hookCards(){
+    const sum=document.getElementById('incomeSummary'); if(!sum)return;
+    sum.querySelectorAll('.operation-stat').forEach(card=>{
+      const lab=(card.querySelector('small')||{}).textContent||'';
+      if(/Kayıt sayısı/i.test(lab)){card.style.display='none';return}
+      let kind=null;
+      if(/Toplam gelir/i.test(lab))kind='gelir';else if(/Toplam gider/i.test(lab))kind='gider';else if(/Net sonuç/i.test(lab))kind='net';
+      if(kind&&!card.dataset.kgk){card.dataset.kgk=kind;card.classList.add('kg-click');card.title='Tarih aralığı seçip detayını görün';card.addEventListener('click',()=>show(kind))}
+    });
+  }
+  setInterval(hookCards,700);
+})();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
@@ -12027,7 +12109,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v49 · 06.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v50 · 08.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
