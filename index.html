@@ -6520,33 +6520,101 @@ try{totals();dates();draw(true);defaults();secs()}catch(e){console.error('Avukat
 </script>
 
 
-<script id="iade-bedelleri-v1">
-/* Araç iadesinde HGS ve diğer dönüş bedelleri: cariye plaka ile ayrı borç satırı olarak yazılır */
+<script id="iade-bedelleri-v2">
+/* Araç iadesi: çoklu borçlandırma satırları (HGS, hasar, diğer), her satırın KDV oranı ayrı */
 (function(){try{
 const $=id=>document.getElementById(id),E=esc;
-const form=$('rentalCheckForm');if(!form)return;
-const LB=['Uzama','Yakıt farkı','Hasar bedeli','Temizlik bedeli','Geç iade bedeli','Tek yön / dönüş ücreti','Diğer'];
-const box=document.createElement('div');box.id='retChargesBox';box.className='field';box.style.cssText='grid-column:1/-1;display:none;border:1px solid #f0d9a8;background:#fffaf0;border-radius:10px;padding:10px 12px';
-box.innerHTML=`<label style="font-weight:700;color:#785b22">İade bedelleri — cariye plakasıyla ayrı borç satırı olarak yazılır</label>
-<div class="formgrid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:8px"><div class="field"><label>HGS bedeli</label><input id="retHgs" type="number" min="0" step="0.01" placeholder="0,00"></div></div>
-<div id="retOthers" style="margin-top:8px"></div>
-<div class="toolbar" style="margin-top:8px"><button type="button" class="btn cx-b" id="retAdd">＋ Diğer dönüş bedeli ekle</button><span class="hint">Boş bırakılan tutarlar cariye yazılmaz. Tutarlar sözleşmenin para biriminde girilir.</span></div>`;
-const anchor=form.querySelector('.actions')||form.lastElementChild;
-const grid=form.querySelector('.formgrid');(grid||form).appendChild(box);
-const addRow=()=>{const d=document.createElement('div');d.className='toolbar';d.style.cssText='gap:8px;margin-bottom:6px;flex-wrap:wrap';d.innerHTML=`<select class="search retLb">${LB.map(l=>`<option>${l}</option>`).join('')}</select><input class="search retTx" placeholder="Açıklama (isteğe bağlı)" style="min-width:180px"><input class="search retAm" type="number" min="0" step="0.01" placeholder="Tutar" style="width:130px"><button type="button" class="btn cx-b danger" data-rm>✕</button>`;$('retOthers').appendChild(d)};
-$('retAdd').onclick=addRow;$('retOthers').addEventListener('click',e=>{if(e.target.closest('[data-rm]'))e.target.closest('.toolbar').remove()});
-const upd=()=>{box.style.display=form.elements.stage.value==='İade'?'':'none'};
-form.elements.stage.addEventListener('change',upd);form.addEventListener('reset',()=>setTimeout(()=>{$('retHgs').value='';$('retOthers').innerHTML='';upd()},0));upd();
-function charges(r){const f=form.elements,date=(f.date&&f.date.value)||localTodayISO(),cur=r.currency||'TRY',out=[];
- const mk=(label,txt,amt)=>{const a=Number(amt);if(!(a>0))return;out.push({date,code:r.code,kind:'Borç',description:r.plate+' plakalı araç '+label+(txt?' ('+txt+')':'')+' - Sözleşme '+r.contract,debit:a,credit:0,currency:cur,rate:rates[cur]||1,method:'Cari borçlandırma',status:'Aktif',createdAt:new Date().toISOString(),plate:r.plate,contract:r.contract,lineType:label})};
- mk('HGS bedeli','',$('retHgs').value);
- document.querySelectorAll('#retOthers .toolbar').forEach(d=>mk(d.querySelector('.retLb').value.toLowerCase().replace(/^./,c=>c.toLocaleUpperCase('tr-TR')),d.querySelector('.retTx').value.trim(),d.querySelector('.retAm').value));
- return out}
+const form=$('rentalCheckForm'); if(!form) return;
+const TYPES=['HGS bedeli','Hasar bedeli','Temizlik bedeli','Yakıt farkı','Geç iade bedeli','Tek yön / dönüş ücreti','Uzama','Diğer'];
+const KDVS=[0,1,10,20];
+const fmt=n=>(Number(n)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=v=>{const n=Number(String(v==null?'':v).replace(',','.'));return isFinite(n)&&n>0?n:0;};
+const old=$('retChargesBox'); if(old) old.remove();
+const box=document.createElement('div');
+box.id='retChargesBox'; box.className='field';
+box.style.cssText='grid-column:1/-1;display:none;border:1px solid #f0d9a8;background:#fffaf0;border-radius:10px;padding:10px 12px';
+box.innerHTML='<label style="font-weight:700;color:#785b22">İade borçlandırmaları — her satır cariye plaka ile ayrı borç olarak yazılır</label>'+
+ '<div id="retRows" style="margin-top:8px;display:grid;gap:8px"></div>'+
+ '<div class="toolbar" style="margin-top:10px;gap:10px;flex-wrap:wrap;align-items:center"><button type="button" class="btn cx-b" id="retAdd">＋ Satır ekle</button>'+
+ '<span class="hint" id="retTot" style="margin-left:auto"></span></div>';
+const grid=form.querySelector('.formgrid'); (grid||form).appendChild(box);
+const rowsEl=$('retRows');
+
+function addRow(init){
+  const d=document.createElement('div');
+  d.className='retRow';
+  d.style.cssText='display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(140px,1.4fr) 120px 90px 110px 110px 34px;gap:6px;align-items:center';
+  d.innerHTML=
+    '<select class="search retTp">'+TYPES.map(t=>'<option>'+E(t)+'</option>').join('')+'</select>'+
+    '<input class="search retDs" placeholder="Açıklama (isteğe bağlı)">'+
+    '<input class="search retNet" type="number" min="0" step="0.01" placeholder="Tutar (KDV hariç)">'+
+    '<select class="search retKdv" title="KDV oranı">'+KDVS.map(k=>'<option value="'+k+'"'+(k===20?' selected':'')+'>KDV %'+k+'</option>').join('')+'</select>'+
+    '<span class="retVat" style="text-align:right;font-size:13px;color:#51647a">KDV 0,00</span>'+
+    '<span class="retGross" style="text-align:right;font-weight:700">0,00</span>'+
+    '<button type="button" class="btn cx-b danger" data-rm title="Satırı sil">✕</button>';
+  if(init){
+    d.querySelector('.retTp').value=init.tp||TYPES[0];
+    d.querySelector('.retDs').value=init.ds||'';
+    d.querySelector('.retNet').value=init.net||'';
+    d.querySelector('.retKdv').value=String(init.kdv==null?20:init.kdv);
+  }
+  rowsEl.appendChild(d);
+  calc();
+}
+function lineCalc(d){
+  const net=num(d.querySelector('.retNet').value), k=Number(d.querySelector('.retKdv').value)||0;
+  const vat=Math.round(net*k)/100, gross=net+vat;
+  d.querySelector('.retVat').textContent='KDV '+fmt(vat);
+  d.querySelector('.retGross').textContent=fmt(gross);
+  return {net,kdv:k,vat,gross,tp:d.querySelector('.retTp').value,ds:d.querySelector('.retDs').value.trim()};
+}
+function lines(){return [...rowsEl.querySelectorAll('.retRow')].map(lineCalc).filter(x=>x.net>0);}
+function calc(){
+  const L=lines();
+  const net=L.reduce((s,x)=>s+x.net,0), vat=L.reduce((s,x)=>s+x.vat,0), gross=L.reduce((s,x)=>s+x.gross,0);
+  $('retTot').textContent='Ara toplam '+fmt(net)+' · KDV '+fmt(vat)+' · Genel toplam '+fmt(gross)+(L.length?' ('+L.length+' satır)':'');
+}
+rowsEl.addEventListener('input',calc);
+rowsEl.addEventListener('change',calc);
+rowsEl.addEventListener('click',e=>{ const b=e.target.closest('[data-rm]'); if(b){ b.closest('.retRow').remove(); calc(); } });
+$('retAdd').addEventListener('click',()=>addRow());
+
+const upd=()=>{ box.style.display=form.elements.stage.value==='İade'?'':'none'; };
+form.elements.stage.addEventListener('change',upd);
+form.addEventListener('reset',()=>setTimeout(()=>{rowsEl.innerHTML='';calc();upd();},0));
+upd(); calc();
+
+function charges(r){
+  const f=form.elements, date=(f.date&&f.date.value)||localTodayISO(), cur=r.currency||'TRY';
+  const L=lines(), out=[];
+  L.forEach(x=>{
+    const label=x.tp+(x.ds?' ('+x.ds+')':'');
+    out.push({date,code:r.code,kind:'Borç',
+      description:r.plate+' plakalı araç '+label+' - Sözleşme '+r.contract+(x.kdv?' · KDV %'+x.kdv:''),
+      debit:x.gross,credit:0,currency:cur,rate:rates[cur]||1,method:'Cari borçlandırma',status:'Aktif',
+      createdAt:new Date().toISOString(),plate:r.plate,contract:r.contract,lineType:x.tp,
+      netAmount:x.net,vatRate:x.kdv,vatAmount:x.vat});
+  });
+  if(L.length) r.returnCharges=L.map(x=>({tp:x.tp,ds:x.ds,net:x.net,kdv:x.kdv,vat:x.vat,gross:x.gross}));
+  return out;
+}
 const orig=window.kmSettle;
-window.kmSettle=function(r){const res=orig.apply(this,arguments);
- try{const L=charges(r);if(L.length){L.forEach(x=>db.ledger.push(x));save('ledger');alert('Cariye plaka ile ayrı borç satırı yazıldı: '+L.map(x=>x.lineType+' '+money(x.debit)).join(', '))}}catch(e){console.error('İade bedelleri:',e)}
- return res};
-}catch(err){console.error('İade bedelleri modülü yüklenemedi:',err)}})();
+window.kmSettle=function(r){
+  const res=orig.apply(this,arguments);
+  try{
+    if(form.elements.stage.value!=='İade') return res;
+    const L=charges(r);
+    if(L.length){
+      L.forEach(x=>db.ledger.push(x));
+      save('ledger');
+      const tot=L.reduce((s,x)=>s+x.debit,0);
+      alert('Cariye plaka ile '+L.length+' borç satırı yazıldı. Genel toplam (KDV dahil): '+fmt(tot));
+      rowsEl.innerHTML=''; calc();
+    }
+  }catch(e){console.error('İade borçlandırma:',e);}
+  return res;
+};
+}catch(err){console.error('İade borçlandırma modülü yüklenemedi:',err);}})();
 </script>
 <script id="finans-avukat-v2">
 (function(){
@@ -12146,7 +12214,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v58 · 08.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v59 · 08.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -12630,7 +12698,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v58',D='08.12.2026';
+  var V='v59',D='08.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
