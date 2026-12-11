@@ -1238,6 +1238,9 @@ html.kg-dark .kg-disc{background:#2b2412;border-color:#7a5c12;color:#f5e7bf}
 html.kg-dark .kg-disc select,html.kg-dark .kg-disc input{background:#1a1608;color:#f5e7bf;border-color:#7a5c12}
 .kg-disc .out{font-size:13px;font-weight:700;margin-top:6px;color:#7a4a00}
 html.kg-dark .kg-disc .out{color:#f5d98a}
+</style><style>
+/* v66: HGSBekle satırları gelir/gider listelerinde görünmez */
+tr[data-kg-hgsbekle]{display:none!important}
 </style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
@@ -12302,6 +12305,34 @@ document.addEventListener('change',function(e){
   if(isk){ if(!hint){ const h=document.createElement('div'); h.dataset.kgIskHint='1'; h.style.cssText='grid-column:1/-1;font-size:12.5px;color:#6b5a2e;background:#fffaf0;border:1px dashed #f0d9a8;border-radius:10px;padding:8px 10px'; h.textContent='İskonto / indirim: girilen tutar cari borçtan düşer. Kasa toplamına girmez, kasada etkisiz hareket olarak görünür.'; const m=e.target.closest('.field'); if(m)m.insertAdjacentElement('afterend',h); } }
   else if(hint) hint.remove();
 });
+</script><script id="rc-hgs-tasi">
+(function(){
+  // Eski HGS içe aktarımlarından kalan "HGSBekle" kayıtları gelir/gider listesinden çıkar,
+  // HGS panelinin veri deposuna taşı. Böylece gelir/gider ekranında HGS hareketi görünmez.
+  const KEY='kg_hgs_stage_v46';
+  function stage(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
+  function move(){
+    if(typeof db==='undefined'||!db||!Array.isArray(db.income))return;
+    const bad=db.income.filter(x=>x&&x.type==='HGSBekle');
+    if(!bad.length)return;
+    const st=stage();
+    const seen=new Set();
+    Object.keys(st).forEach(p=>(st[p]||[]).forEach(x=>seen.add(x.key)));
+    bad.forEach(x=>{
+      const plate=x.plate||'';
+      if(!plate)return;
+      const key=x.hgsKey||(['eski',plate,x.date,x.hgsTime||'',x.amount].join('|'));
+      if(seen.has(key))return;
+      seen.add(key);
+      (st[plate]=st[plate]||[]).push({key:key,date:x.date||'',time:x.hgsTime||'',road:String(x.description||'').replace(/^HGS · /,''),from:'',to:'',amount:Number(x.amount||0),plate:plate});
+    });
+    try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
+    db.income=db.income.filter(x=>!(x&&x.type==='HGSBekle'));
+    try{save('income')}catch(e){console.error(e)}
+    try{render()}catch(e){}
+  }
+  setInterval(move,1500);
+})();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
@@ -12407,7 +12438,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v65 · 10.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v66 · 10.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -12891,7 +12922,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v65',D='10.12.2026';
+  var V='v66',D='10.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
