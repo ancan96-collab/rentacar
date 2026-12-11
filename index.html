@@ -1211,6 +1211,33 @@ html.kg-dark .kg-kd th{background:#1a2844}
 .kg-kd td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .kg-kd .tot{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;margin:6px 0}
 .kg-kd .tot b{font-size:16px}
+</style><style>
+/* --- v61: iskonto satırları kasada etkisiz hareket --- */
+tr.kg-etkisiz td{color:#6b7785!important;background:repeating-linear-gradient(135deg,#fbfcfe 0 8px,#f3f6fa 8px 16px)!important}
+.kg-etk-b{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:800;border-radius:999px;padding:1px 8px;background:#eef1f5;color:#4a5565;border:1px dashed #9aa8b6;white-space:nowrap}
+</style><style>
+/* --- v62: iskonto / indirim (sözleşme, gelir-gider, fiş) --- */
+.kg-isk-b{border:1px solid #9b6b00;background:#fff8e6;color:#7a4a00;border-radius:10px;padding:6px 10px;font-weight:700;font-size:12.5px;cursor:pointer;margin-left:6px;white-space:nowrap}
+.kg-isk-b:hover{background:#ffefc2}
+html.kg-dark .kg-isk-b{background:#2b2412;color:#f5d98a;border-color:#7a5c12}
+.kg-isk{position:fixed;inset:0;background:rgba(8,14,28,.55);z-index:9970;display:flex;align-items:center;justify-content:center;padding:12px}
+.kg-isk .box{background:#fff;border-radius:16px;padding:18px;max-width:440px;width:100%;color:#0f1d2e;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+html.kg-dark .kg-isk .box{background:#121d33;color:#e6eef8}
+.kg-isk .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.kg-isk input,.kg-isk select{min-height:38px;border:1px solid #d6dde6;border-radius:10px;padding:6px 10px;background:#fff;color:inherit}
+html.kg-dark .kg-isk input,html.kg-dark .kg-isk select{background:#0e1a30;border-color:#2a3d62;color:#eef5ff}
+.kg-isk .pri{border:none;background:linear-gradient(90deg,#00b8d9,#7c3aed);color:#fff;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
+.kg-isk .btn2{border:1px solid #d6dde6;background:#fff;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;color:inherit}
+html.kg-dark .kg-isk .btn2{background:#18263f;border-color:#2a3d62}
+</style><style>
+/* --- v63: kiralama ve uzatmada iskonto alanı --- */
+.kg-disc{grid-column:1/-1;border:1px solid #f0d9a8;background:#fffaf0;border-radius:10px;padding:10px 12px}
+.kg-disc .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kg-disc select,.kg-disc input{min-height:36px;border:1px solid #e3cfa0;border-radius:8px;padding:5px 8px;background:#fff;color:#0f1d2e}
+html.kg-dark .kg-disc{background:#2b2412;border-color:#7a5c12;color:#f5e7bf}
+html.kg-dark .kg-disc select,html.kg-dark .kg-disc input{background:#1a1608;color:#f5e7bf;border-color:#7a5c12}
+.kg-disc .out{font-size:13px;font-weight:700;margin-top:6px;color:#7a4a00}
+html.kg-dark .kg-disc .out{color:#f5d98a}
 </style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
@@ -4586,7 +4613,7 @@ function newEntry(code,kind,openInv,preDebt){
   const extras=xs.map(x=>{const e={date:f.date,code,kind:(x.t&&x.t!=='Borç (genel)')?x.t:'Borç',description:(x.p&&x.p!=='—')?x.p+' plakalı araç - '+x.d:x.d,debit:x.a,credit:0,currency:f.currency,rate:rates[f.currency]||1,method:f.method,status:'Aktif',createdAt:new Date().toISOString()};if(x.t&&x.t!=='Borç (genel)')e.lineType=x.t;if(f.due)e.due=f.due;if(x.p&&x.p!=='—')e.plate=x.p;return e});
   if(kOn){const dec=(e,z)=>{e.kdv={mode:kMode,rate:z.k.rate,net:z.k.net,kdv:z.k.kdv,gross:z.k.gross};if(z.reason)e.kdv.reason=z.reason;e.description+=' (KDV %'+z.k.rate+': '+nf(z.k.kdv)+(z.k.rate===0?' — '+z.reason:'')+')'};dec(entry,kRows[0]);extras.forEach((e,i)=>dec(e,kRows[i+1]))}
   let invIt=null;
-  if(debit&&f.invOn==='on'){const _n=String(f.invNo||'').trim(),_d=_n&&window.rcInvDup?window.rcInvDup(_n):'';if(_d){alert('Bu fatura numarası zaten kayıtlı: '+_d);return false}entry._id=nid();{const _c=cust(code),_o=billOwner(_c,billInfo(_c,f.billTo));entry.code=_o.code;if(_o!==_c)entry.description+=' ('+(_c.name||_c.code)+')';extras.forEach(e=>{e._id=nid();e.code=_o.code;if(_o!==_c)e.description+=' ('+(_c.name||_c.code)+')'})}db.ledger.push(entry,...extras);invIt=issueInvoice(cust(code),{date:f.date,no:_n,billName:f.billTo,cur:f.currency,desc:((entry.plate?entry.plate+' ':'')+description),lines:[{x:entry,a:+A1.toFixed(2)}].concat(extras.map(e=>({x:e,a:+e.debit.toFixed(2)})))});if(kOn){const S=ivSummary(kRows.map(z=>({amt:z.amt,rate:z.rate})),kMode);invIt.kdvMode=kMode;invIt.rows=kRows.map(z=>({desc:noCtr(z.d),net:z.k.net,rate:z.k.rate,kdv:z.k.kdv,gross:z.k.gross,reason:z.reason}));invIt.kdv={net:S.t.net,kdv:S.t.kdv,gross:S.t.gross,byRate:S.by}}}else{ if(!debit){ const isInst=['Çek','Vadeli çek','Senet'].includes(f.method); if(isInst){ entry.instrument={no:f.instNo||'',bank:f.instBank||'',drawer:f.instDrawer||'',vade:f.instVade||''}; entry.description=(entry.description||'')+' · '+f.method+(f.instNo?' no '+f.instNo:'')+(f.instVade?' · vade '+f.instVade:''); entry.status=(f.instVade&&f.instVade>new Date().toISOString().slice(0,10))?'Vadeli':'Aktif'; } const dsc=Number(String(f.discount||'').replace(',','.'))||0; if(dsc>0){ extras.push({_id:nid(),date:entry.date,code:entry.code,kind:'İskonto / indirim',lineType:'İskonto',description:'İskonto / indirim'+(entry.description?' · '+entry.description:''),credit:+dsc.toFixed(2),debit:0,currency:entry.currency,rate:entry.rate||1,method:'İskonto',status:'Aktif',createdAt:new Date().toISOString()}); } } db.ledger.push(entry,...extras); }
+  if(debit&&f.invOn==='on'){const _n=String(f.invNo||'').trim(),_d=_n&&window.rcInvDup?window.rcInvDup(_n):'';if(_d){alert('Bu fatura numarası zaten kayıtlı: '+_d);return false}entry._id=nid();{const _c=cust(code),_o=billOwner(_c,billInfo(_c,f.billTo));entry.code=_o.code;if(_o!==_c)entry.description+=' ('+(_c.name||_c.code)+')';extras.forEach(e=>{e._id=nid();e.code=_o.code;if(_o!==_c)e.description+=' ('+(_c.name||_c.code)+')'})}db.ledger.push(entry,...extras);invIt=issueInvoice(cust(code),{date:f.date,no:_n,billName:f.billTo,cur:f.currency,desc:((entry.plate?entry.plate+' ':'')+description),lines:[{x:entry,a:+A1.toFixed(2)}].concat(extras.map(e=>({x:e,a:+e.debit.toFixed(2)})))});if(kOn){const S=ivSummary(kRows.map(z=>({amt:z.amt,rate:z.rate})),kMode);invIt.kdvMode=kMode;invIt.rows=kRows.map(z=>({desc:noCtr(z.d),net:z.k.net,rate:z.k.rate,kdv:z.k.kdv,gross:z.k.gross,reason:z.reason}));invIt.kdv={net:S.t.net,kdv:S.t.kdv,gross:S.t.gross,byRate:S.by}}}else{ if(!debit){ const isInst=['Çek','Vadeli çek','Senet'].includes(f.method); if(isInst){ entry.instrument={no:f.instNo||'',bank:f.instBank||'',drawer:f.instDrawer||'',vade:f.instVade||''}; entry.description=(entry.description||'')+' · '+f.method+(f.instNo?' no '+f.instNo:'')+(f.instVade?' · vade '+f.instVade:''); entry.status=(f.instVade&&f.instVade>new Date().toISOString().slice(0,10))?'Vadeli':'Aktif'; } const dsc=Number(String(f.discount||'').replace(',','.'))||0; if(dsc>0){ extras.push({_id:nid(),date:entry.date,code:entry.code,kind:'Tahsilat',lineType:'İskonto',description:'İskonto (indirim) · '+(entry.description||''),credit:+dsc.toFixed(2),debit:0,currency:entry.currency,rate:entry.rate||1,method:'İskonto',cashboxReceipt:false,status:'Aktif',createdAt:new Date().toISOString()}); } } db.ledger.push(entry,...extras); }
   const plateInc=(!debit&&f.plateOn==='on'&&f.gelirPlate&&f.gelirPlate!=='—')?{_id:nid(),date:f.date,type:'Gelir',category:'Kiralama tahsilatı',description:description+' · '+((cust(code)||{}).name||code),plate:f.gelirPlate,amount:+(num(f.gelirAmt)>0?num(f.gelirAmt):a).toFixed(2),currency:f.currency,method:f.method,status:'Aktif',tahsilatLink:true,tahsilatCode:code,createdAt:new Date().toISOString()}:null;
   const undo=()=>{[entry,...extras].forEach(en=>{const i=db.ledger.indexOf(en);if(i>=0)db.ledger.splice(i,1)});if(invIt)dropInv(invIt,cust(code))};
   const pre=(allocs.length||invIt)?Promise.resolve(save('customers')):Promise.resolve(true);
@@ -7567,7 +7594,7 @@ document.addEventListener('submit',e=>{const f=$('incomeForm');if(e.target!==f||
 /* Toplam gelire tahsilatlar (kiralama, cari, kasa) dahil + Kasa'da tüm tahsilatlar */
 (function(){try{
 const $=id=>document.getElementById(id),live=x=>x.status!=='İptal'&&!x.cancelledAt;
-window.__colls=()=>db.ledger.filter(x=>live(x)&&Number(x.credit)>0&&!x.invoiceOnly&&!x.refundOf&&(x.cashboxReceipt===true||x.kind==='Tahsilat'||x.kind==='Kiralama tahsilatı'));
+window.__colls=()=>db.ledger.filter(x=>live(x)&&Number(x.credit)>0&&!x.invoiceOnly&&!x.refundOf&&x.method!=='İskonto'&&(x.cashboxReceipt===true||x.kind==='Tahsilat'||x.kind==='Kiralama tahsilatı'));
 window.__refs=()=>db.ledger.filter(x=>live(x)&&x.kind==='Tahsilat İadesi'&&!x.invoiceOnly);
 const ok=x=>!x.cheque||x.cheque.status==='Tahsil edildi'||x.cheque.status==='Ciro edildi';
 window.__gelirTot=()=>{const C=window.__colls().filter(ok),R=window.__refs(),lk=new Set();
@@ -12111,6 +12138,159 @@ window.addEventListener('click',function(e){
   },true);
   setInterval(addLastikOpt,1000);
 })();
+</script><script id="rc-iskonto-etkisiz">
+(function(){
+  function mark(){
+    document.querySelectorAll('table tr').forEach(tr=>{
+      if(tr.dataset.kgEtk)return;
+      const cells=[...tr.querySelectorAll('td')]; if(!cells.length)return;
+      const txt=cells.map(c=>c.textContent||'').join(' ');
+      if(!/İskonto \(indirim\)|İskonto \/ indirim|\bİskonto\b/.test(txt))return;
+      tr.dataset.kgEtk='1';
+      tr.classList.add('kg-etkisiz');
+      const first=cells[0]; const b=document.createElement('span');b.className='kg-etk-b';b.textContent='kasa toplamına girmez';
+      first.appendChild(b);
+    });
+  }
+  setInterval(mark,1000);
+})();
+</script><script id="rc-iskonto">
+(function(){
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const TL=n=>(Number(n)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺';
+  const today=()=>new Date().toISOString().slice(0,10);
+  const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);
+  // 1) Gelir / gider formuna iskonto alanı
+  function addIncomeFields(){
+    const f=document.getElementById('incomeForm'); if(!f||f.querySelector('[data-kg-isk]'))return;
+    const amt=f.querySelector('input[name=amount]'); if(!amt)return;
+    const wrap=document.createElement('div');wrap.className='field';wrap.dataset.kgIsk='1';
+    wrap.innerHTML='<label>İskonto / indirim</label><div style="display:flex;gap:6px"><select name="discType" style="max-width:90px"><option value="tl">₺</option><option value="pct">%</option></select><input name="discVal" type="number" min="0" step=".01" placeholder="0" style="flex:1"></div>';
+    amt.closest('.field').insertAdjacentElement('afterend',wrap);
+  }
+  // Kayıt öncesi: net tutarı hesapla, iskonto notunu açıklamaya yaz
+  window.addEventListener('submit',function(e){
+    const f=e.target; if(!f||f.id!=='incomeForm')return;
+    const dv=Number((f.elements.discVal||{}).value||0); if(!(dv>0))return;
+    const gross=Number((f.elements.amount||{}).value||0);
+    const disc=(f.elements.discType||{}).value==='pct'?+(gross*dv/100).toFixed(2):+dv.toFixed(2);
+    if(disc>gross){e.preventDefault();e.stopImmediatePropagation();alert('İskonto tutarı tutardan büyük olamaz.');return}
+    const net=+(gross-disc).toFixed(2);
+    f.elements.amount.value=net;
+    const d=f.elements.description; const note=' · İskonto '+((f.elements.discType||{}).value==='pct'?dv+'%':'')+' '+TL(disc)+' (brüt '+TL(gross)+')';
+    if(d)d.value=(d.value||'')+note;
+  },true);
+  // 2) Kiralama sözleşmesine iskonto
+  function apply(c){
+    const r=rowsRent(c); if(!r){alert('Sözleşme bulunamadı');return}
+    const d=document.createElement('div');d.className='kg-isk';
+    d.innerHTML='<div class="box"><b style="font-size:16px">İskonto / indirim · '+esc(c)+'</b><div style="font-size:12.5px;opacity:.8;margin-top:4px">Sözleşme toplamı: <b>'+TL(r.total)+'</b></div><div class="row"><select id="kiT"><option value="pct">%</option><option value="tl">₺</option></select><input id="kiV" type="number" min="0" step=".01" placeholder="Değer" style="flex:1"></div><div class="row"><input id="kiN" placeholder="Açıklama (ör. kampanya)" style="flex:1"></div><div id="kiP" style="font-size:13px;margin-top:6px"></div><div class="row" style="justify-content:flex-end"><button class="btn2" type="button" id="kiX">Vazgeç</button><button class="pri" type="button" id="kiOk">İskontoyu uygula</button></div></div>';
+    document.body.appendChild(d);
+    const calc=()=>{const v=Number(d.querySelector('#kiV').value||0);const t=d.querySelector('#kiT').value;return t==='pct'?+(r.total*v/100).toFixed(2):+v.toFixed(2)};
+    d.querySelector('#kiV').oninput=()=>{d.querySelector('#kiP').textContent='İskonto tutarı: '+TL(calc())+' · sözleşme sonrası: '+TL(r.total-calc())};
+    d.querySelector('#kiT').onchange=()=>d.querySelector('#kiV').oninput();
+    d.querySelector('#kiX').onclick=()=>d.remove();
+    d.querySelector('#kiOk').onclick=()=>{
+      const amt=calc(); const v=Number(d.querySelector('#kiV').value||0);
+      if(!(amt>0)){alert('Geçerli bir iskonto girin.');return}
+      if(amt>r.total){alert('İskonto sözleşme tutarını aşamaz.');return}
+      const note=d.querySelector('#kiN').value.trim();
+      db.ledger.push({_id:uid(),date:today(),code:r.code,kind:'Tahsilat',lineType:'İskonto',description:'Kiralama iskontosu'+(d.querySelector('#kiT').value==='pct'?' %'+v:'')+' · '+c+(note?' · '+note:''),contract:c,plate:r.plate,credit:amt,debit:0,currency:r.currency||'TRY',rate:1,method:'İskonto',cashboxReceipt:false,status:'Aktif',createdAt:new Date().toISOString()});
+      try{save('ledger')}catch(err){console.error(err)}
+      d.remove(); alert('İskonto uygulandı: '+TL(amt)+'. Cari bakiyesi düştü, kasa toplamına etki etmedi.');
+    };
+  }
+  function rowsRent(c){return (db.rentals||[]).find(x=>x.contract===c)||null}
+  function addRentalButtons(){
+    document.querySelectorAll('#rentals button').forEach(b=>{
+      if(!/Uzat/i.test(b.textContent)||b.dataset.kgIsk)return;
+      let el=b,c=null;for(let i=0;i<8&&el;i++){const m=/SZL-\d{4}-\d{4}/.exec(el.textContent||'');if(m){c=m[0];break}el=el.parentElement}
+      if(!c)return;
+      b.dataset.kgIsk='1';
+      const x=document.createElement('button');x.type='button';x.className='kg-isk-b';x.textContent='% İskonto';x.dataset.isk=c;
+      b.insertAdjacentElement('afterend',x);
+    });
+  }
+  window.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('.kg-isk-b');if(!x)return;e.stopImmediatePropagation();e.preventDefault();apply(x.dataset.isk)},true);
+  setInterval(()=>{addIncomeFields();addRentalButtons()},1000);
+})();
+</script><script id="rc-iskonto-kiralama">
+(function(){
+  const TL=n=>(Number(n)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺';
+  const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);
+  const today=()=>new Date().toISOString().slice(0,10);
+  const r2=n=>Math.round(Number(n||0)*100)/100;
+  function block(id,title){
+    const el=document.createElement('div');el.className='kg-disc';el.dataset.kgd=id;
+    el.innerHTML='<div style="font-size:12px;font-weight:800;margin-bottom:6px">'+title+'</div><div class="r"><select data-k="type"><option value="tl">₺ tutar</option><option value="pct">%</option></select><input data-k="val" type="number" min="0" step="0.01" placeholder="0" style="width:150px"></div><div class="out" data-k="out"></div><div style="font-size:12px;color:#6b5a2e;margin-top:4px">İskonto toplam tutardan düşer. Kasa toplamına girmez.</div>';
+    return el;
+  }
+  function calcDisc(g,type,val){return type==='pct'?r2(g*val/100):r2(val)}
+  // Kiralama: toplam = gün × günlük kira
+  function gross(f){
+    const d=Number((f.elements.daily||{}).value||0);
+    const s=(f.elements.startDT||{}).value,e=(f.elements.endDT||{}).value;
+    let days=1; if(s&&e){const a=new Date(s),b=new Date(e); if(!isNaN(a)&&!isNaN(b)&&b>a)days=Math.max(1,Math.ceil((b-a)/864e5))}
+    return {days:days,total:r2(d*days)};
+  }
+  function attachRental(){
+    const f=document.getElementById('rentalForm'); if(!f||f.querySelector('[data-kgd=rent]'))return;
+    const hint=[...f.querySelectorAll('p.hint')].find(p=>/Toplam kira, gün sayısı/.test(p.textContent||''));
+    if(!hint)return;
+    const box=block('rent','İskonto (toplam tutar üzerinden)');
+    hint.insertAdjacentElement('beforebegin',box);
+    const upd=()=>{const g=gross(f);const t=box.querySelector('[data-k=type]').value,v=Number(box.querySelector('[data-k=val]').value||0);const dsc=calcDisc(g.total,t,v);box.querySelector('[data-k=out]').innerHTML='<b>'+g.days+' gün</b> × günlük kira → toplam <b>'+TL(g.total)+'</b> · iskonto <b>−'+TL(dsc)+'</b> · <span style="color:#17683a;font-weight:800">net '+TL(g.total-dsc)+'</span>'};
+    box.querySelector('[data-k=type]').onchange=upd; box.querySelector('[data-k=val]').oninput=upd;
+    f.addEventListener('input',()=>setTimeout(upd,10)); upd();
+  }
+  window.addEventListener('submit',function(e){
+    const f=e.target; if(!f||f.id!=='rentalForm')return;
+    const box=f.querySelector('[data-kgd=rent]'); if(!box)return;
+    const v=Number(box.querySelector('[data-k=val]').value||0); if(!(v>0))return;
+    const g=gross(f); const dsc=calcDisc(g.total,box.querySelector('[data-k=type]').value,v);
+    if(dsc>g.total){e.preventDefault();e.stopImmediatePropagation();alert('İskonto toplam tutarı aşamaz.');return}
+    const contract=(f.elements.contract||{}).value;
+    const before=(db.ledger||[]).length;
+    setTimeout(()=>{
+      if(!((db.ledger||[]).length>before)||dsc<=0)return;
+      // Kiralama borcunu net tutara indir, iskonto bilgisini kayda ekle
+      const L=db.ledger.slice(before).find(x=>x.contract===contract&&/Kiralama borcu|Kiralama/.test(x.kind||''));
+      if(L){ L.grossDebit=L.debit; L.discount=dsc; L.debit=r2(L.debit-dsc); L.description=(L.description||'')+' · iskonto −'+TL(dsc)+' (brüt '+TL(g.total)+')'; }
+      const R=(db.rentals||[]).find(x=>x.contract===contract);
+      if(R){ R.grossTotal=g.total; R.discount=dsc; R.total=r2(g.total-dsc); }
+      try{save('ledger');save('rentals')}catch(err){console.error(err)}
+    },1600);
+  },true);
+  // Uzatma: kira borcu üzerinden iskonto
+  function attachExtension(){
+    const f=document.getElementById('racExtendForm'); if(!f||f.querySelector('[data-kgd=ext]'))return;
+    const amt=f.querySelector('[name=amount]'); if(!amt)return;
+    const box=block('ext','İskonto (uzatma toplamı üzerinden)');
+    amt.closest('.field').insertAdjacentElement('afterend',box);
+    const upd=()=>{const g=Number(amt.value||0);const t=box.querySelector('[data-k=type]').value,v=Number(box.querySelector('[data-k=val]').value||0);const dsc=calcDisc(g,t,v);box.querySelector('[data-k=out]').innerHTML='uzatma toplamı '+TL(g)+' · iskonto <b>−'+TL(dsc)+'</b> · <span style="color:#17683a;font-weight:800">net '+TL(g-dsc)+'</span>'};
+    box.querySelector('[data-k=type]').onchange=upd; box.querySelector('[data-k=val]').oninput=upd; amt.addEventListener('input',upd); upd();
+  }
+  window.addEventListener('submit',function(e){
+    const f=e.target; if(!f||f.id!=='racExtendForm')return;
+    const box=f.querySelector('[data-kgd=ext]'); if(!box)return;
+    const v=Number(box.querySelector('[data-k=val]').value||0); if(!(v>0))return;
+    const g=Number((f.elements.amount||{}).value||0); const dsc=calcDisc(g,box.querySelector('[data-k=type]').value,v);
+    if(dsc>g){e.preventDefault();e.stopImmediatePropagation();alert('İskonto uzatma tutarını aşamaz.');return}
+    const contract=((document.querySelector('#racExtendModal .rac-summary .card b')||{}).textContent||'').trim();
+    const R0=(db.rentals||[]).find(x=>String(x.contract)===contract);
+    const totBefore=R0?Number(R0.total||0):0;
+    const before=(db.ledger||[]).length;
+    setTimeout(()=>{
+      if(!((db.ledger||[]).length>before)||dsc<=0||!contract)return;
+      const L=db.ledger.slice(before).reverse().find(x=>x.contract===contract&&Number(x.debit)>0);
+      if(L){ L.grossDebit=L.debit; L.discount=dsc; L.debit=r2(L.debit-dsc); L.description=(L.description||'')+' · iskonto −'+TL(dsc); }
+      const R=(db.rentals||[]).find(x=>String(x.contract)===contract);
+      if(R){ const delta=r2(Number(R.total||0)-totBefore); if(Math.abs(delta-g)<0.01) R.total=r2(totBefore+g-dsc); }
+      try{save('ledger');save('rentals')}catch(err){console.error(err)}
+    },1600);
+  },true);
+  setInterval(()=>{attachRental();attachExtension()},800);
+})();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
@@ -12216,7 +12396,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v60 · 08.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v64 · 10.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
