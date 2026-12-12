@@ -1253,6 +1253,19 @@ html.kg-dark .kg-cl .opts label{background:#0e1a30;color:#e6eef8;border-color:#2
 .kg-cl .opts input{accent-color:#00b8d9}
 .kg-cl .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
 @media (max-width:640px){.kg-cl .it{grid-template-columns:1fr}}
+</style><style>
+.kg-md{position:fixed;inset:0;background:rgba(8,14,28,.55);z-index:9980;display:flex;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto}
+.kg-md .box{background:#fff;border-radius:16px;max-width:900px;width:100%;padding:18px;color:#0f1d2e;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+html.kg-dark .kg-md .box{background:#121d33;color:#e6eef8}
+.kg-md table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+.kg-md th{text-align:left;background:#f5f8fc;padding:7px;font-size:11px;text-transform:uppercase}
+.kg-md td{padding:6px 7px;border-bottom:1px solid #eef2f7}
+.kg-md td.n{text-align:right;white-space:nowrap}
+.kg-md .grp{font-weight:800;margin:12px 0 2px;font-size:13px}
+.kg-md .pri{border:none;background:linear-gradient(90deg,#00b8d9,#7c3aed);color:#fff;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
+.kg-md .btn2{border:1px solid #d6dde6;background:#fff;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;color:inherit}
+html.kg-dark .kg-md .btn2{background:#18263f;border-color:#2a3d62}
+.kg-mdb{border:1px dashed #d6a0a0;background:#fff8f8;color:#8c2d2d;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;margin:6px 0}
 </style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
@@ -12131,9 +12144,7 @@ window.addEventListener('click',function(e){
     const veh=(db.vehicles||[]).find(x=>x.plate===v.plate); if(!veh)return;
     const dup=(db.moves||[]).some(m=>m.plate===v.plate&&m.date===v.date&&m.category===v.category&&Number(m.expense)===Number(v.amount)&&m.autoOto);
     if(!dup){
-      db.moves=db.moves||[];
-      db.moves.push({date:v.date,plate:v.plate,type:'Gider',category:v.category,description:v.description,code:v.code||'',document:'',income:0,expense:Number(v.amount||0),currency:v.currency||'TRY',autoOto:true});
-      try{save('moves')}catch(e){console.error(e)}
+      /* hareket kaydı uygulama tarafından zaten gelir/gider kaydından üretilir: ikinci kez yazılmaz */
     }
     if(v.category==='Muayene'&&!(veh.inspectionManualAt&&veh.inspectionManualAt>v.at)){veh.inspection=v.muaTarih||v.date}
     if(v.category==='Lastik değişimi'){veh.tireDate=v.date;veh.tireKm=veh.km||''}
@@ -12404,6 +12415,63 @@ document.addEventListener('change',function(e){
   window.kgBosTeslimFormu=printBlank;
   setInterval(panel,1200);
 })();
+</script><script id="rc-mukerrer">
+(function(){
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const TL=n=>(Number(n)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺';
+  const act=x=>x&&x.status!=='İptal'&&!x.cancelledAt;
+  const k=(...a)=>a.map(v=>String(v==null?'':v)).join('|');
+  function scan(){
+    const groups=[];
+    // 1) Tahsilat bağlı plaka gelirleri: karşılığı olmayan veya fazla olanlar
+    const inc=(db.income||[]).filter(x=>act(x)&&x.tahsilatLink);
+    const lg=(db.ledger||[]).filter(x=>act(x)&&Number(x.credit)>0);
+    const used=new Set();
+    const orph=[];
+    inc.forEach(x=>{
+      const m=lg.find(l=>!used.has(l._id)&&l.code===x.tahsilatCode&&Math.abs(Number(l.credit)-Number(x.amount))<0.01&&String(l.date).slice(0,10)===String(x.date).slice(0,10));
+      if(m)used.add(m._id); else orph.push(x);
+    });
+    if(orph.length)groups.push({title:'Karşılığı olmayan tahsilat plaka gelirleri',items:orph.map(x=>({src:'income',ref:x,label:[x.date,x.plate,x.description,TL(x.amount)].join(' · ')}))});
+    // 2) Aynı gelir/gider kaydının tekrarları (plaka + tarih + tutar + kategori + tür)
+    const seen={};const dup=[];
+    (db.income||[]).filter(x=>act(x)&&!x.tahsilatLink).forEach(x=>{
+      const key=k('i',x.type,x.plate,String(x.date).slice(0,10),Number(x.amount).toFixed(2),x.category,(x.description||'').trim().toLowerCase());
+      if(seen[key])dup.push({src:'income',ref:x,label:[x.date,x.plate,x.type,x.category,x.description,TL(x.amount)].join(' · ')}); else seen[key]=x;
+    });
+    if(dup.length)groups.push({title:'Tekrar eden gelir / gider kayıtları',items:dup});
+    // 3) Aynı tahsilatın tekrarı (cari)
+    const sl={};const ld=[];
+    lg.forEach(x=>{const key=k(x.code,String(x.date).slice(0,10),Number(x.credit).toFixed(2),x.method,(x.description||'').trim().toLowerCase());if(sl[key])ld.push({src:'ledger',ref:x,label:[x.date,x.code,x.description,TL(x.credit)].join(' · ')});else sl[key]=x});
+    if(ld.length)groups.push({title:'Tekrar eden cari tahsilatlar',items:ld});
+    return groups;
+  }
+  function show(){
+    const old=document.getElementById('kgMd');if(old)old.remove();
+    const g=scan();
+    const d=document.createElement('div');d.className='kg-md';d.id='kgMd';
+    const body=g.length?g.map((gr,gi)=>'<div class="grp">'+esc(gr.title)+' ('+gr.items.length+')</div><table><tr><th style="width:30px"></th><th>Kayıt</th></tr>'+gr.items.map((it,ii)=>'<tr><td><input type="checkbox" data-g="'+gi+'" data-i="'+ii+'" checked></td><td>'+esc(it.label)+'</td></tr>').join('')+'</table>').join(''):'<div>Mükerrer kayıt bulunamadı.</div>';
+    d.innerHTML='<div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">Mükerrer hareket taraması</b><button class="btn2" type="button" id="mdX">Kapat</button></div><div style="font-size:12.5px;opacity:.8;margin-top:4px">Kayıtlar silinmez, "İptal" olarak işaretlenir ve toplamlara girmez. İşaretini kaldırdığınız kayıtlar dokunulmaz.</div>'+body+(g.length?'<div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="pri" type="button" id="mdGo">Seçilenleri iptal et</button></div>':'')+'</div>';
+    document.body.appendChild(d);
+    d.querySelector('#mdX').onclick=()=>d.remove();
+    const go=d.querySelector('#mdGo'); if(go)go.onclick=()=>{
+      let n=0;const ci=new Set(),cl=new Set();
+      d.querySelectorAll('input[type=checkbox]:checked').forEach(c=>{const it=g[+c.dataset.g].items[+c.dataset.i];
+        it.ref.status='İptal';it.ref.cancelledAt=new Date().toISOString();it.ref.cancelReason='mükerrer / karşılıksız (temizlik)';n++;
+        if(it.src==='income')ci.add(1);else cl.add(1);});
+      try{if(ci.size)save('income');if(cl.size)save('ledger')}catch(e){console.error(e)}
+      d.remove(); alert(n+' kayıt iptal edildi.');
+      try{render()}catch(e){}
+    };
+  }
+  function btn(){
+    const sec=document.getElementById('income'); if(!sec||document.getElementById('kgMdB'))return;
+    const h=sec.querySelector('h1'); if(!h)return;
+    const b=document.createElement('button');b.id='kgMdB';b.type='button';b.className='kg-mdb';b.textContent='🧹 Mükerrer hareketleri tara';
+    b.onclick=show; h.insertAdjacentElement('afterend',b);
+  }
+  setInterval(btn,1500);
+})();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
@@ -12509,7 +12577,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v67 · 10.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v68 · 10.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -12993,7 +13061,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v67',D='10.12.2026';
+  var V='v68',D='10.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
