@@ -12436,13 +12436,13 @@ document.addEventListener('change',function(e){
     // 2) Aynı gelir/gider kaydının tekrarları (plaka + tarih + tutar + kategori + tür)
     const seen={};const dup=[];
     (db.income||[]).filter(x=>act(x)&&!x.tahsilatLink).forEach(x=>{
-      const key=k('i',x.type,x.plate,String(x.date).slice(0,10),Number(x.amount).toFixed(2),x.category,(x.description||'').trim().toLowerCase());
+      const key=k('i',x.type,x.plate,String(x.date).slice(0,10),Number(x.amount).toFixed(2),x.category);
       if(seen[key])dup.push({src:'income',ref:x,label:[x.date,x.plate,x.type,x.category,x.description,TL(x.amount)].join(' · ')}); else seen[key]=x;
     });
     if(dup.length)groups.push({title:'Tekrar eden gelir / gider kayıtları',items:dup});
     // 3) Aynı tahsilatın tekrarı (cari)
     const sl={};const ld=[];
-    lg.forEach(x=>{const key=k(x.code,String(x.date).slice(0,10),Number(x.credit).toFixed(2),x.method,(x.description||'').trim().toLowerCase());if(sl[key])ld.push({src:'ledger',ref:x,label:[x.date,x.code,x.description,TL(x.credit)].join(' · ')});else sl[key]=x});
+    lg.forEach(x=>{const key=k(x.code,String(x.date).slice(0,10),Number(x.credit).toFixed(2),x.method,x.contract||'');if(sl[key])ld.push({src:'ledger',ref:x,label:[x.date,x.code,x.description,TL(x.credit)].join(' · ')});else sl[key]=x});
     if(ld.length)groups.push({title:'Tekrar eden cari tahsilatlar',items:ld});
     return groups;
   }
@@ -12514,7 +12514,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
     rowsOf('rentals').filter(r=>r.plate===p&&isLive(r)).forEach(r=>{
       ev.push({date:r.start||'',tur:'Kiralama',desc:(r.contract||'')+' · '+custName(r.code),gelir:toTL(r.total,r.currency),gider:0});
     });
-    rowsOf('income').filter(x=>x.plate===p).forEach(x=>{
+    rowsOf('income').filter(x=>x.plate===p&&x.status!=='İptal'&&!x.cancelledAt).forEach(x=>{
       const a=toTL(x.amount,x.currency);
       if(x.type==='Gelir'){ if(!dupOK(x))return; ev.push({date:x.date||'',tur:'Gelir',desc:(x.category?x.category+' · ':'')+(x.description||''),gelir:a,gider:0}); }
       else if(x.type==='Gider'){ ev.push({date:x.date||'',tur:'Gider',desc:(x.category?x.category+' · ':'')+(x.description||''),gelir:0,gider:a}); }
@@ -12577,7 +12577,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v68 · 10.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v69 · 10.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13061,7 +13061,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v68',D='10.12.2026';
+  var V='v69',D='10.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
