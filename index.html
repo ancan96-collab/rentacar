@@ -1241,6 +1241,18 @@ html.kg-dark .kg-disc .out{color:#f5d98a}
 </style><style>
 /* v66: HGSBekle satırları gelir/gider listelerinde görünmez */
 tr[data-kg-hgsbekle]{display:none!important}
+</style><style>
+/* --- v67: teslim/iade kontrol listesi (elle işaretleme) ve boş form yazdırma --- */
+.kg-cl{border:1px solid #d9e3ef;border-radius:14px;padding:12px 14px;margin:10px 0;background:#fbfdff}
+html.kg-dark .kg-cl{background:#121d33;border-color:#24365a;color:#e6eef8}
+.kg-cl h4{margin:0 0 6px;font-size:14.5px}
+.kg-cl .it{display:grid;grid-template-columns:200px 1fr;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed #e3eaf3;font-size:13.5px}
+.kg-cl .opts{display:flex;gap:6px;flex-wrap:wrap}
+.kg-cl .opts label{display:inline-flex;align-items:center;gap:4px;border:1px solid #d6dde6;border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer;background:#fff;color:#0f1d2e}
+html.kg-dark .kg-cl .opts label{background:#0e1a30;color:#e6eef8;border-color:#2a3d62}
+.kg-cl .opts input{accent-color:#00b8d9}
+.kg-cl .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+@media (max-width:640px){.kg-cl .it{grid-template-columns:1fr}}
 </style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
@@ -12333,6 +12345,65 @@ document.addEventListener('change',function(e){
   }
   setInterval(move,1500);
 })();
+</script><script id="rc-teslim-kontrol">
+(function(){
+  const ITEMS=[
+    ['fuel','Yakıt seviyesi',['Boş','1/4','1/2','3/4','Dolu']],
+    ['outside','Dış temizlik',['İyi','Orta','Kirli']],
+    ['inside','İç temizlik',['İyi','Orta','Kirli']],
+    ['body','Kaporta / boya',['Hasarsız','Mevcut hasar var','Yeni hasar var']],
+    ['tires','Lastik durumu',['İyi','Kontrol gerekli','Hasarlı']],
+    ['registration','Ruhsat',['Var','Yok']],
+    ['spare','Stepne',['Var','Yok','Uygulanmaz']],
+    ['repairKit','Lastik tamir kiti',['Var','Yok','Uygulanmaz']],
+    ['tools','Kriko / bijon anahtarı',['Var','Yok','Uygulanmaz']],
+    ['hgs','HGS etiketi / cihazı',['Var','Yok']],
+    ['customerApproval','Müşteri teyidi',['Onaylandı','İmza bekleniyor','Şerh koydu']]
+  ];
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function panel(){
+    const f=document.getElementById('rentalCheckForm'); if(!f||document.getElementById('kgCL'))return;
+    const box=document.createElement('div');box.className='kg-cl';box.id='kgCL';
+    box.innerHTML='<h4>✅ Kontrol listesi (araç başında elle işaretleyin)</h4><div style="font-size:12.5px;color:#4a5565;margin-bottom:6px">Kağıt formu doldurduktan sonra buradan işaretleyin. "Forma aktar ve kaydet" ile kayıt yapılır.</div>'+
+      ITEMS.map(it=>'<div class="it" data-k="'+it[0]+'"><span>'+esc(it[1])+'</span><div class="opts">'+it[2].map(o=>'<label><input type="checkbox" data-v="'+esc(o)+'"> '+esc(o)+'</label>').join('')+'</div></div>').join('')+
+      '<div class="acts"><button class="btn" type="button" id="clClear">Temizle</button><button class="btn" type="button" id="clBlank">🖨 Boş formu yazdır</button><button class="btn primary" type="button" id="clSave">Forma aktar ve kaydet</button></div>';
+    f.insertAdjacentElement('beforebegin',box);
+    // Tek seçim: aynı satırda yalnızca bir kutu işaretli kalsın
+    box.addEventListener('change',e=>{
+      const cb=e.target; if(cb.type!=='checkbox')return;
+      if(cb.checked){ cb.closest('.it').querySelectorAll('input').forEach(x=>{if(x!==cb)x.checked=false}) }
+    });
+    box.querySelector('#clClear').onclick=()=>box.querySelectorAll('input').forEach(x=>x.checked=false);
+    box.querySelector('#clBlank').onclick=printBlank;
+    box.querySelector('#clSave').onclick=()=>{
+      const missing=[];
+      ITEMS.forEach(it=>{
+        const row=box.querySelector('[data-k="'+it[0]+'"]');
+        const c=[...row.querySelectorAll('input:checked')][0];
+        if(c){ if(f.elements[it[0]]) f.elements[it[0]].value=c.dataset.v; }
+        else missing.push(it[1]);
+      });
+      if(missing.length && !confirm('İşaretlenmemiş kontrol var: '+missing.join(', ')+'. Yine de kaydedilsin mi?')) return;
+      if(!f.reportValidity()){ return }
+      f.requestSubmit();
+    };
+  }
+  function printBlank(){
+    const rows=ITEMS.map(it=>'<tr><td class="l">'+esc(it[1])+'</td><td>'+it[2].map(o=>'☐ '+esc(o)).join('&nbsp;&nbsp;&nbsp;')+'</td></tr>').join('');
+    const html='<!doctype html><html><head><meta charset="utf-8"><title>Teslim / iade formu (boş)</title><style>@page{size:A4;margin:12mm}body{font-family:Arial,sans-serif;font-size:12px;color:#000}h1{font-size:18px;margin:0 0 4px}.sub{color:#444;margin-bottom:10px}table{width:100%;border-collapse:collapse;margin-top:6px}td{border:1px solid #888;padding:6px 7px;vertical-align:top}td.l{width:34%;font-weight:bold;background:#f2f2f2}.line td{height:26px}.box{border:1px solid #888;height:150px;margin-top:8px;position:relative}.sig td{height:60px}</style></head><body>'+
+      '<h1>ARAÇ TESLİM / İADE KONTROL FORMU</h1><div class="sub">İşlem türü: ☐ Teslim &nbsp;&nbsp; ☐ İade</div>'+
+      '<table><tr><td class="l">Sözleşme no</td><td></td><td class="l">Tarih / saat</td><td></td></tr><tr><td class="l">Plaka</td><td></td><td class="l">Marka / model</td><td></td></tr><tr><td class="l">Müşteri / ünvan</td><td colspan="3"></td></tr><tr><td class="l">Kilometre</td><td></td><td class="l">Telefon</td><td></td></tr></table>'+
+      '<table style="margin-top:10px">'+rows+'</table>'+
+      '<div style="margin-top:10px;font-weight:bold">Hasar / eksik açıklaması (şekil üzerinde işaretleyin)</div><div class="box"></div>'+
+      '<div style="margin-top:8px;font-weight:bold">Genel not</div><div class="box" style="height:70px"></div>'+
+      '<table class="sig" style="margin-top:14px"><tr><td class="l">Teslim eden / alan personel</td><td></td><td class="l">Müşteri imzası</td><td></td></tr></table>'+
+      '<script>window.onload=function(){window.print()}<\/script></body></html>';
+    const w=window.open('','_blank'); if(!w){alert('Pop-up engellendi. Tarayıcıda açılır pencereye izin verin.');return}
+    w.document.open(); w.document.write(html); w.document.close();
+  }
+  window.kgBosTeslimFormu=printBlank;
+  setInterval(panel,1200);
+})();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
@@ -12438,7 +12509,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v66 · 10.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v67 · 10.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -12922,7 +12993,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v66',D='10.12.2026';
+  var V='v67',D='10.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
