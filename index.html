@@ -12423,16 +12423,11 @@ document.addEventListener('change',function(e){
   const k=(...a)=>a.map(v=>String(v==null?'':v)).join('|');
   function scan(){
     const groups=[];
-    // 1) Tahsilat bağlı plaka gelirleri: karşılığı olmayan veya fazla olanlar
-    const inc=(db.income||[]).filter(x=>act(x)&&x.tahsilatLink);
-    const lg=(db.ledger||[]).filter(x=>act(x)&&Number(x.credit)>0);
-    const used=new Set();
-    const orph=[];
-    inc.forEach(x=>{
-      const m=lg.find(l=>!used.has(l._id)&&l.code===x.tahsilatCode&&Math.abs(Number(l.credit)-Number(x.amount))<0.01&&String(l.date).slice(0,10)===String(x.date).slice(0,10));
-      if(m)used.add(m._id); else orph.push(x);
-    });
-    if(orph.length)groups.push({title:'Karşılığı olmayan tahsilat plaka gelirleri',items:orph.map(x=>({src:'income',ref:x,label:[x.date,x.plate,x.description,TL(x.amount)].join(' · ')}))});
+    // 1) Tahsilat bağlı plaka gelirleri: aynı plaka, tarih, tutar ve cari için birden fazla kayıt varsa tekrardır (ilki tutulur)
+    const tl=(db.income||[]).filter(x=>act(x)&&x.tahsilatLink);
+    const tg={};const tlDup=[];
+    tl.forEach(x=>{const key=k('t',x.plate,String(x.date).slice(0,10),Number(x.amount).toFixed(2),x.tahsilatCode||'');if(tg[key])tlDup.push({src:'income',ref:x,label:[x.date,x.plate,x.description,TL(x.amount)].join(' · ')});else tg[key]=x});
+    if(tlDup.length)groups.push({title:'Tekrar eden tahsilat plaka gelirleri',items:tlDup});
     // 2) Aynı gelir/gider kaydının tekrarları (plaka + tarih + tutar + kategori + tür)
     const seen={};const dup=[];
     (db.income||[]).filter(x=>act(x)&&!x.tahsilatLink).forEach(x=>{
@@ -12440,10 +12435,7 @@ document.addEventListener('change',function(e){
       if(seen[key])dup.push({src:'income',ref:x,label:[x.date,x.plate,x.type,x.category,x.description,TL(x.amount)].join(' · ')}); else seen[key]=x;
     });
     if(dup.length)groups.push({title:'Tekrar eden gelir / gider kayıtları',items:dup});
-    // 3) Aynı tahsilatın tekrarı (cari)
-    const sl={};const ld=[];
-    lg.forEach(x=>{const key=k(x.code,String(x.date).slice(0,10),Number(x.credit).toFixed(2),x.method,x.contract||'');if(sl[key])ld.push({src:'ledger',ref:x,label:[x.date,x.code,x.description,TL(x.credit)].join(' · ')});else sl[key]=x});
-    if(ld.length)groups.push({title:'Tekrar eden cari tahsilatlar',items:ld});
+    // Cari tahsilatlar otomatik taranmaz: aynı gün aynı tutarda birden fazla gerçek tahsilat olabilir.
     return groups;
   }
   function show(){
@@ -12577,7 +12569,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v69 · 10.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v70 · 10.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13061,7 +13053,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v69',D='10.12.2026';
+  var V='v70',D='10.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
