@@ -8073,7 +8073,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     const hgsRange=()=>{
       const f=fromI.value,t=toI.value;
       if(!f||!t||f>t)return null;
-      return (db.income||[]).filter(x=>x&&(x.category==='HGS'||x.hgsKey)&&x.plate===r.plate&&window.kgHgsInFile&&window.kgHgsInFile(x,fsel.value)&&String(x.date||'')>=f&&String(x.date||'')<=t)
+      return (db.income||[]).filter(x=>x&&(x.category==='HGS'||x.hgsKey)&&x.plate===r.plate&&x.status!=='İptal'&&!x.cancelledAt&&(!fsel.value||!(db.income||[]).some(y=>y.plate===r.plate&&window.kgHgsInFile&&window.kgHgsInFile(y,fsel.value))||(window.kgHgsInFile&&window.kgHgsInFile(x,fsel.value)))&&String(x.date||'')>=f&&String(x.date||'')<=t)
         .sort((a,b)=>String((a.date||'')+(a.hgsTime||'')).localeCompare(String((b.date||'')+(b.hgsTime||''))));
     };
     const hgsSelected=()=>{
@@ -8113,7 +8113,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     fsel.addEventListener('change',()=>{
       hgsOff.clear();
       const ds=(db.income||[]).filter(x=>x&&x.plate===r.plate&&window.kgHgsInFile(x,fsel.value)).map(x=>String(x.date||'')).sort();
-      if(ds.length){const st=String(r.start||'').slice(0,10);fromI.value=(st&&ds[0]<st)?st:ds[0];toI.value=ds[ds.length-1]}
+      if(ds.length){const st=String(r.start||'').slice(0,10);if(!fromI.value)fromI.value=(st&&ds[0]<st)?st:ds[0];if(!toI.value)toI.value=ds[ds.length-1]}
       drawHgs();updTotals();
     });
     byId('racHgsFile').addEventListener('change',async e=>{
@@ -8129,8 +8129,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
         const ds=all.filter(x=>!x.free).map(x=>x.date).sort();
         if(ds.length){
           const st=String(r.start||'').slice(0,10);
-          fromI.value=(st&&ds[0]<st)?st:ds[0];
-          toI.value=ds[ds.length-1];
+          if(!fromI.value)fromI.value=(st&&ds[0]<st)?st:ds[0];if(!toI.value)toI.value=ds[ds.length-1];
         }
         msg.textContent=res.add+' geçiş eklendi, '+res.skip+' mükerrer atlandı, '+res.free+' ücretsiz kayıt.'+(info.length?' ('+info.join(' · ')+')':' Dosyada “Karayolları / Özel otoyol” sayfası bulunamadı.')+(ds.length?' Tarih aralığı rapora göre ayarlandı; gerekirse değiştirin.':'');
         drawHgs();updTotals();
@@ -12336,7 +12335,7 @@ document.addEventListener('change',function(e){
   function stage(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
   function move(){
     if(typeof db==='undefined'||!db||!Array.isArray(db.income))return;
-    const bad=db.income.filter(x=>x&&x.type==='HGSBekle');
+    const bad=db.income.filter(x=>x&&x.type==='HGSBekle'&&!Array.isArray(x.hgsFiles));
     if(!bad.length)return;
     const st=stage();
     const seen=new Set();
@@ -12350,7 +12349,7 @@ document.addEventListener('change',function(e){
       (st[plate]=st[plate]||[]).push({key:key,date:x.date||'',time:x.hgsTime||'',road:String(x.description||'').replace(/^HGS · /,''),from:'',to:'',amount:Number(x.amount||0),plate:plate});
     });
     try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
-    db.income=db.income.filter(x=>!(x&&x.type==='HGSBekle'));
+    db.income=db.income.filter(x=>!(x&&x.type==='HGSBekle'&&!Array.isArray(x.hgsFiles)));
     try{save('income')}catch(e){console.error(e)}
     try{render()}catch(e){}
   }
@@ -12464,6 +12463,21 @@ document.addEventListener('change',function(e){
   }
   setInterval(btn,1500);
 })();
+</script><script id="rc-hgs-detay">
+(function(){
+  function fix(){
+    document.querySelectorAll('#racHgsList').forEach(el=>{
+      const tb=el.querySelector('table'); if(!tb)return;
+      if(!el.querySelector('[data-kg-hgs-det]')){
+        const b=document.createElement('button');b.type='button';b.dataset.kgHgsDet='1';b.className='btn';b.style.cssText='margin:6px 0';b.textContent='Detay göster (geçiş listesi)';
+        b.onclick=()=>{const open=tb.style.display!=='none';tb.style.display=open?'none':'';b.textContent=open?'Detay göster (geçiş listesi)':'Detayı gizle'};
+        tb.style.display='none';
+        el.insertBefore(b,el.firstChild);
+      }
+    });
+  }
+  setInterval(fix,600);
+})();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
@@ -12569,7 +12583,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v70 · 10.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v71 · 10.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13053,7 +13067,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v70',D='10.12.2026';
+  var V='v71',D='10.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
