@@ -12577,7 +12577,105 @@ document.addEventListener('change',function(e){
     }
   },400);
 })();
-</script><script id="rc-override-openvh">
+</script><script id="rc-seri-takip">
+(function(){
+  const KEY='kg_seri_v75';
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const DEF={
+    sozlesme:{ad:'Sözleşme no',yil:true,pad:7,start:100,kural:'Yıl (4 hane) + 7 hane sıra',ornek:'20260000100'},
+    tahsilat:{ad:'Tahsilat (makbuz) no',yil:true,pad:6,start:100,kural:'Yıl (4 hane) + 6 hane sıra',ornek:'2026000100'},
+    faturali:{ad:'Faturalı tahsilat no',yil:false,pad:5,start:301,kural:'5 hane sıra (yıl yok)',ornek:'00301'}
+  };
+  function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
+  function store(o){try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+  function def(k){const o=load();return Object.assign({},DEF[k],(o.def||{})[k]||{})}
+  // Kullanılmış numaralar (veritabanından)
+  function usedList(k){
+    if(k==='sozlesme') return (db.rentals||[]).map(r=>String(r.contract||'').trim());
+    return (db.ledger||[]).map(x=>String(x.receiptNo||'').trim());
+  }
+  function matches(k,val,year){
+    const d=def(k);
+    if(!/^\d+$/.test(val))return false;
+    if(d.yil) return val.length===4+d.pad && val.startsWith(String(year));
+    return val.length===d.pad;
+  }
+  function seqOf(k,val){const d=def(k);return Number(d.yil?val.slice(4):val)}
+  function peek(k,year){
+    const d=def(k), o=load(), cnt=(o.cnt||{})[k+(d.yil?':'+year:'')];
+    const used=new Set(usedList(k).filter(v=>matches(k,v,year)));
+    let maxU=0; used.forEach(v=>{maxU=Math.max(maxU,seqOf(k,v))});
+    let n=Math.max(Number(cnt)||0, d.start, maxU+1);
+    let s;
+    do{ s=(d.yil?String(year):'')+String(n).padStart(d.pad,'0'); if(used.has(s)) n++; }while(used.has(s));
+    return {n:n,val:s};
+  }
+  function next(k,year){
+    const r=peek(k,year), o=load();
+    o.cnt=o.cnt||{}; o.cnt[k+(def(k).yil?':'+year:'')]=r.n+1; store(o);
+    return r.val;
+  }
+  // Mevcut üretim fonksiyonlarını yeni seri kurallarına bağla
+  function yearOfForm(){const f=document.getElementById('rentalForm');const v=f&&f.elements.startDT?f.elements.startDT.value:'';const y=v?Number(v.slice(0,4)):NaN;return isNaN(y)?new Date().getFullYear():y}
+  window.nextContractNo=function(){return next('sozlesme',yearOfForm())};
+  window.nextCollectionNo=function(){return next('tahsilat',new Date().getFullYear())};
+  window.nextInvoiceCollectionNo=function(){return next('faturali',0)};
+  // Çakışma kontrolü
+  function conflicts(){
+    const out=[];
+    const cnt={};
+    (db.rentals||[]).forEach(r=>{const c=String(r.contract||'').trim();if(c)cnt[c]=(cnt[c]||[]).concat([r])});
+    Object.keys(cnt).forEach(c=>{if(cnt[c].length>1)out.push('Sözleşme no çakışıyor: '+c+' ('+cnt[c].length+' kayıt)')});
+    const rc={};
+    (db.ledger||[]).forEach(x=>{const c=String(x.receiptNo||'').trim();if(c)rc[c]=(rc[c]||0)+1});
+    Object.keys(rc).forEach(c=>{if(rc[c]>1)out.push('Tahsilat/makbuz no çakışıyor: '+c+' ('+rc[c]+' kayıt)')});
+    return out;
+  }
+  function panel(){
+    const st=document.getElementById('settings'); if(!st||document.getElementById('kgSeri'))return;
+    const anchor=document.getElementById('kgKabis')||st.querySelector('h1'); if(!anchor)return;
+    const yr=new Date().getFullYear();
+    const d=document.createElement('div');d.id='kgSeri';d.className='kg-kb';
+    d.style.cssText='margin:14px 0;background:#fff;border:1px solid #d9e3ef;border-radius:16px;padding:16px;color:#0f1d2e';
+    const rowFor=k=>{const df=def(k);const p=peek(k,df.yil?yr:0);
+      return '<tr><td><b>'+esc(df.ad)+'</b><div style="font-size:11.5px;color:#4a5565">'+esc(df.kural)+'</div></td>'+
+      '<td><label style="font-size:12px">Başlangıç <input type="number" data-k="'+k+'" data-f="start" value="'+df.start+'" style="width:90px"></label></td>'+
+      '<td><label style="font-size:12px">Basamak <input type="number" data-k="'+k+'" data-f="pad" value="'+df.pad+'" style="width:70px"></label></td>'+
+      '<td><label style="font-size:12px"><input type="checkbox" data-k="'+k+'" data-f="yil" '+(df.yil?'checked':'')+'> Yıl bazlı</label></td>'+
+      '<td style="font-family:monospace"><b>'+esc(p.val)+'</b><div style="font-size:11px;color:#4a5565">örnek: '+esc(df.ornek)+'</div></td></tr>';};
+    const cf=conflicts();
+    d.innerHTML='<h3 style="margin:0 0 4px;font-size:16.5px">🔢 Seri no takibi</h3>'+
+      '<div style="font-size:12.5px;color:#4a5565">Sıra numaraları otomatik üretilir. Sistem, veritabanındaki en son numarayı ve girdiğiniz başlangıç değerini karşılaştırıp bir sonraki boş numarayı verir. Yıl bazlı seriler her yıl kendi sıra numarasıyla başlar.</div>'+
+      '<table style="width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px"><tr><th style="text-align:left">Seri</th><th>Başlangıç</th><th>Basamak</th><th>Yıl</th><th>Sonraki no</th></tr>'+['sozlesme','tahsilat','faturali'].map(rowFor).join('')+'</table>'+
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn primary" data-a="save">Seri ayarlarını kaydet</button><button type="button" class="btn" data-a="chk">Çakışmaları kontrol et</button></div>'+
+      '<div id="kgSeriOut" style="margin-top:10px;font-size:13px">'+(cf.length?'<div style="color:#b35c00;font-weight:700">⚠ '+cf.length+' çakışma bulundu:</div><ul>'+cf.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<div style="color:#17683a">Seri numaralarında çakışma yok.</div>')+'</div>';
+    anchor.insertAdjacentElement('afterend',d);
+    d.querySelector('[data-a=save]').onclick=()=>{
+      const o=load(); o.def=o.def||{};
+      d.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k,f=el.dataset.f;o.def[k]=o.def[k]||{};
+        if(f==='start')o.def[k].start=Math.max(0,Number(el.value)||0);
+        if(f==='pad')o.def[k].pad=Math.max(1,Number(el.value)||1);
+        if(f==='yil')o.def[k].yil=el.checked;});
+      store(o); alert('Seri ayarları kaydedildi.'); d.remove(); panel();
+    };
+    d.querySelector('[data-a=chk]').onclick=()=>{d.remove();panel();document.getElementById('kgSeri')&&document.getElementById('kgSeri').scrollIntoView({behavior:'smooth'})};
+  }
+  setInterval(panel,1500);
+})();
+</script>
+<script id="rc-hgs-rehber">
+(function(){
+  function guide(){
+    const box=document.getElementById('hg46'); if(!box||document.getElementById('kgHgsRehber'))return;
+    const g=document.createElement('div');g.id='kgHgsRehber';
+    g.style.cssText='margin:0 0 10px;padding:12px 14px;border-radius:14px;background:#eef9ff;border:1px solid #bde3f5;font-size:13px;line-height:1.6;color:#0f1d2e';
+    g.innerHTML='<b style="font-size:14px">HGS nasıl kullanılır?</b><br>① Plaka seçin. ② HGS dosyasını (xlsx ya da csv) yükleyin. ③ Döküm türünü (ay, tarih aralığı, kiralama dönemi) ve tarihi seçip <b>Göster</b>e basın. ④ Toplamı görün, istiyorsanız <b>Detay göster</b> ile geçişleri açın. ⑤ Müşteriye borç ya da gider kaydını ilgili düğmeden yapın.<br><span style="color:#4a5565">Yüklemek kayıt oluşturmaz; kayıt yalnızca siz borç ya da gider düğmesine bastığınızda oluşur.</span>';
+    box.insertAdjacentElement('beforebegin',g);
+  }
+  setInterval(guide,1500);
+})();
+</script>
+<script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
 <style id="rc-vb-css">.rc-vb{font:inherit;font-size:13px;padding:5px 10px;border:1px solid #17324d;border-radius:8px;background:#fff;color:#17324d;cursor:pointer;margin:2px}.rc-vb:hover{background:#17324d;color:#fff}</style>
@@ -12682,7 +12780,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v74 · 16.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v75 · 16.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13166,7 +13264,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v74',D='16.12.2026';
+  var V='v75',D='16.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
