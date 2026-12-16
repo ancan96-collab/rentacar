@@ -1266,6 +1266,24 @@ html.kg-dark .kg-md .box{background:#121d33;color:#e6eef8}
 .kg-md .btn2{border:1px solid #d6dde6;background:#fff;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;color:inherit}
 html.kg-dark .kg-md .btn2{background:#18263f;border-color:#2a3d62}
 .kg-mdb{border:1px dashed #d6a0a0;background:#fff8f8;color:#8c2d2d;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;margin:6px 0}
+</style><style>
+/* --- v72: KABİS paneli (aktif) --- */
+.kg-kb{margin:14px 0;background:#fff;border:1px solid #d9e3ef;border-radius:16px;padding:16px;box-shadow:0 6px 18px rgba(16,40,70,.06);color:#0f1d2e}
+html.kg-dark .kg-kb{background:#121d33;color:#e6eef8;border-color:#24365a}
+.kg-kb h3{margin:0 0 4px;font-size:16.5px}
+.kg-kb .muted{font-size:12.5px;color:#4a5565}
+.kg-kb .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.kg-kb input,.kg-kb select{min-height:38px;border:1px solid #d6dde6;border-radius:10px;padding:6px 10px;background:#fff;color:inherit}
+html.kg-dark .kg-kb input,html.kg-dark .kg-kb select{background:#0e1a30;border-color:#2a3d62;color:#eef5ff}
+.kg-kb table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+.kg-kb th{text-align:left;background:#f5f8fc;padding:7px;font-size:11px;text-transform:uppercase;color:#3d4b5f}
+html.kg-dark .kg-kb th{background:#1a2844;color:#cbd8ee}
+.kg-kb td{padding:6px 7px;border-bottom:1px solid #eef2f7;vertical-align:top}
+.kg-kb .ok{color:#17683a;font-weight:800}.kg-kb .miss{color:#b35c00;font-weight:700}
+.kg-kb .pri{border:none;background:linear-gradient(90deg,#00b8d9,#7c3aed);color:#fff;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
+.kg-kb .btn2{border:1px solid #d6dde6;background:#fff;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;color:inherit}
+html.kg-dark .kg-kb .btn2{background:#18263f;border-color:#2a3d62}
+.kg-kb .pill{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 10px;background:#e6f4ea;color:#17683a}
 </style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
@@ -12478,6 +12496,69 @@ document.addEventListener('change',function(e){
   }
   setInterval(fix,600);
 })();
+</script><script id="rc-kabis-panel">
+(function(){
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const rows=k=>((typeof db!=='undefined'&&db[k])||[]).filter(x=>x);
+  const TL=n=>(Number(n)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺';
+  const today=()=>new Date().toISOString().slice(0,10);
+  const KEY='kg_kabis_durum';
+  let st={}; try{st=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){st={}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+  function missing(r){
+    const c=rows('customers').find(x=>x.code===r.code)||{};
+    const v=rows('vehicles').find(x=>x.plate===r.plate)||{};
+    const m=[];
+    if(!(c.tcNo||c.taxNo||c.tc)) m.push('Kimlik/vergi no');
+    if(c.type!=='Kurumsal'&&!c.licenseNo) m.push('Ehliyet no');
+    if(!c.phone) m.push('Telefon');
+    if(!r.plate) m.push('Plaka');
+    if(!v.plate) m.push('Araç kaydı');
+    if(!r.start||!r.end) m.push('Tarihler');
+    return m;
+  }
+  function list(from,to){
+    return rows('rentals').filter(r=>r.status!=='İptal'&&r.start&&r.end&&(!from||r.end>=from)&&(!to||r.start<=to))
+      .sort((a,b)=>String(a.start).localeCompare(String(b.start)));
+  }
+  function csv(items){
+    const H=['Sözleşme no','Plaka','Araç marka','Araç model','Müşteri kodu','Müşteri adı','Kimlik/vergi no','Telefon','Ehliyet no','Başlangıç','Bitiş','Günlük','Toplam','Eksik bilgi'];
+    const L=items.map(r=>{const c=rows('customers').find(x=>x.code===r.code)||{};const v=rows('vehicles').find(x=>x.plate===r.plate)||{};
+      return [r.contract,r.plate,v.brand||'',v.model||'',r.code,c.name||'',c.tcNo||c.taxNo||c.tc||'',c.phone||'',c.licenseNo||'',r.start,r.end,r.daily||'',r.total||'',missing(r).join(' / ')];});
+    return [H].concat(L).map(a=>a.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  }
+  function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+text],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+  function panel(){
+    const sec=document.getElementById('settings'); if(!sec||document.getElementById('kgKabis'))return;
+    const anchor=document.getElementById('kgModGrid')||sec.querySelector('h1'); if(!anchor)return;
+    const d=document.createElement('div');d.className='kg-kb';d.id='kgKabis';
+    const now=new Date(),first=now.toISOString().slice(0,8)+'01';
+    d.innerHTML='<h3>🚗 KABİS · Kiralık araç bildirimi <span class="pill">Aktif</span></h3>'+
+      '<div class="muted">KABİS girişi (kullanıcı adı ve şifre) bilgisayarınızdaki <b>RentACarss.KabisRegistrar.exe</b> kayıt programında yapılır. Bu web programı şifrenizi görmez, saklamaz. Burada sözleşmelerin bildirim hazırlığını takip eder, veri dosyasını indirir ve bildirim durumunu kaydedersiniz.</div>'+
+      '<div class="row"><label style="font-size:12.5px;font-weight:700">Başlangıç <input type="date" id="kbFrom" value="'+first+'"></label><label style="font-size:12.5px;font-weight:700">Bitiş <input type="date" id="kbTo" value="'+today()+'"></label><button class="btn2" type="button" id="kbShow">Listele</button><button class="btn2" type="button" id="kbCsv">⬇ Veri dosyası (CSV)</button></div>'+
+      '<div id="kbOut"></div>'+
+      '<div class="row"><span class="muted">Kayıt programını açmak için masaüstündeki <b>RentACarss_KabisRegistrar</b> kısayolunu kullanın.</span></div>';
+    anchor.insertAdjacentElement('afterend',d);
+    const draw=()=>{
+      const f=d.querySelector('#kbFrom').value,t=d.querySelector('#kbTo').value;
+      const items=list(f,t);
+      const ok=items.filter(r=>!missing(r).length).length;
+      d.querySelector('#kbOut').innerHTML='<div class="row"><span><b>'+items.length+'</b> sözleşme</span><span class="ok">'+ok+' tam</span><span class="miss">'+(items.length-ok)+' eksik bilgi</span></div>'+
+        (items.length?'<table><tr><th>Durum</th><th>Sözleşme</th><th>Plaka</th><th>Müşteri</th><th>Dönem</th><th>Eksik bilgi</th><th>Tarih / not</th></tr>'+items.map(r=>{
+          const m=missing(r); const k=r.contract; const s0=st[k]||{};
+          const c=rows('customers').find(x=>x.code===r.code)||{};
+          return '<tr><td><select data-s="'+esc(k)+'">'+['Bekliyor','Gönderildi','Hata'].map(x=>'<option'+((s0.status||(s0.done?'Gönderildi':'Bekliyor'))===x?' selected':'')+'>'+x+'</option>').join('')+'</select></td><td>'+esc(k)+'</td><td>'+esc(r.plate||'')+'</td><td>'+esc(c.name||r.code||'')+'</td><td>'+esc(r.start)+' – '+esc(r.end)+'</td><td class="'+(m.length?'miss':'ok')+'">'+(m.length?esc(m.join(', ')):'Tam')+'</td><td><input type="date" data-d="'+esc(k)+'" value="'+esc(s0.date||'')+'" style="margin-bottom:4px"><br><input data-n="'+esc(k)+'" value="'+esc(s0.note||'')+'" placeholder="Hata nedeni / not" style="width:180px"></td></tr>';
+        }).join('')+'</table>':'<div class="muted">Bu tarih aralığında sözleşme yok.</div>');
+      d.querySelectorAll('select[data-s]').forEach(sl=>sl.onchange=()=>{const k=sl.dataset.s;st[k]=Object.assign({},st[k]||{},{status:sl.value,done:sl.value==='Gönderildi',date:sl.value==='Gönderildi'?((st[k]||{}).date||today()):((st[k]||{}).date||'')});save();draw()});
+      d.querySelectorAll('input[data-n]').forEach(ni=>ni.onchange=()=>{const k=ni.dataset.n;st[k]=Object.assign({},st[k]||{},{note:ni.value});save()});
+      d.querySelectorAll('input[data-d]').forEach(di=>di.onchange=()=>{st[di.dataset.d]=Object.assign({},st[di.dataset.d]||{},{date:di.value,done:!!di.value});save();draw()});
+    };
+    d.querySelector('#kbShow').onclick=draw;
+    d.querySelector('#kbCsv').onclick=()=>{const f=d.querySelector('#kbFrom').value,t=d.querySelector('#kbTo').value;download('kabis-'+f+'-'+t+'.csv',csv(list(f,t)))};
+    draw();
+  }
+  setInterval(panel,1500);
+})();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
@@ -12583,7 +12664,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v71 · 10.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v73 · 16.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13067,7 +13148,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v71',D='10.12.2026';
+  var V='v73',D='16.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
