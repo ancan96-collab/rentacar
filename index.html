@@ -1454,17 +1454,6 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
   </div><div class="actions"><button class="btn primary">Banka / POS hesabı ekle</button></div></form>
   <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>HESAP</th><th>BANKA</th><th>ŞUBE</th><th>TÜR</th><th>PARA BİRİMİ</th><th>KOD / SON 4</th><th>DURUM</th><th></th></tr></thead><tbody id="bankAccountRows"></tbody></table></div>
 </div>
-<div class="panel"><div class="head"><h2>Belge numara serileri</h2></div>
-  <form id="numberingForm"><div class="formgrid">
-    <div class="field" style="display:none"><input name="customerPrefix"><input name="customerNext" type="number" min="1" value="1"></div><div class="field"><label>Cari kodu</label><div class="hint" style="padding:10px 0">Otomatik: cari kart sırasıyla (M0001, M0002 …) verilir; ayrı seri yoktur.</div></div>
-    <div class="field"><label>Fatura no ön eki</label><input name="invoicePrefix"></div><div class="field"><label>Sonraki fatura sıra no</label><input name="invoiceNext" type="number" min="1"></div>
-    <div class="field"><label>Gelir / gider makbuz ön eki</label><input name="receiptPrefix"></div><div class="field"><label>Sonraki gelir / gider makbuz no</label><input name="receiptNext" type="number" min="1"></div>
-    <div class="field"><label>Normal tahsilat makbuz ön eki</label><input name="collectionPrefix"></div><div class="field"><label>Sonraki normal tahsilat sıra no</label><input name="collectionNext" type="number" min="1"></div>
-    <div class="field"><label>Faturalı tahsilat makbuz ön eki</label><input name="invoiceCollectionPrefix" placeholder="FTH-"></div><div class="field"><label>Sonraki faturalı tahsilat sıra no</label><input name="invoiceCollectionNext" type="number" min="1"></div>
-  </div><div class="actions"><button class="btn primary">Numara serilerini kaydet</button></div>
-  <p class="hint">Seri ve sıra numaralarını değiştirebilirsiniz. Kaydedilmiş belge numaraları geriye dönük değiştirilmez.</p></form>
-</div>
-
 </section>
 <section id="help" class="section"><h1>Kullanım</h1><p class="sub">Excel çalışma kitabındaki bölümlerin web uygulamasındaki karşılığı</p><div class="panel"><ul><li><b>Finansal Özet / Genel Bakış:</b> filo, kiralama, cari bakiye, gelir-gider ve net sonuç göstergeleri.</li><li><b>Araçlar:</b> plaka, marka/model, model yılı, şasi, alış, durum, mevcut kilometre, bir sonraki bakım kilometresi, muayene, trafik sigortası ve kasko (şirket + bitiş tarihi), tescil belge seri / seri no, tescil tarihi ve notlar.</li><li><b>Cariler:</b> bireysel/kurumsal bilgiler, iletişim ve fatura bilgileri; ek kullanıcı ve kefil, kayıtlı cari listesinden seçilir.</li><li><b>Kiralamalar:</b> sözleşme, tarih/gün, günlük ve toplam kira, depozito, tahsilat/kalan, kilometre, teslim ve borçlandırma. Araç teslim/iade kontrol formunda yakıt, km, temizlik, kaporta, lastik, ruhsat, anahtar, ekipman, hasar ve müşteri teyidi kaydedilir.</li><li><b>Cari Hareketler:</b> borç/alacak, para birimi, kur, ödeme yöntemi ve TL bakiye etkisi.</li><li><b>Gelir Gider / Araç Hareketleri:</b> elektrik, su, telefon, internet, açıklamalı gider, araç giderleri, bakım, kaza, HGS, yakıt, sigorta ve muayene kategorileri; kategori özeti finansal özet ekranında görünür.</li><li><b>Ekstreler:</b> cari veya araç seçerek ilgili hareketleri görüntüleme.</li><li><b>Döviz Kurları / Listeler:</b> USD/EUR kurları ve işletme seçenekleri.</li></ul><p class="hint">Excel dosyasındaki geçmiş kayıtlar henüz otomatik aktarılmadı. Kayıtlar merkezi bulut veritabanı üzerinde tutulur; JSON yedeği indirip tekrar yükleyebilirsiniz.</p></div></section>
 
@@ -4185,6 +4174,7 @@ $('saveAndPrintBtn').onclick=function(){
   function bankList(){seqDefaults();return lists.bankAccounts;}
   window.nextNo=(k,c)=>nextNo(k,c);
   function nextNo(kind,consume){
+    if(window.__unifiedNo){const u=window.__unifiedNo(kind,consume);if(u!=null)return u;}
     const q=seqDefaults(),prefix=q[kind+'Prefix']||'',n=Math.max(1,Number(q[kind+'Next'])||1);
     const out=prefix+pad(n);
     if(consume){q[kind+'Next']=n+1;saveSettingsToCloud();}
@@ -4271,9 +4261,9 @@ $('saveAndPrintBtn').onclick=function(){
   // Belge numarası alanlarına odaklanıldığında önerilen seri/sıra numarasını getir; elle değiştirilebilir.
   document.addEventListener('focusin',e=>{
     const el=e.target;if(!el||el.tagName!=='INPUT'||el.value)return;
-    if(el.name==='invoiceNo')el.value=nextNo('invoice',true);
-    else if(el.name==='document')el.value=nextNo('receipt',true);
-    else if(el.id==='cashReceiptNo')el.value=nextNo('collection',true);
+    if(el.name==='invoiceNo')el.value=nextNo('invoice',false);
+    else if(el.name==='document')el.value=nextNo('receipt',false);
+    else if(el.id==='cashReceiptNo')el.value=nextNo('collection',false);
   });
   /* Cari kodu: tek kaynak cari kart sırasıdır (M0001, M0002 …); ayrı numara serisi kullanılmaz. */
   window.fillCustomerCode();
@@ -6970,8 +6960,8 @@ const padN=n=>String(Math.max(1,Number(n)||1)).padStart(5,'0');
 const low=s=>String(s||'').trim().toLocaleLowerCase('tr-TR');
 function usedInv(no){no=low(no);if(!no)return false;
  return db.ledger.some(x=>low(x.invoiceNo)===no&&!dead(x))||db.income.some(x=>low(x.invoiceNo)===no&&!dead(x))||db.customers.some(c=>(c.openInvoices||[]).some(v=>low(v.invoiceNo)===no))}
-function nextFreeInv(){const q=seq();let n=Number(q.invoiceNext)||1,s,g=0;do{s=(q.invoicePrefix||'')+padN(n++)}while(usedInv(s)&&++g<50000);return s}
-function bumpInv(no){const q=seq(),p=q.invoicePrefix||'',s=String(no||'').trim();if(p&&!s.startsWith(p))return;const m=s.slice(p.length).match(/^0*(\d+)$/);if(!m)return;const n=Number(m[1]);if(n>=(Number(q.invoiceNext)||1)){q.invoiceNext=n+1;if(typeof cloudReady!=='undefined'&&cloudReady)saveSettingsToCloud()}}
+function nextFreeInv(){if(window.__seriPeek)return window.__seriPeek('fatura');const q=seq();let n=Number(q.invoiceNext)||1,s,g=0;do{s=(q.invoicePrefix||'')+padN(n++)}while(usedInv(s)&&++g<50000);return s}
+function bumpInv(no){if(window.__seriPeek)return;const q=seq(),p=q.invoicePrefix||'',s=String(no||'').trim();if(p&&!s.startsWith(p))return;const m=s.slice(p.length).match(/^0*(\d+)$/);if(!m)return;const n=Number(m[1]);if(n>=(Number(q.invoiceNext)||1)){q.invoiceNext=n+1;if(typeof cloudReady!=='undefined'&&cloudReady)saveSettingsToCloud()}}
 function nextCollectionNo(){const q=seq(),pre=q.collectionPrefix||'';let n=Math.max(1,Number(q.collectionNext)||1);const used=new Set((db.ledger||[]).map(x=>x.receiptNo).filter(Boolean));while(used.has(pre+padN(n)))n++;q.collectionNext=n+1;if(typeof cloudReady!=='undefined'&&cloudReady)saveSettingsToCloud();return (q.collectionPrefix||'')+padN(n)}
 function nextInvoiceCollectionNo(){const q=seq(),pre=q.invoiceCollectionPrefix||'FTH-';let n=Math.max(1,Number(q.invoiceCollectionNext)||1);const used=new Set((db.ledger||[]).map(x=>x.receiptNo).filter(Boolean));while(used.has(pre+padN(n)))n++;q.invoiceCollectionNext=n+1;if(typeof cloudReady!=='undefined'&&cloudReady)saveSettingsToCloud();return (q.invoiceCollectionPrefix||'FTH-')+padN(n)}
 
@@ -12527,6 +12517,7 @@ document.addEventListener('change',function(e){
       return [r.contract,r.plate,v.brand||'',v.model||'',r.code,c.name||'',c.tcNo||c.taxNo||c.tc||'',c.phone||'',c.licenseNo||'',r.start,r.end,r.daily||'',r.total||'',missing(r).join(' / ')];});
     return [H].concat(L).map(a=>a.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n');
   }
+  window.__kabis={st:()=>st,save:()=>save(),missing:r=>missing(r),csv:items=>csv(items),download:(n,t)=>download(n,t),redraw:()=>{const d=document.getElementById('kgKabis');if(d){const b=d.querySelector('#kbShow');b&&b.click()}}};
   function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+text],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
   function panel(){
     const sec=document.getElementById('settings'); if(!sec||document.getElementById('kgKabis'))return;
@@ -12579,88 +12570,243 @@ document.addEventListener('change',function(e){
 })();
 </script><script id="rc-seri-takip">
 (function(){
+  /* SERİ NO TAKİBİ — sözleşme, gelir/gider makbuzu, tahsilat, faturalı tahsilat ve fatura numaraları tek yerde.
+     (Eski "Belge numara serileri" bölümü kaldırıldı; tüm numaralar buradan üretilir.) */
   const KEY='kg_seri_v75';
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const ORDER=['sozlesme','gelirgider','tahsilat','faturali','fatura'];
   const DEF={
-    sozlesme:{ad:'Sözleşme no',yil:true,pad:7,start:100,kural:'Yıl (4 hane) + 7 hane sıra',ornek:'20260000100'},
-    tahsilat:{ad:'Tahsilat (makbuz) no',yil:true,pad:6,start:100,kural:'Yıl (4 hane) + 6 hane sıra',ornek:'2026000100'},
-    faturali:{ad:'Faturalı tahsilat no',yil:false,pad:5,start:301,kural:'5 hane sıra (yıl yok)',ornek:'00301'}
+    sozlesme:{ad:'Sözleşme no',pre:'',yil:true,pad:7,start:100},
+    gelirgider:{ad:'Gelir / gider makbuz no',pre:'MKB-',yil:false,pad:5,start:1},
+    tahsilat:{ad:'Tahsilat (makbuz) no',pre:'',yil:true,pad:6,start:100},
+    faturali:{ad:'Faturalı tahsilat no',pre:'',yil:false,pad:5,start:301},
+    fatura:{ad:'Fatura no',pre:'FAT-',yil:false,pad:5,start:1}
   };
-  function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
-  function store(o){try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+  const KIND={invoice:'fatura',receipt:'gelirgider',collection:'tahsilat',invoiceCollection:'faturali',contract:'sozlesme'};
+  function load(){
+    let o=null;
+    try{if(typeof lists!=='undefined'&&lists.seriNo)o=typeof lists.seriNo==='string'?JSON.parse(lists.seriNo):lists.seriNo}catch(e){}
+    if(!o){try{o=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){o={}}}
+    return o||{};
+  }
+  function store(o){
+    try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
+    try{if(typeof lists!=='undefined'){lists.seriNo=o;if(typeof cloudReady!=='undefined'&&cloudReady&&typeof saveSettingsToCloud==='function')saveSettingsToCloud()}}catch(e){}
+  }
   function def(k){const o=load();return Object.assign({},DEF[k],(o.def||{})[k]||{})}
-  // Kullanılmış numaralar (veritabanından)
+  function kural(d){return (d.pre?'Önek “'+d.pre+'” + ':'')+(d.yil?'Yıl (4 hane) + ':'')+d.pad+' hane sıra'}
+  function fmt(k,year,n){const d=def(k);return (d.pre||'')+(d.yil?String(year):'')+String(n).padStart(d.pad,'0')}
+  const arr=x=>(typeof db!=='undefined'&&Array.isArray(db[x]))?db[x]:[];
   function usedList(k){
-    if(k==='sozlesme') return (db.rentals||[]).map(r=>String(r.contract||'').trim());
-    return (db.ledger||[]).map(x=>String(x.receiptNo||'').trim());
+    const t=v=>String(v==null?'':v).trim();
+    if(k==='sozlesme')return arr('rentals').map(r=>t(r.contract));
+    if(k==='gelirgider')return arr('income').map(x=>t(x.document)).concat(arr('moves').map(x=>t(x.document)));
+    if(k==='fatura'){
+      let u=arr('ledger').map(x=>t(x.invoiceNo)).concat(arr('income').map(x=>t(x.invoiceNo)));
+      arr('customers').forEach(c=>(c.openInvoices||[]).forEach(v=>u.push(t(v.invoiceNo))));
+      return u;
+    }
+    return arr('ledger').map(x=>t(x.receiptNo));
   }
   function matches(k,val,year){
     const d=def(k);
-    if(!/^\d+$/.test(val))return false;
-    if(d.yil) return val.length===4+d.pad && val.startsWith(String(year));
-    return val.length===d.pad;
+    if(d.pre&&!val.startsWith(d.pre))return false;
+    const rest=val.slice((d.pre||'').length);
+    if(!/^\d+$/.test(rest))return false;
+    if(d.yil)return rest.length===4+d.pad&&rest.startsWith(String(year));
+    return rest.length===d.pad;
   }
-  function seqOf(k,val){const d=def(k);return Number(d.yil?val.slice(4):val)}
+  function seqOf(k,val){const d=def(k);const rest=val.slice((d.pre||'').length);return Number(d.yil?rest.slice(4):rest)}
   function peek(k,year){
-    const d=def(k), o=load(), cnt=(o.cnt||{})[k+(d.yil?':'+year:'')];
-    const used=new Set(usedList(k).filter(v=>matches(k,v,year)));
-    let maxU=0; used.forEach(v=>{maxU=Math.max(maxU,seqOf(k,v))});
-    let n=Math.max(Number(cnt)||0, d.start, maxU+1);
-    let s;
-    do{ s=(d.yil?String(year):'')+String(n).padStart(d.pad,'0'); if(used.has(s)) n++; }while(used.has(s));
+    const d=def(k),o=load(),cnt=(o.cnt||{})[k+(d.yil?':'+year:'')];
+    const used=new Set(usedList(k).filter(v=>v&&matches(k,v,year)));
+    let maxU=0;used.forEach(v=>{maxU=Math.max(maxU,seqOf(k,v))});
+    let n=Math.max(Number(cnt)||0,d.start,maxU+1),s,g=0;
+    do{s=fmt(k,year,n);if(used.has(s))n++}while(used.has(s)&&++g<100000);
     return {n:n,val:s};
   }
   function next(k,year){
-    const r=peek(k,year), o=load();
-    o.cnt=o.cnt||{}; o.cnt[k+(def(k).yil?':'+year:'')]=r.n+1; store(o);
+    const r=peek(k,year),o=load(),d=def(k);
+    o.cnt=o.cnt||{};o.cnt[k+(d.yil?':'+year:'')]=r.n+1;store(o);
     return r.val;
   }
-  // Mevcut üretim fonksiyonlarını yeni seri kurallarına bağla
   function yearOfForm(){const f=document.getElementById('rentalForm');const v=f&&f.elements.startDT?f.elements.startDT.value:'';const y=v?Number(v.slice(0,4)):NaN;return isNaN(y)?new Date().getFullYear():y}
-  window.nextContractNo=function(){return next('sozlesme',yearOfForm())};
-  window.nextCollectionNo=function(){return next('tahsilat',new Date().getFullYear())};
+  function yearFor(k){const d=def(k);if(!d.yil)return 0;return k==='sozlesme'?yearOfForm():new Date().getFullYear()}
+  // Üretim fonksiyonlarını tek kaynağa bağla
+  window.nextContractNo=function(){return next('sozlesme',yearFor('sozlesme'))};
+  window.nextCollectionNo=function(){return next('tahsilat',yearFor('tahsilat'))};
   window.nextInvoiceCollectionNo=function(){return next('faturali',0)};
+  window.__seriPeek=function(k){return peek(k,yearFor(k)).val};
+  window.__seriNext=function(k){return next(k,yearFor(k))};
+  window.__unifiedNo=function(kind,consume){const k=KIND[kind];if(!k)return null;return consume?next(k,yearFor(k)):peek(k,yearFor(k)).val};
   // Çakışma kontrolü
   function conflicts(){
-    const out=[];
-    const cnt={};
-    (db.rentals||[]).forEach(r=>{const c=String(r.contract||'').trim();if(c)cnt[c]=(cnt[c]||[]).concat([r])});
-    Object.keys(cnt).forEach(c=>{if(cnt[c].length>1)out.push('Sözleşme no çakışıyor: '+c+' ('+cnt[c].length+' kayıt)')});
+    const out=[],cnt={};
+    arr('rentals').forEach(r=>{const c=String(r.contract||'').trim();if(c)cnt[c]=(cnt[c]||0)+1});
+    Object.keys(cnt).forEach(c=>{if(cnt[c]>1)out.push('Sözleşme no çakışıyor: '+c+' ('+cnt[c]+' kayıt)')});
     const rc={};
-    (db.ledger||[]).forEach(x=>{const c=String(x.receiptNo||'').trim();if(c)rc[c]=(rc[c]||0)+1});
+    arr('ledger').forEach(x=>{const c=String(x.receiptNo||'').trim();if(c)rc[c]=(rc[c]||0)+1});
     Object.keys(rc).forEach(c=>{if(rc[c]>1)out.push('Tahsilat/makbuz no çakışıyor: '+c+' ('+rc[c]+' kayıt)')});
+    const gg={};
+    arr('income').forEach(x=>{const c=String(x.document||'').trim();if(c&&matches('gelirgider',c,0))gg[c]=(gg[c]||0)+1});
+    Object.keys(gg).forEach(c=>{if(gg[c]>1)out.push('Gelir/gider makbuz no çakışıyor: '+c+' ('+gg[c]+' kayıt)')});
     return out;
   }
-  function panel(){
-    const st=document.getElementById('settings'); if(!st||document.getElementById('kgSeri'))return;
-    const anchor=document.getElementById('kgKabis')||st.querySelector('h1'); if(!anchor)return;
-    const yr=new Date().getFullYear();
-    const d=document.createElement('div');d.id='kgSeri';d.className='kg-kb';
-    d.style.cssText='margin:14px 0;background:#fff;border:1px solid #d9e3ef;border-radius:16px;padding:16px;color:#0f1d2e';
-    const rowFor=k=>{const df=def(k);const p=peek(k,df.yil?yr:0);
-      return '<tr><td><b>'+esc(df.ad)+'</b><div style="font-size:11.5px;color:#4a5565">'+esc(df.kural)+'</div></td>'+
+  function rowFor(k){
+    const df=def(k),p=peek(k,yearFor(k)),ex=fmt(k,df.yil?new Date().getFullYear():0,df.start);
+    return '<tr><td><b>'+esc(df.ad)+'</b><div style="font-size:11.5px;color:#4a5565" data-kural="'+k+'">'+esc(kural(df))+'</div></td>'+
+      '<td><label style="font-size:12px">Önek <input type="text" data-k="'+k+'" data-f="pre" value="'+esc(df.pre||'')+'" style="width:80px" maxlength="12"></label></td>'+
       '<td><label style="font-size:12px">Başlangıç <input type="number" data-k="'+k+'" data-f="start" value="'+df.start+'" style="width:90px"></label></td>'+
       '<td><label style="font-size:12px">Basamak <input type="number" data-k="'+k+'" data-f="pad" value="'+df.pad+'" style="width:70px"></label></td>'+
       '<td><label style="font-size:12px"><input type="checkbox" data-k="'+k+'" data-f="yil" '+(df.yil?'checked':'')+'> Yıl bazlı</label></td>'+
-      '<td style="font-family:monospace"><b>'+esc(p.val)+'</b><div style="font-size:11px;color:#4a5565">örnek: '+esc(df.ornek)+'</div></td></tr>';};
+      '<td style="font-family:monospace"><b data-next="'+k+'">'+esc(p.val)+'</b><div style="font-size:11px;color:#4a5565">örnek: '+esc(ex)+'</div></td></tr>';
+  }
+  function panel(){
+    const st=document.getElementById('settings');if(!st||document.getElementById('kgSeri'))return;
+    const anchor=document.getElementById('kgKabis')||st.querySelector('h1');if(!anchor)return;
+    const d=document.createElement('div');d.id='kgSeri';d.className='kg-kb';
+    d.style.cssText='margin:14px 0;background:#fff;border:1px solid #d9e3ef;border-radius:16px;padding:16px;color:#0f1d2e';
     const cf=conflicts();
     d.innerHTML='<h3 style="margin:0 0 4px;font-size:16.5px">🔢 Seri no takibi</h3>'+
-      '<div style="font-size:12.5px;color:#4a5565">Sıra numaraları otomatik üretilir. Sistem, veritabanındaki en son numarayı ve girdiğiniz başlangıç değerini karşılaştırıp bir sonraki boş numarayı verir. Yıl bazlı seriler her yıl kendi sıra numarasıyla başlar.</div>'+
-      '<table style="width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px"><tr><th style="text-align:left">Seri</th><th>Başlangıç</th><th>Basamak</th><th>Yıl</th><th>Sonraki no</th></tr>'+['sozlesme','tahsilat','faturali'].map(rowFor).join('')+'</table>'+
+      '<div style="font-size:12.5px;color:#4a5565">Sözleşme, gelir / gider makbuzu, tahsilat, faturalı tahsilat ve fatura numaralarının tamamı buradan yönetilir. Numaralar otomatik üretilir: sistem, kayıtlı en son numarayı ve girdiğiniz başlangıç değerini karşılaştırıp bir sonraki boş numarayı verir. Yıl bazlı seriler her yıl kendi sıra numarasıyla başlar. Kaydedilmiş belge numaraları geriye dönük değiştirilmez.</div>'+
+      '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px"><tr><th style="text-align:left">Seri</th><th>Önek</th><th>Başlangıç</th><th>Basamak</th><th>Yıl</th><th>Sonraki no</th></tr>'+ORDER.map(rowFor).join('')+'</table></div>'+
       '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn primary" data-a="save">Seri ayarlarını kaydet</button><button type="button" class="btn" data-a="chk">Çakışmaları kontrol et</button></div>'+
       '<div id="kgSeriOut" style="margin-top:10px;font-size:13px">'+(cf.length?'<div style="color:#b35c00;font-weight:700">⚠ '+cf.length+' çakışma bulundu:</div><ul>'+cf.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<div style="color:#17683a">Seri numaralarında çakışma yok.</div>')+'</div>';
     anchor.insertAdjacentElement('afterend',d);
     d.querySelector('[data-a=save]').onclick=()=>{
-      const o=load(); o.def=o.def||{};
+      const o=load();o.def=o.def||{};
       d.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k,f=el.dataset.f;o.def[k]=o.def[k]||{};
         if(f==='start')o.def[k].start=Math.max(0,Number(el.value)||0);
         if(f==='pad')o.def[k].pad=Math.max(1,Number(el.value)||1);
+        if(f==='pre')o.def[k].pre=String(el.value||'').trim();
         if(f==='yil')o.def[k].yil=el.checked;});
-      store(o); alert('Seri ayarları kaydedildi.'); d.remove(); panel();
+      store(o);alert('Seri ayarları kaydedildi.');d.remove();panel();
     };
-    d.querySelector('[data-a=chk]').onclick=()=>{d.remove();panel();document.getElementById('kgSeri')&&document.getElementById('kgSeri').scrollIntoView({behavior:'smooth'})};
+    d.querySelector('[data-a=chk]').onclick=()=>{d.remove();panel();const n=document.getElementById('kgSeri');n&&n.scrollIntoView({behavior:'smooth'})};
   }
-  setInterval(panel,1500);
+  function refreshNext(){
+    ORDER.forEach(k=>{const el=document.querySelector('#kgSeri [data-next="'+k+'"]');if(el&&document.activeElement&&!document.activeElement.closest('#kgSeri'))el.textContent=peek(k,yearFor(k)).val});
+  }
+  setInterval(function(){panel();refreshNext()},1500);
+})();
+</script>
+
+<script id="rc-kabis-otomatik">
+(function(){
+  /* KABİS otomasyonu: yeni kiralamayı otomatik KABİS kuyruğuna alır, eksik bilgiyi denetler,
+     isteğe bağlı veri dosyası indirir / yerel kayıt programına iletir, iade (tamamlandı) bildirimini hazırlar.
+     KABİS şifresi bu programa yazılmaz ve saklanmaz. */
+  const KEY='kg_kabis_cfg';
+  const DEFC={auto:true,check:true,autoCsv:false,autoReturn:true,bridgeOn:false,bridgeUrl:'',loginUrl:'',user:'',firmNo:'',seen:null};
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const today=()=>new Date().toISOString().slice(0,10);
+  function cfg(){
+    let o=null;
+    try{if(typeof lists!=='undefined'&&lists.kabisCfg)o=typeof lists.kabisCfg==='string'?JSON.parse(lists.kabisCfg):lists.kabisCfg}catch(e){}
+    if(!o){try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){o=null}}
+    return Object.assign({},DEFC,o||{});
+  }
+  function putCfg(o,cloud){
+    try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
+    try{if(typeof lists!=='undefined'){lists.kabisCfg=o;if(cloud&&typeof cloudReady!=='undefined'&&cloudReady&&typeof saveSettingsToCloud==='function')saveSettingsToCloud()}}catch(e){}
+  }
+  function toast(msg,warn){
+    const t=document.createElement('div');
+    t.style.cssText='position:fixed;right:14px;bottom:44px;z-index:9800;max-width:340px;padding:10px 14px;border-radius:12px;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.25);color:#fff;background:'+(warn?'#b35c00':'#17683a');
+    t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),7000);
+  }
+  function payload(r){
+    const K=window.__kabis;
+    const c=(db.customers||[]).find(x=>x.code===r.code)||{},v=(db.vehicles||[]).find(x=>x.plate===r.plate)||{};
+    return {sozlesmeNo:r.contract,plaka:r.plate,marka:v.brand||'',model:v.model||'',musteriKodu:r.code,musteriAdi:c.name||'',
+      kimlikVergiNo:c.tcNo||c.taxNo||c.tc||'',telefon:c.phone||'',ehliyetNo:c.licenseNo||'',baslangic:r.start+' '+(r.startTime||''),
+      bitis:r.end+' '+(r.endTime||''),gunluk:r.daily||'',toplam:r.total||'',eksik:K?K.missing(r):[]};
+  }
+  async function bridge(r,c){
+    try{
+      await fetch(c.bridgeUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload(r))});
+      return 'Kayıt programına iletildi '+new Date().toTimeString().slice(0,5);
+    }catch(e){return null}
+  }
+  let ready=0,busy=false;
+  async function tick(){
+    if(busy||typeof db==='undefined'||!window.__kabis||typeof cloudReady==='undefined'||!cloudReady)return;
+    busy=true;
+    try{
+      const c=cfg(),K=window.__kabis,S=K.st(),rentals=(db.rentals||[]).filter(r=>r&&r.contract);
+      if(!c.seen){ // ilk çalıştırma: mevcut sözleşmeleri "görüldü" say, toplu bildirim üretme
+        if(++ready<3){busy=false;return}
+        c.seen=rentals.map(r=>r.contract);putCfg(c,true);busy=false;return;
+      }
+      const seen=new Set(c.seen);let changed=false,sd=false;
+      for(const r of rentals){
+        const k=r.contract,s0=S[k]||{};
+        if(!seen.has(k)&&r.status!=='İptal'){
+          seen.add(k);changed=true;
+          if(c.auto){
+            const miss=K.missing(r);
+            S[k]=Object.assign({},s0,{status:s0.status||'Bekliyor',auto:true,queued:today(),note:s0.note||(miss.length?'Eksik: '+miss.join(', '):'')});sd=true;
+            if(c.check&&miss.length)toast('KABİS · '+k+' eksik bilgi: '+miss.join(', ')+'. Bildirimden önce tamamlayın.',true);
+            else toast('KABİS · '+k+' bildirim kuyruğuna alındı.');
+            if(c.autoCsv)K.download('kabis-'+k+'.csv',K.csv([r]));
+            if(c.bridgeOn&&c.bridgeUrl&&!miss.length){
+              const res=await bridge(r,c);
+              if(res)S[k].note=((S[k].note?S[k].note+' · ':'')+res);
+              else{S[k].status='Hata';S[k].note=((S[k].note?S[k].note+' · ':'')+'Kayıt programına ulaşılamadı');toast('KABİS · kayıt programına ulaşılamadı: '+k,true)}
+            }
+          }
+        }
+        if(c.autoReturn&&r.status==='Tamamlandı'&&S[k]&&S[k].status==='Gönderildi'&&!S[k].returnQueued){
+          S[k].returnQueued=today();S[k].note=((S[k].note?S[k].note+' · ':'')+'İade bildirimi hazır ('+today()+')');sd=true;
+          toast('KABİS · '+k+' tamamlandı: iade bildirimi hazır.');
+        }
+      }
+      if(changed){c.seen=Array.from(seen);putCfg(c,true)}
+      if(sd){K.save();K.redraw()}
+    }catch(e){}
+    busy=false;
+  }
+  function ui(){
+    const d=document.getElementById('kgKabis');if(!d||document.getElementById('kgKabisAuto'))return;
+    const c=cfg();
+    const chk=(id,l,v)=>'<label style="display:block;margin:5px 0;font-size:13px"><input type="checkbox" id="'+id+'" '+(v?'checked':'')+'> '+l+'</label>';
+    const txt=(id,l,v,ph)=>'<label style="font-size:12.5px;font-weight:700;display:block;margin:6px 0">'+l+'<br><input id="'+id+'" value="'+esc(v)+'" placeholder="'+esc(ph||'')+'" style="width:min(420px,100%);padding:6px 8px;border:1px solid #cfd8e3;border-radius:8px"></label>';
+    const box=document.createElement('div');box.id='kgKabisAuto';
+    box.style.cssText='margin:12px 0;padding:12px;border:1px solid #d9e3ef;border-radius:12px;background:rgba(120,150,190,.07)';
+    box.innerHTML='<b style="font-size:14px">⚙ Otomatik işlem ayarları</b>'+
+      '<div style="font-size:12.5px;color:#4a5565;margin:4px 0 8px">Kiralama kaydedildiğinde KABİS hazırlığı kendiliğinden yapılır. KABİS şifresi burada tutulmaz; giriş kayıt programında/portalda yapılır.</div>'+
+      chk('kaAuto','Yeni kiralama sözleşmesini otomatik KABİS bildirim kuyruğuna ekle',c.auto)+
+      chk('kaCheck','Eksik bilgi (kimlik, ehliyet, telefon, plaka, tarih) varsa kayıt anında uyar',c.check)+
+      chk('kaCsv','Yeni kiralamada bildirim veri dosyasını (CSV) otomatik indir',c.autoCsv)+
+      chk('kaRet','Gönderilmiş sözleşme “Tamamlandı” olunca iade bildirimini hazırla',c.autoReturn)+
+      '<div style="margin-top:8px;font-weight:700;font-size:13px">KABİS giriş bilgileri</div>'+
+      txt('kaFirm','KABİS firma / yetki belgesi no',c.firmNo,'Örn. yetki belge numaranız')+
+      txt('kaUser','KABİS kullanıcı adı (yalnızca bu tarayıcıda saklanır)',c.user,'Kullanıcı adı')+
+      txt('kaLogin','KABİS giriş adresi',c.loginUrl,'https://…  (portal adresini yapıştırın)')+
+      '<div style="margin:6px 0"><button type="button" class="btn" id="kaOpen">KABİS girişini aç · kullanıcı adını kopyala</button></div>'+
+      '<div style="margin-top:8px;font-weight:700;font-size:13px">Yerel kayıt programına otomatik gönderim (isteğe bağlı)</div>'+
+      chk('kaBr','Yeni kiralamada sözleşme verisini aşağıdaki adrese otomatik gönder',c.bridgeOn)+
+      txt('kaBrUrl','Kayıt programı adresi',c.bridgeUrl,'http://127.0.0.1:PORT/kabis')+
+      '<div style="font-size:12px;color:#4a5565">Bu adres, bilgisayarınızda çalışan KABİS kayıt programının dinlediği yerel adrestir; veri JSON olarak gönderilir. Adres boşsa gönderim yapılmaz.</div>'+
+      '<div style="margin-top:10px"><button type="button" class="btn primary" id="kaSave">Otomatik ayarları kaydet</button></div>';
+    const out=d.querySelector('#kbOut');
+    (out||d.lastElementChild).insertAdjacentElement('beforebegin',box);
+    const g=id=>box.querySelector('#'+id);
+    g('kaSave').onclick=()=>{
+      const n=cfg();
+      Object.assign(n,{auto:g('kaAuto').checked,check:g('kaCheck').checked,autoCsv:g('kaCsv').checked,autoReturn:g('kaRet').checked,
+        firmNo:g('kaFirm').value.trim(),user:g('kaUser').value.trim(),loginUrl:g('kaLogin').value.trim(),
+        bridgeOn:g('kaBr').checked,bridgeUrl:g('kaBrUrl').value.trim()});
+      if(n.bridgeOn&&!/^https?:\/\//i.test(n.bridgeUrl)){alert('Yerel kayıt programı adresi http:// ile başlamalıdır.');return}
+      putCfg(n,true);toast('KABİS otomatik ayarları kaydedildi.');
+    };
+    g('kaOpen').onclick=()=>{
+      const u=g('kaLogin').value.trim(),n=g('kaUser').value.trim();
+      if(n&&navigator.clipboard)navigator.clipboard.writeText(n).catch(()=>{});
+      if(/^https?:\/\//i.test(u))window.open(u,'_blank','noopener');else alert('Önce KABİS giriş adresini yazıp kaydedin.');
+    };
+  }
+  setInterval(tick,3000);setInterval(ui,1500);
 })();
 </script>
 <script id="rc-hgs-rehber">
@@ -12780,7 +12926,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v75 · 16.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v76 · 16.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -12985,14 +13131,6 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   /* Finans: seri numara yönetimi ve baskı takibi */
   const SER=[
     {k:'bank',l:'Banka işlemi',p:'BNK-',fill:['cashReceiptForm','reference']},
-    {k:'cashbox',l:'Kasa makbuzu',p:'KSA-',fill:['cashReceiptForm','receiptNo']},
-    {k:'collection',l:'Tahsilat',p:'THS-'},
-    {k:'receipt',l:'Makbuz baskısı',p:'MKB-'},
-    {k:'invoice',l:'Fatura',p:'FAT-'},
-    {k:'invoiceCollection',l:'Faturalı tahsilat',p:'FTH-'},
-    {k:'contract',l:'Sözleşme',p:'SZL-'},
-    {k:'expense',l:'Gider belgesi',p:'GDR-',fill:['incomeForm','document']},
-    {k:'customer',l:'Cari kodu',p:'M'},
     {k:'print',l:'Baskı föyü',p:'BSK-'}
   ];
   const seq=()=>{lists.sequences=lists.sequences||{};const q=lists.sequences;
@@ -13037,7 +13175,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
         (d.fill?' <button class="btn primary" type="button" data-fill="'+d.k+'">Forma yaz</button>':'')+'</td></tr>';
     }).join('');
     const hist=log.slice(0,15).map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc((SER.find(s=>s.k===x.k)||{}).l||x.k)+'</td><td>'+esc(x.no)+'</td><td>'+esc(x.how)+'</td></tr>').join('');
-    p.innerHTML='<div class="head"><div><h2>Seri numaraları ve baskı takibi</h2><span class="hint">Her belge türü için önek ve sıradaki numara. "Kopyala &amp; kullan" numarayı panoya alır ve sıradakini ilerletir; "Forma yaz" numarayı ilgili forma yazar.</span></div></div>'+
+    p.innerHTML='<div class="head"><div><h2>Banka işlem ve baskı föyü takibi</h2><span class="hint">Sözleşme, makbuz ve fatura serileri Ayarlar &gt; Seri no takibi altındadır. Burada yalnız banka işlemi ve baskı föyü numaraları tutulur. "Kopyala &amp; kullan" numarayı panoya alır ve sıradakini ilerletir; "Forma yaz" numarayı ilgili forma yazar.</span></div></div>'+
       '<div class="table-wrap"><table><thead><tr><th>Belge türü</th><th>Önek</th><th>Sıradaki no</th><th>Sıradaki</th><th>Son kullanılan</th><th>Kullanım</th><th>İşlem</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
       '<div class="actions" style="margin:8px 0"><button class="btn primary" type="button" data-save="1">Seri ayarlarını kaydet</button></div>'+
       '<h3 style="margin:12px 0 6px;font-size:14px">Son kullanılan numaralar (takip)</h3>'+
@@ -13264,7 +13402,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v75',D='16.12.2026';
+  var V='v76',D='16.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
