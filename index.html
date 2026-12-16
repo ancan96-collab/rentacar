@@ -2147,7 +2147,7 @@ function renderVehicleCards(){
   filterVehicles($('vehicleSearch').value);
 }
 let customerViewMode='cards';
-let rentalViewMode='list';
+let rentalViewMode='cards';
 let rentalFilterMode='all';
 function setCustomerView(mode){
   customerViewMode=mode==='list'?'list':'cards';
@@ -8676,7 +8676,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     btn.type='button'; btn.className='btn ck-toggle';
     f.head.appendChild(btn); f.btn=btn;
     btn.onclick=()=>setState(f,f.body.classList.contains('hidden'));
-    setState(f,true);
+    setState(f,false);
   }
   init();
   new MutationObserver(init).observe(document.body,{childList:true,subtree:true});
@@ -11185,42 +11185,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
   function run(){modCards();kabisBox();hgsBox()}
   setInterval(run,1200);
 })();
-</script><style id="kg-kabis-v74-css">
-#kgKabis{margin:20px 0;padding:0!important;border:1px solid #dce6f1!important;border-radius:18px!important;background:#fff!important;overflow:hidden;box-shadow:0 12px 34px rgba(25,48,78,.07)!important;color:#20334b!important}
-#kgKabis .kb-head{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:22px 24px;background:linear-gradient(115deg,#f3f8ff,#fff 65%);border-bottom:1px solid #e8eef5}
-#kgKabis .kb-eyebrow{font-size:10px;font-weight:850;letter-spacing:1.3px;color:#3975c6;margin-bottom:5px}
-#kgKabis h3{font-size:19px!important;margin:0 0 5px!important;color:#172d49!important}
-#kgKabis .kb-head p{margin:0;color:#687b91;font-size:12.5px}
-#kgKabis .kb-live{display:inline-block;vertical-align:middle;margin-left:7px;padding:4px 8px;border-radius:20px;background:#e8f7ef;color:#168052;font-size:10px;letter-spacing:0}
-#kgKabis .kb-main,#kgKabis .kb-send{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border:0;border-radius:9px;background:#2168cb;color:#fff!important;padding:11px 15px;font-weight:750;font-size:12px;white-space:nowrap;cursor:pointer}
-#kgKabis .kb-security{display:grid;grid-template-columns:1fr;gap:4px;margin:16px 20px 12px;padding:13px 15px;border:1px solid #dce9f8;border-radius:12px;background:#f5f9ff;font-size:12px;color:#53677f}
-#kgKabis .kb-security b{color:#244d80;font-size:12.5px}
-#kgKabis .kb-security a{color:#2168cb;font-weight:700;text-decoration:none;display:inline-block;margin-right:10px}
-#kgKabis .kb-toolbar{display:flex;align-items:end;gap:9px;flex-wrap:wrap;padding:10px 20px 14px}
-#kgKabis .kb-toolbar label{display:grid;gap:4px;font-size:10.5px;font-weight:750;color:#718198}
-#kgKabis .kb-toolbar input{padding:8px 10px;border:1px solid #dce4ee;border-radius:8px;background:#fbfcfe;color:#24364d;font:inherit}
-#kgKabis .kb-btn{border:1px solid #dce5ef;border-radius:8px;padding:9px 12px;background:#fff;color:#31506f;font-weight:700;cursor:pointer}
-#kgKabis .kb-stats{display:flex;gap:9px;flex-wrap:wrap;padding:0 20px 13px}
-#kgKabis .kb-stats span{padding:7px 11px;border-radius:8px;background:#f4f7fb;color:#63758b;font-size:11px}
-#kgKabis .kb-stats b{color:#213b5b;font-size:13px;margin-right:3px}
-#kgKabis .kb-stats .good{background:#eef8f2;color:#24734f}#kgKabis .kb-stats .bad{background:#fff5e9;color:#9a681c}
-#kgKabis .kb-table-wrap{overflow:auto;margin:0 20px 14px;border:1px solid #e8edf3;border-radius:10px}
-#kgKabis table{width:100%;min-width:850px;border-collapse:collapse}
-#kgKabis th{padding:10px;background:#f7f9fc;color:#718198;font-size:10px;text-align:left;letter-spacing:.4px}
-#kgKabis td{padding:11px 10px;border-top:1px solid #edf1f5;font-size:11.5px;vertical-align:middle;color:#40546c}
-#kgKabis td small{display:block;color:#8996a7;font-size:10px;margin-top:3px}
-#kgKabis .kb-status,#kgKabis .kb-note{max-width:180px;width:100%;padding:7px;border:1px solid #dce5ef;border-radius:7px;background:#fff;color:#334a64;font:inherit;font-size:11px}
-#kgKabis .kb-note{margin-top:6px}
-#kgKabis .kb-missing{color:#a36517;font-weight:700}#kgKabis .kb-complete{color:#168052;font-weight:750}
-#kgKabis .kb-send{padding:8px 10px;font-size:10.5px}
-#kgKabis .kb-send:disabled{background:#cbd5e1;cursor:not-allowed;color:#fff!important}
-#kgKabis .kb-empty{padding:25px;text-align:center;color:#7b8ba0}
-#kgKabis .kb-footnote{margin:0;padding:12px 20px;background:#fafbfd;border-top:1px solid #edf1f5;color:#77869a;font-size:10.5px;line-height:1.55}
-#kgAppVersion{position:fixed;left:10px;bottom:8px;z-index:99990;padding:5px 9px;border:1px solid #dce5ef;border-radius:7px;background:rgba(255,255,255,.94);box-shadow:0 3px 12px rgba(20,40,70,.10);color:#53657b;font:700 10px/1.2 "Segoe UI",Arial,sans-serif;pointer-events:none;letter-spacing:.15px}
-@media(max-width:650px){#kgKabis .kb-head{align-items:flex-start;flex-direction:column;padding:17px}#kgKabis .kb-toolbar{padding-left:14px;padding-right:14px}#kgKabis .kb-security{margin-left:14px;margin-right:14px}#kgKabis .kb-table-wrap{margin-left:12px;margin-right:12px}#kgKabis .kb-stats{padding-left:14px}#kgAppVersion{bottom:6px;left:6px}}
-@media print{#kgAppVersion{display:none!important}}
-</style>
-<script id="rc-v18">
+</script><script id="rc-v18">
 (function(){
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const rows=k=>((typeof db!=='undefined'&&db[k])||[]).filter(x=>x);
@@ -12567,40 +12532,50 @@ document.addEventListener('change',function(e){
     const sec=document.getElementById('settings'); if(!sec||document.getElementById('kgKabis'))return;
     const anchor=document.getElementById('kgModGrid')||sec.querySelector('h1'); if(!anchor)return;
     const d=document.createElement('div');d.className='kg-kb';d.id='kgKabis';
-    const now=new Date(),first=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01';
-    d.innerHTML='<div class="kb-head"><div><div class="kb-eyebrow">RESMÎ BİLDİRİM İŞ AKIŞI</div><h3>🚘 KABİS · Kiralık Araç Bildirimi <span class="kb-live">Hazır</span></h3><p>Her sözleşmeyi kontrol edin, KABİS ekranını açın ve EGM onayı sonrası sonucu kaydedin.</p></div><a class="kb-main" href="https://arackiralama.egm.gov.tr/" target="_blank" rel="noopener">KABİS’e Git ↗</a></div>'+
-      '<div class="kb-auth"><div class="kb-auth-top"><div class="kb-auth-icon">🔐</div><div class="kb-auth-title"><b>EGM SEC · İki aşamalı doğrulama</b><span>Güvenli giriş rehberi · Kod bu programa girilmez</span></div><span class="kb-auth-tag">EGM güvenlik adımı</span></div><div class="kb-auth-steps"><div class="kb-auth-step"><i>1</i><div><b>Resmî KABİS girişini açın</b><span>Kullanıcı adı ve parolanızı yalnızca EGM’nin resmî giriş ekranına yazın.</span></div></div><div class="kb-auth-step"><i>2</i><div><b>EGM SEC uygulamasını açın</b><span>Telefonunuzdaki EGM SEC uygulamasında oluşan doğrulama kodunu alın.</span></div></div><div class="kb-auth-step"><i>3</i><div><b>Kodu EGM ekranında onaylayın</b><span>Doğrulama kodunu bilgisayardaki KABİS sayfasına girin. Kod ve parola bu programa kaydedilmez.</span></div></div></div><div class="kb-auth-actions"><a href="https://play.google.com/store/apps/details?id=com.egm.sec" target="_blank" rel="noopener">EGM SEC Android uygulaması ↗</a><span>Bu uygulamada OTP alanı bulunmaz; güvenlik kodunuz yalnızca EGM ekranında kullanılmalıdır.</span></div></div>'+
-      '<div class="kb-service"><div><b>Servis entegrasyonu</b><span>Resmî EGM servis dokümanı ve firma bazlı erişim yetkisi bekleniyor.</span></div><strong>Yetkilendirme bekleniyor</strong><small>Servis adresi / WSDL · erişim anahtarı · test onayı</small></div>'+
-      '<div class="kb-toolbar"><label>Başlangıç <input type="date" id="kbFrom" value="'+first+'"></label><label>Bitiş <input type="date" id="kbTo" value="'+today()+'"></label><button class="kb-btn" type="button" id="kbShow">Listele</button><button class="kb-btn" type="button" id="kbCsv">↓ CSV dışa aktar</button></div>'+
-      '<div id="kbOut"></div><div class="kb-footnote">Bilgi: Mevcut buton EGM’nin resmî KABİS ekranını açar; gerçek bildirim ve kabul işlemi EGM ekranında tamamlanır. EGM tarafından firmanıza tanımlanmış servis dokümanı ve erişim yetkisi sisteme eklenmeden otomatik servis gönderimi etkinleştirilmez. EGM onayı alınmadan “Gönderildi” durumu seçilmemelidir.</div>';
+    const now=new Date(),first=now.toISOString().slice(0,8)+'01';
+    d.innerHTML='<h3>🚗 KABİS · Kiralık araç bildirimi <span class="pill">Aktif</span></h3>'+
+      '<div class="muted">KABİS girişi (kullanıcı adı ve şifre) bilgisayarınızdaki <b>RentACarss.KabisRegistrar.exe</b> kayıt programında yapılır. Bu web programı şifrenizi görmez, saklamaz. Burada sözleşmelerin bildirim hazırlığını takip eder, veri dosyasını indirir ve bildirim durumunu kaydedersiniz.</div>'+
+      '<div class="row"><label style="font-size:12.5px;font-weight:700">Başlangıç <input type="date" id="kbFrom" value="'+first+'"></label><label style="font-size:12.5px;font-weight:700">Bitiş <input type="date" id="kbTo" value="'+today()+'"></label><button class="btn2" type="button" id="kbShow">Listele</button><button class="btn2" type="button" id="kbCsv">⬇ Veri dosyası (CSV)</button></div>'+
+      '<div id="kbOut"></div>'+
+      '<div class="row"><span class="muted">Kayıt programını açmak için masaüstündeki <b>RentACarss_KabisRegistrar</b> kısayolunu kullanın.</span></div>';
     anchor.insertAdjacentElement('afterend',d);
     const draw=()=>{
       const f=d.querySelector('#kbFrom').value,t=d.querySelector('#kbTo').value;
       const items=list(f,t);
       const ok=items.filter(r=>!missing(r).length).length;
-      d.querySelector('#kbOut').innerHTML='<div class="kb-stats"><span><b>'+items.length+'</b> sözleşme</span><span class="good"><b>'+ok+'</b> bildirime hazır</span><span class="bad"><b>'+(items.length-ok)+'</b> eksik bilgi</span></div>'+
-        (items.length?'<div class="kb-table-wrap"><table><thead><tr><th>Bildirim durumu</th><th>Sözleşme / müşteri</th><th>Araç</th><th>Kiralama dönemi</th><th>Kontrol</th><th>İşlem</th></tr></thead><tbody>'+items.map(r=>{
+      d.querySelector('#kbOut').innerHTML='<div class="row"><span><b>'+items.length+'</b> sözleşme</span><span class="ok">'+ok+' tam</span><span class="miss">'+(items.length-ok)+' eksik bilgi</span></div>'+
+        (items.length?'<table><tr><th>Durum</th><th>Sözleşme</th><th>Plaka</th><th>Müşteri</th><th>Dönem</th><th>Eksik bilgi</th><th>Tarih / not</th></tr>'+items.map(r=>{
           const m=missing(r); const k=r.contract; const s0=st[k]||{};
           const c=rows('customers').find(x=>x.code===r.code)||{};
-          const status=s0.status||'Bekliyor';
-          return '<tr><td><select class="kb-status" data-s="'+esc(k)+'">'+['Bekliyor','İşlemde','Gönderildi','Hata'].map(x=>'<option'+(status===x?' selected':'')+'>'+x+'</option>').join('')+'</select><small class="kb-date">'+(s0.updatedAt?'Son işlem: '+esc(s0.updatedAt):'Henüz işlem yok')+'</small></td><td><b>'+esc(k)+'</b><small>'+esc(c.name||r.code||'')+'</small></td><td><b>'+esc(r.plate||'—')+'</b></td><td>'+esc(r.start)+'<small>— '+esc(r.end)+'</small></td><td><span class="'+(m.length?'kb-missing':'kb-complete')+'">'+(m.length?esc(m.join(', ')):'✓ Bilgiler tam')+'</span></td><td><button type="button" class="kb-send" data-send="'+esc(k)+'" '+(m.length?'disabled title="Önce eksik bilgileri tamamlayın"':'')+'>KABİS’e Gönder ↗</button><input class="kb-note" data-n="'+esc(k)+'" value="'+esc(s0.note||'')+'" placeholder="EGM işlem no / not"></td></tr>';
-        }).join('')+'</tbody></table></div>':'<div class="kb-empty">Bu tarih aralığında kiralama sözleşmesi bulunamadı.</div>');
-      d.querySelectorAll('select[data-s]').forEach(sl=>sl.onchange=()=>{const k=sl.dataset.s;st[k]=Object.assign({},st[k]||{},{status:sl.value,done:sl.value==='Gönderildi',updatedAt:new Date().toLocaleString('tr-TR')});save();draw()});
+          return '<tr><td><select data-s="'+esc(k)+'">'+['Bekliyor','Gönderildi','Hata'].map(x=>'<option'+((s0.status||(s0.done?'Gönderildi':'Bekliyor'))===x?' selected':'')+'>'+x+'</option>').join('')+'</select></td><td>'+esc(k)+'</td><td>'+esc(r.plate||'')+'</td><td>'+esc(c.name||r.code||'')+'</td><td>'+esc(r.start)+' – '+esc(r.end)+'</td><td class="'+(m.length?'miss':'ok')+'">'+(m.length?esc(m.join(', ')):'Tam')+'</td><td><input type="date" data-d="'+esc(k)+'" value="'+esc(s0.date||'')+'" style="margin-bottom:4px"><br><input data-n="'+esc(k)+'" value="'+esc(s0.note||'')+'" placeholder="Hata nedeni / not" style="width:180px"></td></tr>';
+        }).join('')+'</table>':'<div class="muted">Bu tarih aralığında sözleşme yok.</div>');
+      d.querySelectorAll('select[data-s]').forEach(sl=>sl.onchange=()=>{const k=sl.dataset.s;st[k]=Object.assign({},st[k]||{},{status:sl.value,done:sl.value==='Gönderildi',date:sl.value==='Gönderildi'?((st[k]||{}).date||today()):((st[k]||{}).date||'')});save();draw()});
       d.querySelectorAll('input[data-n]').forEach(ni=>ni.onchange=()=>{const k=ni.dataset.n;st[k]=Object.assign({},st[k]||{},{note:ni.value});save()});
-      d.querySelectorAll('button[data-send]').forEach(b=>b.onclick=()=>{
-        const k=b.dataset.send;const r=items.find(x=>x.contract===k);if(!r)return;
-        const m=missing(r);if(m.length){alert('KABİS bildirimi açılamadı. Önce şu bilgileri tamamlayın: '+m.join(', '));return;}
-        const w=window.open('https://arackiralama.egm.gov.tr/','_blank');
-        if(!w){alert('Tarayıcı yeni pencereyi engelledi. Bu site için açılır pencereye izin verin.');return;}
-        try{w.opener=null}catch(e){}
-        st[k]=Object.assign({},st[k]||{},{status:'İşlemde',updatedAt:new Date().toLocaleString('tr-TR'),note:(st[k]||{}).note||'KABİS resmî giriş ekranı açıldı; EGM sonucunu bekliyor.'});save();draw();
-      });
+      d.querySelectorAll('input[data-d]').forEach(di=>di.onchange=()=>{st[di.dataset.d]=Object.assign({},st[di.dataset.d]||{},{date:di.value,done:!!di.value});save();draw()});
     };
     d.querySelector('#kbShow').onclick=draw;
     d.querySelector('#kbCsv').onclick=()=>{const f=d.querySelector('#kbFrom').value,t=d.querySelector('#kbTo').value;download('kabis-'+f+'-'+t+'.csv',csv(list(f,t)))};
     draw();
   }
   setInterval(panel,1500);
+})();
+</script><script id="rc-sozlesme-no">
+(function(){
+  // Kayıtlı bir sözleşme numarası girilirse, sistemin bir sonraki boş numarasını otomatik ata
+  setInterval(function(){
+    const f=document.getElementById('rentalForm'); if(!f||typeof nextContractNo!=='function')return;
+    const i=f.elements.contract; if(!i||!i.value)return;
+    const v=String(i.value).trim();
+    if((db.rentals||[]).some(x=>String(x.contract||'').trim()===v)){
+      const n=nextContractNo();
+      if(n!==v){
+        i.value=n;
+        let h=f.querySelector('[data-kg-sn]');
+        if(!h){h=document.createElement('div');h.dataset.kgSn='1';h.style.cssText='font-size:12.5px;color:#7a4a00;background:#fff8e6;border:1px dashed #e0b050;border-radius:8px;padding:6px 8px;margin-top:4px';i.closest('.field')&&i.closest('.field').insertAdjacentElement('afterend',h)}
+        h.textContent='Bu sözleşme numarası zaten kullanılmış. Sistem sonraki boş numarayı verdi: '+n;
+      }
+    }
+  },400);
 })();
 </script><script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
@@ -12707,7 +12682,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v73 · 16.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v74 · 16.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13191,7 +13166,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v73',D='16.12.2026';
+  var V='v74',D='16.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
@@ -14090,47 +14065,4 @@ var cur=window.kg52;
 })();
 </script>
 <script id="rc-cek-senet">document.addEventListener('change',e=>{if(!e.target||e.target.name!=='method')return;const box=e.target.closest('form');if(!box)return;const b=box.querySelector('[data-inst-box]');if(!b)return;b.style.display=['Çek','Vadeli çek','Senet'].includes(e.target.value)?'':'none'});</script>
-
 </body></html>
-<style id="kg-kabis-auth-v75">
-#kgKabis .kb-auth{margin:16px 20px 12px;padding:17px 18px;border:1px solid #dce6f2;border-radius:15px;background:linear-gradient(135deg,#f7faff,#fff 72%);color:#31465f}
-#kgKabis .kb-auth-top{display:flex;align-items:center;gap:12px;margin-bottom:15px}
-#kgKabis .kb-auth-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#e7f0ff;font-size:21px}
-#kgKabis .kb-auth-title{display:grid;gap:3px;flex:1}#kgKabis .kb-auth-title b{font-size:14px;color:#1e3552}#kgKabis .kb-auth-title span{font-size:11px;color:#718198}
-#kgKabis .kb-auth-tag{font-size:10px;font-weight:750;color:#3768a8;background:#eaf2ff;border-radius:20px;padding:6px 9px}
-#kgKabis .kb-auth-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-#kgKabis .kb-auth-step{display:flex;gap:9px;align-items:flex-start;padding:12px;border:1px solid #e6edf5;border-radius:11px;background:#fff;min-height:92px}
-#kgKabis .kb-auth-step i{font-style:normal;flex:0 0 23px;width:23px;height:23px;display:grid;place-items:center;border-radius:50%;background:#2468c7;color:#fff;font-size:11px;font-weight:800}
-#kgKabis .kb-auth-step div{display:grid;gap:5px}#kgKabis .kb-auth-step b{font-size:11.5px;color:#243b58}#kgKabis .kb-auth-step span{font-size:10.5px;line-height:1.5;color:#718198}
-#kgKabis .kb-auth-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}#kgKabis .kb-auth-actions a{font-size:11px;font-weight:750;color:#2168cb;text-decoration:none}#kgKabis .kb-auth-actions span{font-size:10px;color:#8491a2;text-align:right}
-#kgKabis .kb-service{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;margin:0 20px 15px;padding:13px 15px;border:1px solid #f0dfbd;border-radius:12px;background:#fffbf3;color:#6e5730}
-#kgKabis .kb-service div{display:grid;gap:3px}#kgKabis .kb-service b{font-size:12px;color:#72551e}#kgKabis .kb-service span,#kgKabis .kb-service small{font-size:10.5px;color:#927b53}#kgKabis .kb-service strong{font-size:10px;color:#95651b;background:#fff0d3;padding:6px 9px;border-radius:20px}#kgKabis .kb-service small{grid-column:1/-1}
-@media(max-width:700px){#kgKabis .kb-auth-steps{grid-template-columns:1fr}#kgKabis .kb-auth-step{min-height:0}#kgKabis .kb-auth-actions{align-items:flex-start;flex-direction:column}#kgKabis .kb-auth-actions span{text-align:left}#kgKabis .kb-service{grid-template-columns:1fr}#kgKabis .kb-service small{grid-column:auto}}
-@media print{#kgKabis .kb-auth,#kgKabis .kb-service{break-inside:avoid}}
-</style>
-
-
-<style id="kg-app-version-v76-style">
-#kgAppVersion{position:fixed!important;left:12px!important;bottom:10px!important;z-index:99999!important;padding:6px 10px!important;border:1px solid #d8e1ec!important;border-radius:8px!important;background:rgba(255,255,255,.96)!important;color:#42536a!important;font:700 11px/1.2 Arial,sans-serif!important;box-shadow:0 3px 12px rgba(20,40,70,.12)!important;pointer-events:none!important}
-@media print{#kgAppVersion{display:none!important}}
-</style>
-<script id="kg-app-version-v76">
-(function(){
- function stamp(){var e=document.getElementById('kgAppVersion');if(!e){e=document.createElement('div');e.id='kgAppVersion';document.body.appendChild(e)}e.textContent='v76-16.12.2026';}
- function restoreRentalViews(){
-   try{
-     var section=document.getElementById('rentals');if(!section)return;
-     var checkRows=document.getElementById('rentalCheckRows');
-     if(checkRows){var wrap=checkRows.closest('.tablewrap');if(wrap)wrap.classList.remove('hidden');}
-     var checkHead=[...section.querySelectorAll('h2')].find(x=>x.textContent.trim()==='Teslim / iade kontrol kayıtları');
-     if(checkHead){var body=checkHead.closest('.head')?.nextElementSibling;if(body)body.classList.remove('hidden');}
-     if(typeof window.setRentalView==='function')window.setRentalView('list');
-     if(typeof window.render==='function')window.render();
-   }catch(err){console.error('Kiralama ekranı yenileme:',err)}
- }
- function boot(){stamp();setTimeout(restoreRentalViews,400);}
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
- document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#nav button[data-page="rentals"]');if(b)setTimeout(restoreRentalViews,250)});
- window.addEventListener('load',function(){stamp();setTimeout(restoreRentalViews,600)});
-})();
-</script>
