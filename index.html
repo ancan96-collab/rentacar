@@ -12813,12 +12813,12 @@ document.addEventListener('change',function(e){
 
     /* 1) KABİS: sade giriş — firma no, kullanıcı adı, tek kaydet düğmesi */
     const box=document.createElement('div');box.id='kgKabisAuto';box.className='kg77';
-    const kbOk=!!(c.firmNo&&c.user);
+    const kbOk=!!c.user;
     box.innerHTML=
       '<h4>🔐 KABİS girişi <span class="pill2'+(kbOk?' ok':'')+'" id="kbPill">'+(kbOk?'Hazır':'Eksik bilgi')+'</span></h4>'+
       '<div class="sub">KABİS şifresi bu programa yazılmaz ve saklanmaz. Giriş KABİS portalında yapılır.</div>'+
       '<div class="g2">'+
-        '<div><label>Firma / yetki belge no</label><input id="kaFirm" value="'+esc(c.firmNo)+'" placeholder="Yetki belge numaranız"></div>'+
+        '<div><label style="opacity:.55">Firma / yetki belge no · kullanılmıyor</label><input id="kaFirm" value="'+esc(c.firmNo)+'" disabled placeholder="Pasif" style="opacity:.55;cursor:not-allowed"></div>'+
         '<div><label>KABİS kullanıcı adı</label><input id="kaUser" value="'+esc(c.user)+'" placeholder="Kullanıcı adınız"></div>'+
       '</div>'+
       '<div class="row2"><button type="button" class="btn primary" id="kaSave">Kaydet</button>'+
@@ -12903,12 +12903,12 @@ document.addEventListener('change',function(e){
 
     /* KABİS kaydet / portal aç */
     g('kaSave').onclick=()=>{
-      const firm=g('kaFirm').value.trim(),usr=g('kaUser').value.trim(),url=g('kaLogin').value.trim(),br=g('kaBrUrl').value.trim(),brOn=g('kaBr').checked;
+      const firm=(cfg().firmNo||''),usr=g('kaUser').value.trim(),url=g('kaLogin').value.trim(),br=g('kaBrUrl').value.trim(),brOn=g('kaBr').checked;
       if(url&&!/^https?:\/\//i.test(url)){toast('KABİS giriş adresi http:// veya https:// ile başlamalı.',true);return}
       if(brOn&&!/^https?:\/\//i.test(br)){toast('Yerel kayıt programı adresi http:// ile başlamalı.',true);return}
       const n=Object.assign(cfg(),{auto:g('kaAuto').checked,check:g('kaCheck').checked,autoCsv:g('kaCsv').checked,autoReturn:g('kaRet').checked,firmNo:firm,user:usr,loginUrl:url,bridgeOn:brOn,bridgeUrl:br});
       putCfg(n,true);
-      const ok=!!(firm&&usr);
+      const ok=!!usr;
       const pl=g('kbPill');pl.className='pill2'+(ok?' ok':'');pl.textContent=ok?'Hazır':'Eksik bilgi';
       toast('KABİS ayarları kaydedildi.');
     };
@@ -13039,7 +13039,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v77 · 16.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v78 · 16.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13515,7 +13515,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v77',D='16.12.2026';
+  var V='v78',D='16.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
@@ -14414,4 +14414,105 @@ var cur=window.kg52;
 })();
 </script>
 <script id="rc-cek-senet">document.addEventListener('change',e=>{if(!e.target||e.target.name!=='method')return;const box=e.target.closest('form');if(!box)return;const b=box.querySelector('[data-inst-box]');if(!b)return;b.style.display=['Çek','Vadeli çek','Senet'].includes(e.target.value)?'':'none'});</script>
+<script id="kg-v78-kabis-send">
+(function(){
+'use strict';
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+function kbCfg(){
+  let o=null;
+  try{if(typeof lists!=='undefined'&&lists.kabisCfg)o=typeof lists.kabisCfg==='string'?JSON.parse(lists.kabisCfg):lists.kabisCfg}catch(e){}
+  if(!o){try{o=JSON.parse(localStorage.getItem('kg_kabis_cfg')||'null')}catch(e){o=null}}
+  return Object.assign({},o||{});
+}
+function payloadOf(r){
+  const K=window.__kabis;
+  const c=(db.customers||[]).find(x=>x.code===r.code)||{},v=(db.vehicles||[]).find(x=>x.plate===r.plate)||{};
+  return {sozlesmeNo:r.contract,plaka:r.plate,marka:v.brand||'',model:v.model||'',musteriKodu:r.code,musteriAdi:c.name||'',
+    kimlikVergiNo:c.tcNo||c.taxNo||c.tc||'',telefon:c.phone||'',ehliyetNo:c.licenseNo||'',baslangic:r.start+' '+(r.startTime||''),
+    bitis:r.end+' '+(r.endTime||''),gunluk:r.daily||'',toplam:r.total||'',eksik:K?K.missing(r):[]};
+}
+function kbSend(contract){
+  const r=(db.rentals||[]).find(x=>x.contract===contract);
+  const old=document.getElementById('kbSend78');if(old)old.remove();
+  if(!r){alert('Bu sözleşme kayıtlı değil. Önce "Sözleşme kaydet" yapın.');return}
+  const K=window.__kabis;
+  const c=(db.customers||[]).find(x=>x.code===r.code)||{},v=(db.vehicles||[]).find(x=>x.plate===r.plate)||{};
+  const miss=K?K.missing(r):[];
+  const cf=kbCfg();
+  const bridgeOk=!!cf.bridgeOn&&/^https?:\/\//i.test(cf.bridgeUrl||'');
+  const st=(K&&K.st()[contract])||{};
+  const ov=document.createElement('div');ov.id='kbSend78';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(10,20,35,.5);z-index:10020;display:flex;align-items:center;justify-content:center;padding:14px';
+  ov.innerHTML='<div style="background:#fff;color:#17324d;border-radius:14px;max-width:520px;width:100%;max-height:92vh;overflow:auto;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.25)">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 style="margin:0;font-size:17px">📤 KABİS’e gönder · '+esc(contract)+'</h3><button type="button" class="btn" id="kbX">Kapat ✕</button></div>'+
+    '<div style="margin:10px 0;font-size:13px;line-height:1.6;border:1px solid #e3eaf3;border-radius:10px;padding:10px 12px">'+
+      '<b>'+esc(r.plate||'')+'</b> · '+esc((v.brand||'')+' '+(v.model||''))+'<br>'+
+      'Müşteri: <b>'+esc(c.name||r.code||'')+'</b><br>'+
+      'Dönem: '+esc(r.start||'')+' → '+esc(r.end||'')+'<br>'+
+      (st.status?'Durum: <b>'+esc(st.status)+'</b>'+(st.date?' ('+esc(st.date)+')':''):'Durum: Bekliyor')+
+    '</div>'+
+    (miss.length?'<div style="background:#fff4e5;color:#8a4b00;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:10px">⚠ Eksik bilgi: <b>'+esc(miss.join(', '))+'</b>. Bildirimden önce tamamlayın.</div>':'<div style="background:#e6f5ed;color:#16845b;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:10px">✔ Bildirim için gerekli bilgiler tam.</div>')+
+    '<div style="display:grid;gap:8px">'+
+      '<button type="button" class="btn" id="kbCsv">1 · Bildirim verisini indir (CSV)</button>'+
+      '<button type="button" class="btn" id="kbBr"'+(bridgeOk?'':' disabled title="Ayarlar › KABİS › Gelişmiş ayarlarda yerel kayıt programını açın"')+'>2 · Yerel kayıt programına gönder'+(bridgeOk?'':' (ayarlı değil)')+'</button>'+
+      '<button type="button" class="btn" id="kbPortal">3 · KABİS’i aç · kullanıcı adını kopyala</button>'+
+      '<div id="kbMsg" style="font-size:12.5px;color:#66788a;min-height:16px"></div>'+
+    '</div>'+
+    '<div style="margin-top:14px;border-top:1px solid #e3eaf3;padding-top:12px">'+
+      (miss.length?'<label style="display:flex;gap:7px;font-size:13px;margin-bottom:8px"><input type="checkbox" id="kbForce"> <span>Eksik bilgilere rağmen gönderildi olarak işaretle</span></label>':'')+
+      '<button type="button" class="btn primary" id="kbDone" style="width:100%">✔ KABİS’e gönderdim · Gönderildi olarak işaretle</button>'+
+      '<div class="note" style="font-size:12px;color:#66788a;margin-top:6px">Bildirimi KABİS’te gönderdikten sonra işaretleyin. Uygulama KABİS’e doğrudan bağlanmaz.</div>'+
+    '</div></div>';
+  document.body.appendChild(ov);
+  const msg=t=>{document.getElementById('kbMsg').textContent=t};
+  ov.addEventListener('click',e=>{if(e.target===ov)ov.remove()});
+  ov.querySelector('#kbX').onclick=()=>ov.remove();
+  ov.querySelector('#kbCsv').onclick=()=>{
+    if(!K){alert('KABİS modülü yüklenemedi.');return}
+    K.download('kabis-'+contract+'.csv',K.csv([r]));msg('CSV indirildi.');
+  };
+  const br=ov.querySelector('#kbBr');
+  if(br)br.onclick=async()=>{
+    try{
+      await fetch(cf.bridgeUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payloadOf(r))});
+      msg('Kayıt programına iletildi. Yanıt tarayıcıdan doğrulanamaz; kayıt programında kontrol edin.');
+    }catch(err){msg('Kayıt programına ulaşılamadı. Program çalışıyor mu?')}
+  };
+  ov.querySelector('#kbPortal').onclick=()=>{
+    const u=(cf.loginUrl||'').trim(),n=(cf.user||'').trim();
+    if(n&&navigator.clipboard)navigator.clipboard.writeText(n).catch(()=>{});
+    if(/^https?:\/\//i.test(u)){window.open(u,'_blank','noopener');msg('Portal açıldı. Kullanıcı adı panoya kopyalandı.')}
+    else msg('KABİS giriş adresi ayarlanmamış. Ayarlar › KABİS › Gelişmiş ayarlar.');
+  };
+  ov.querySelector('#kbDone').onclick=()=>{
+    const force=ov.querySelector('#kbForce');
+    if(miss.length&&!(force&&force.checked)){msg('Önce eksik bilgileri tamamlayın veya onay kutusunu işaretleyin.');return}
+    if(!K){alert('KABİS modülü yüklenemedi.');return}
+    const S=K.st();
+    S[contract]=Object.assign({},S[contract]||{},{status:'Gönderildi',done:true,date:today()});
+    K.save();K.redraw();
+    ov.remove();
+    if(typeof toast==='function'){}
+    alert('Sözleşme '+contract+' KABİS’e gönderildi olarak işaretlendi.');
+  };
+}
+window.kbSendOpen=kbSend;
+/* Sözleşme önizlemesinde "KABİS’e gönder" düğmesi (yazdır düğmesinin yanında) */
+setInterval(function(){
+  const mod=document.getElementById('fdModal'),pb=document.getElementById('fdModalPrint');
+  if(!mod||!pb)return;
+  let b=document.getElementById('fdKabisBtn');
+  if(!b){
+    b=document.createElement('button');b.type='button';b.id='fdKabisBtn';b.className='btn primary';
+    b.textContent='📤 KABİS’e gönder';b.hidden=true;
+    b.onclick=()=>{const ov=window.fdOverride;if(ov&&ov.contract)kbSend(ov.contract)};
+    pb.insertAdjacentElement('afterend',b);
+  }
+  const ov=window.fdOverride;
+  const show=mod.classList.contains('open')&&ov&&ov.kind==='contract'&&ov.contract&&(db.rentals||[]).some(r=>r.contract===ov.contract);
+  b.hidden=!show;
+},500);
+})();
+</script>
 </body></html>
