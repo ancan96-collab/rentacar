@@ -12766,44 +12766,157 @@ document.addEventListener('change',function(e){
     }catch(e){}
     busy=false;
   }
+  /* ---- v77: KABİS girişi (sadeleştirildi) + EGM bağlantısı (IP, kullanıcı, şifre) + 2 aşamalı onay ----
+     EGM şifresi hiçbir yere kaydedilmez; yalnızca bu sayfa açıkken bellekte tutulur. */
+  let egmPw='', egmStage=1, egmDraft=null;
+  function css77(){
+    if(document.getElementById('kg77-css'))return;
+    const s=document.createElement('style');s.id='kg77-css';
+    s.textContent=
+      '.kg77{margin:12px 0;padding:14px;border:1px solid #d9e3ef;border-radius:14px;background:rgba(120,150,190,.07)}'+
+      '.kg77 h4{margin:0 0 4px;font-size:14px;display:flex;align-items:center;flex-wrap:wrap;gap:6px}'+
+      '.kg77 .sub{font-size:12.5px;color:#66788a;margin:0 0 10px}'+
+      '.kg77 .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}'+
+      '.kg77 label{display:block;font-size:12px;font-weight:700;margin:0 0 4px}'+
+      '.kg77 input{width:100%;padding:9px 10px;border:1px solid #cfd8e3;border-radius:9px;font:inherit;background:rgba(255,255,255,.92);color:#17324d}'+
+      '.kg77 input.bad{border-color:#b54747;background:#fff6f5}'+
+      '.kg77 .err{color:#b54747;font-size:12px;margin-top:4px;min-height:14px}'+
+      '.kg77 .pw{position:relative}.kg77 .pw input{padding-right:44px}'+
+      '.kg77 .pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:transparent;cursor:pointer;font-size:16px;padding:4px 6px}'+
+      '.kg77 .steps{display:flex;gap:6px;margin:10px 0}'+
+      '.kg77 .step{flex:1;padding:6px 8px;border-radius:999px;background:#eef3f8;color:#66788a;text-align:center;font-size:12px;font-weight:700}'+
+      '.kg77 .step.on{background:#1769aa;color:#fff}.kg77 .step.done{background:#e6f5ed;color:#16845b}'+
+      '.kg77 .pill2{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#edf0f4;color:#526274}'+
+      '.kg77 .pill2.ok{background:#e6f5ed;color:#16845b}'+
+      '.kg77 details{margin-top:12px}.kg77 summary{cursor:pointer;font-weight:700;font-size:13px;color:#1769aa}'+
+      '.kg77 .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}'+
+      '.kg77 .note{font-size:12px;color:#66788a;margin-top:6px}'+
+      '.kg77 .review{width:100%;background:rgba(255,255,255,.6);border:1px dashed #cfd8e3;border-radius:10px;padding:10px 12px;font-size:13px}'+
+      '.kg77 .btn[disabled]{opacity:.45;cursor:not-allowed}';
+    document.head.appendChild(s);
+  }
+  function ipOk(v){
+    const parts=String(v||'').trim().split(':');
+    if(parts.length>2)return false;
+    const oct=parts[0].split('.');
+    if(oct.length!==4||!oct.every(o=>/^\d{1,3}$/.test(o)&&+o<=255))return false;
+    if(parts.length===2&&!(/^\d{1,5}$/.test(parts[1])&&+parts[1]>=1&&+parts[1]<=65535))return false;
+    return true;
+  }
   function ui(){
     const d=document.getElementById('kgKabis');if(!d||document.getElementById('kgKabisAuto'))return;
+    css77();
     const c=cfg();
-    const chk=(id,l,v)=>'<label style="display:block;margin:5px 0;font-size:13px"><input type="checkbox" id="'+id+'" '+(v?'checked':'')+'> '+l+'</label>';
-    const txt=(id,l,v,ph)=>'<label style="font-size:12.5px;font-weight:700;display:block;margin:6px 0">'+l+'<br><input id="'+id+'" value="'+esc(v)+'" placeholder="'+esc(ph||'')+'" style="width:min(420px,100%);padding:6px 8px;border:1px solid #cfd8e3;border-radius:8px"></label>';
-    const box=document.createElement('div');box.id='kgKabisAuto';
-    box.style.cssText='margin:12px 0;padding:12px;border:1px solid #d9e3ef;border-radius:12px;background:rgba(120,150,190,.07)';
-    box.innerHTML='<b style="font-size:14px">⚙ Otomatik işlem ayarları</b>'+
-      '<div style="font-size:12.5px;color:#4a5565;margin:4px 0 8px">Kiralama kaydedildiğinde KABİS hazırlığı kendiliğinden yapılır. KABİS şifresi burada tutulmaz; giriş kayıt programında/portalda yapılır.</div>'+
-      chk('kaAuto','Yeni kiralama sözleşmesini otomatik KABİS bildirim kuyruğuna ekle',c.auto)+
-      chk('kaCheck','Eksik bilgi (kimlik, ehliyet, telefon, plaka, tarih) varsa kayıt anında uyar',c.check)+
-      chk('kaCsv','Yeni kiralamada bildirim veri dosyasını (CSV) otomatik indir',c.autoCsv)+
-      chk('kaRet','Gönderilmiş sözleşme “Tamamlandı” olunca iade bildirimini hazırla',c.autoReturn)+
-      '<div style="margin-top:8px;font-weight:700;font-size:13px">KABİS giriş bilgileri</div>'+
-      txt('kaFirm','KABİS firma / yetki belgesi no',c.firmNo,'Örn. yetki belge numaranız')+
-      txt('kaUser','KABİS kullanıcı adı (yalnızca bu tarayıcıda saklanır)',c.user,'Kullanıcı adı')+
-      txt('kaLogin','KABİS giriş adresi',c.loginUrl,'https://…  (portal adresini yapıştırın)')+
-      '<div style="margin:6px 0"><button type="button" class="btn" id="kaOpen">KABİS girişini aç · kullanıcı adını kopyala</button></div>'+
-      '<div style="margin-top:8px;font-weight:700;font-size:13px">Yerel kayıt programına otomatik gönderim (isteğe bağlı)</div>'+
-      chk('kaBr','Yeni kiralamada sözleşme verisini aşağıdaki adrese otomatik gönder',c.bridgeOn)+
-      txt('kaBrUrl','Kayıt programı adresi',c.bridgeUrl,'http://127.0.0.1:PORT/kabis')+
-      '<div style="font-size:12px;color:#4a5565">Bu adres, bilgisayarınızda çalışan KABİS kayıt programının dinlediği yerel adrestir; veri JSON olarak gönderilir. Adres boşsa gönderim yapılmaz.</div>'+
-      '<div style="margin-top:10px"><button type="button" class="btn primary" id="kaSave">Otomatik ayarları kaydet</button></div>';
-    const out=d.querySelector('#kbOut');
-    (out||d.lastElementChild).insertAdjacentElement('beforebegin',box);
-    const g=id=>box.querySelector('#'+id);
+    const anchor=d.querySelector('#kbOut')||d.lastElementChild;
+    const g=id=>document.getElementById(id);
+    const chk=(id,l,v)=>'<label style="display:flex;gap:7px;align-items:flex-start;font-weight:600;margin:6px 0"><input type="checkbox" id="'+id+'" '+(v?'checked':'')+' style="width:auto;margin-top:2px"><span>'+l+'</span></label>';
+
+    /* 1) KABİS: sade giriş — firma no, kullanıcı adı, tek kaydet düğmesi */
+    const box=document.createElement('div');box.id='kgKabisAuto';box.className='kg77';
+    const kbOk=!!(c.firmNo&&c.user);
+    box.innerHTML=
+      '<h4>🔐 KABİS girişi <span class="pill2'+(kbOk?' ok':'')+'" id="kbPill">'+(kbOk?'Hazır':'Eksik bilgi')+'</span></h4>'+
+      '<div class="sub">KABİS şifresi bu programa yazılmaz ve saklanmaz. Giriş KABİS portalında yapılır.</div>'+
+      '<div class="g2">'+
+        '<div><label>Firma / yetki belge no</label><input id="kaFirm" value="'+esc(c.firmNo)+'" placeholder="Yetki belge numaranız"></div>'+
+        '<div><label>KABİS kullanıcı adı</label><input id="kaUser" value="'+esc(c.user)+'" placeholder="Kullanıcı adınız"></div>'+
+      '</div>'+
+      '<div class="row2"><button type="button" class="btn primary" id="kaSave">Kaydet</button>'+
+      '<button type="button" class="btn" id="kaOpen">KABİS’i aç · kullanıcı adını kopyala</button></div>'+
+      '<details><summary>Gelişmiş ayarlar</summary><div style="margin-top:10px">'+
+        '<label>KABİS giriş adresi</label><input id="kaLogin" value="'+esc(c.loginUrl)+'" placeholder="https://… (portal adresi)">'+
+        chk('kaAuto','Yeni kiralama sözleşmesini otomatik KABİS kuyruğuna ekle',c.auto)+
+        chk('kaCheck','Eksik bilgi varsa kayıt anında uyar',c.check)+
+        chk('kaCsv','Yeni kiralamada bildirim CSV dosyasını otomatik indir',c.autoCsv)+
+        chk('kaRet','Sözleşme “Tamamlandı” olunca iade bildirimini hazırla',c.autoReturn)+
+        chk('kaBr','Yeni kiralamada veriyi yerel kayıt programına gönder',c.bridgeOn)+
+        '<label style="margin-top:6px">Yerel kayıt programı adresi</label><input id="kaBrUrl" value="'+esc(c.bridgeUrl)+'" placeholder="http://127.0.0.1:PORT/kabis">'+
+        '<div class="note">Adres boşsa veri gönderilmez.</div>'+
+      '</div></details>';
+    anchor.insertAdjacentElement('beforebegin',box);
+
+    /* 2) EGM: IP + kullanıcı + şifre, 2 aşamalı onay */
+    const egm=document.createElement('div');egm.id='kgEgm77';egm.className='kg77';
+    egm.innerHTML=
+      '<h4>🛰 EGM bağlantısı <span class="pill2'+(c.egmIp?' ok':'')+'" id="egmPill">'+(c.egmIp?'Kayıtlı · '+esc(c.egmIp):'Bağlı değil')+'</span></h4>'+
+      '<div class="sub">IP adresi ve kullanıcı adı kaydedilir. Şifre kaydedilmez; yalnızca bu sayfa açıkken bellekte kalır.</div>'+
+      '<div class="steps"><div class="step on" id="egmS1">1 · Bilgileri kontrol et</div><div class="step" id="egmS2">2 · Onayla</div></div>'+
+      '<div class="g2">'+
+        '<div><label>EGM IP adresi</label><input id="egmIp" value="'+esc(c.egmIp||'')+'" placeholder="örn. 192.168.1.50" autocomplete="off"><div class="err" id="egmIpErr"></div></div>'+
+        '<div><label>EGM kullanıcı adı</label><input id="egmUser" value="'+esc(c.egmUser||'')+'" placeholder="Kullanıcı adı" autocomplete="off"></div>'+
+        '<div><label>EGM şifresi</label><div class="pw"><input id="egmPw" type="password" value="'+esc(egmPw)+'" placeholder="Şifre (kaydedilmez)" autocomplete="new-password"><button type="button" id="egmEye" title="Göster / gizle">👁</button></div></div>'+
+      '</div>'+
+      '<div class="row2" id="egmAct"></div>';
+    box.insertAdjacentElement('afterend',egm);
+
+    const setStep=n=>{
+      egmStage=n;
+      g('egmS1').className=n===1?'step on':'step done';
+      g('egmS2').className=n===2?'step on':'step';
+    };
+    function renderAct(){
+      const act=g('egmAct');
+      if(egmStage===1){
+        act.innerHTML='<button type="button" class="btn primary" id="egmCheck">Bilgileri kontrol et</button>';
+        g('egmCheck').onclick=checkStep;
+      }else{
+        act.innerHTML=
+          '<div class="review">IP: <b>'+esc(egmDraft.ip)+'</b> · Kullanıcı: <b>'+esc(egmDraft.user)+'</b> · Şifre: <b>'+(egmDraft.pw?'girildi':'girilmedi')+'</b><br><span class="note">Şifre kaydedilmez, yalnızca bu oturumda bellekte kalır.</span></div>'+
+          '<div style="width:100%"><label>Onaylamak için <b>ONAYLA</b> yazın</label><input id="egmConfirm" autocomplete="off" placeholder="ONAYLA"></div>'+
+          '<div class="row2" style="width:100%"><button type="button" class="btn" id="egmBack">Geri</button><button type="button" class="btn primary" id="egmOk" disabled>Onayla ve kaydet</button></div>';
+        const inp=g('egmConfirm'),ok=g('egmOk');
+        inp.oninput=()=>{ok.disabled=inp.value.trim()!=='ONAYLA'};
+        inp.focus();
+        g('egmBack').onclick=()=>{setStep(1);renderAct()};
+        ok.onclick=()=>{
+          if(inp.value.trim()!=='ONAYLA')return;
+          const n=cfg();
+          Object.assign(n,{egmIp:egmDraft.ip,egmUser:egmDraft.user});
+          putCfg(n,true);
+          egmPw=egmDraft.pw;egmDraft=null;
+          g('egmPw').value='';g('egmUser').value=n.egmUser;g('egmIp').value=n.egmIp;
+          const pl=g('egmPill');pl.className='pill2 ok';pl.textContent='Kayıtlı · '+n.egmIp;
+          setStep(1);renderAct();
+          toast('EGM bağlantısı onaylandı. Şifre yalnızca bu oturumda bellekte.');
+        };
+      }
+    }
+    function checkStep(){
+      const ip=g('egmIp').value.trim(),user=g('egmUser').value.trim(),pw=g('egmPw').value;
+      const bad=!ip||!ipOk(ip);
+      g('egmIp').classList.toggle('bad',bad);
+      g('egmIpErr').textContent=bad?(ip?'Geçerli bir IP girin (örn. 192.168.1.50 veya 192.168.1.50:8080)':'EGM IP adresi zorunlu'):'';
+      if(bad){g('egmIp').focus();return}
+      if(!user){toast('EGM kullanıcı adı zorunlu.',true);return}
+      if(!pw){toast('EGM şifresi zorunlu.',true);return}
+      egmDraft={ip:ip,user:user,pw:pw};
+      setStep(2);renderAct();
+    }
+    g('egmIp').oninput=()=>{
+      const v=g('egmIp').value.trim();
+      const bad=!!v&&!ipOk(v);
+      g('egmIp').classList.toggle('bad',bad);
+      g('egmIpErr').textContent=bad?'Geçerli bir IP girin (örn. 192.168.1.50)':'';
+    };
+    g('egmEye').onclick=()=>{const i=g('egmPw');i.type=i.type==='password'?'text':'password'};
+    setStep(1);renderAct();
+
+    /* KABİS kaydet / portal aç */
     g('kaSave').onclick=()=>{
-      const n=cfg();
-      Object.assign(n,{auto:g('kaAuto').checked,check:g('kaCheck').checked,autoCsv:g('kaCsv').checked,autoReturn:g('kaRet').checked,
-        firmNo:g('kaFirm').value.trim(),user:g('kaUser').value.trim(),loginUrl:g('kaLogin').value.trim(),
-        bridgeOn:g('kaBr').checked,bridgeUrl:g('kaBrUrl').value.trim()});
-      if(n.bridgeOn&&!/^https?:\/\//i.test(n.bridgeUrl)){alert('Yerel kayıt programı adresi http:// ile başlamalıdır.');return}
-      putCfg(n,true);toast('KABİS otomatik ayarları kaydedildi.');
+      const firm=g('kaFirm').value.trim(),usr=g('kaUser').value.trim(),url=g('kaLogin').value.trim(),br=g('kaBrUrl').value.trim(),brOn=g('kaBr').checked;
+      if(url&&!/^https?:\/\//i.test(url)){toast('KABİS giriş adresi http:// veya https:// ile başlamalı.',true);return}
+      if(brOn&&!/^https?:\/\//i.test(br)){toast('Yerel kayıt programı adresi http:// ile başlamalı.',true);return}
+      const n=Object.assign(cfg(),{auto:g('kaAuto').checked,check:g('kaCheck').checked,autoCsv:g('kaCsv').checked,autoReturn:g('kaRet').checked,firmNo:firm,user:usr,loginUrl:url,bridgeOn:brOn,bridgeUrl:br});
+      putCfg(n,true);
+      const ok=!!(firm&&usr);
+      const pl=g('kbPill');pl.className='pill2'+(ok?' ok':'');pl.textContent=ok?'Hazır':'Eksik bilgi';
+      toast('KABİS ayarları kaydedildi.');
     };
     g('kaOpen').onclick=()=>{
       const u=g('kaLogin').value.trim(),n=g('kaUser').value.trim();
       if(n&&navigator.clipboard)navigator.clipboard.writeText(n).catch(()=>{});
-      if(/^https?:\/\//i.test(u))window.open(u,'_blank','noopener');else alert('Önce KABİS giriş adresini yazıp kaydedin.');
+      if(/^https?:\/\//i.test(u))window.open(u,'_blank','noopener');
+      else toast('Önce “Gelişmiş ayarlar” içinde KABİS giriş adresini yazıp kaydedin.',true);
     };
   }
   setInterval(tick,3000);setInterval(ui,1500);
@@ -12926,7 +13039,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v76 · 16.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v77 · 16.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13402,7 +13515,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v76',D='16.12.2026';
+  var V='v77',D='16.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
