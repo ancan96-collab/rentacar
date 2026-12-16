@@ -2147,7 +2147,7 @@ function renderVehicleCards(){
   filterVehicles($('vehicleSearch').value);
 }
 let customerViewMode='cards';
-let rentalViewMode='cards';
+let rentalViewMode='list';
 let rentalFilterMode='all';
 function setCustomerView(mode){
   customerViewMode=mode==='list'?'list':'cards';
@@ -8676,7 +8676,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     btn.type='button'; btn.className='btn ck-toggle';
     f.head.appendChild(btn); f.btn=btn;
     btn.onclick=()=>setState(f,f.body.classList.contains('hidden'));
-    setState(f,false);
+    setState(f,true);
   }
   init();
   new MutationObserver(init).observe(document.body,{childList:true,subtree:true});
@@ -14108,4 +14108,29 @@ var cur=window.kg52;
 @media(max-width:700px){#kgKabis .kb-auth-steps{grid-template-columns:1fr}#kgKabis .kb-auth-step{min-height:0}#kgKabis .kb-auth-actions{align-items:flex-start;flex-direction:column}#kgKabis .kb-auth-actions span{text-align:left}#kgKabis .kb-service{grid-template-columns:1fr}#kgKabis .kb-service small{grid-column:auto}}
 @media print{#kgKabis .kb-auth,#kgKabis .kb-service{break-inside:avoid}}
 </style>
-<script id="kg-app-version-v75">(function(){function show(){var e=document.getElementById("kgAppVersion");if(!e){e=document.createElement("div");e.id="kgAppVersion";document.body.appendChild(e)}e.textContent="Kirala Go! · v75  |  16.12.2026"}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",show);else show()})();</script>
+
+
+<style id="kg-app-version-v76-style">
+#kgAppVersion{position:fixed!important;left:12px!important;bottom:10px!important;z-index:99999!important;padding:6px 10px!important;border:1px solid #d8e1ec!important;border-radius:8px!important;background:rgba(255,255,255,.96)!important;color:#42536a!important;font:700 11px/1.2 Arial,sans-serif!important;box-shadow:0 3px 12px rgba(20,40,70,.12)!important;pointer-events:none!important}
+@media print{#kgAppVersion{display:none!important}}
+</style>
+<script id="kg-app-version-v76">
+(function(){
+ function stamp(){var e=document.getElementById('kgAppVersion');if(!e){e=document.createElement('div');e.id='kgAppVersion';document.body.appendChild(e)}e.textContent='v76-16.12.2026';}
+ function restoreRentalViews(){
+   try{
+     var section=document.getElementById('rentals');if(!section)return;
+     var checkRows=document.getElementById('rentalCheckRows');
+     if(checkRows){var wrap=checkRows.closest('.tablewrap');if(wrap)wrap.classList.remove('hidden');}
+     var checkHead=[...section.querySelectorAll('h2')].find(x=>x.textContent.trim()==='Teslim / iade kontrol kayıtları');
+     if(checkHead){var body=checkHead.closest('.head')?.nextElementSibling;if(body)body.classList.remove('hidden');}
+     if(typeof window.setRentalView==='function')window.setRentalView('list');
+     if(typeof window.render==='function')window.render();
+   }catch(err){console.error('Kiralama ekranı yenileme:',err)}
+ }
+ function boot(){stamp();setTimeout(restoreRentalViews,400);}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#nav button[data-page="rentals"]');if(b)setTimeout(restoreRentalViews,250)});
+ window.addEventListener('load',function(){stamp();setTimeout(restoreRentalViews,600)});
+})();
+</script>
