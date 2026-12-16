@@ -12569,9 +12569,10 @@ document.addEventListener('change',function(e){
     const d=document.createElement('div');d.className='kg-kb';d.id='kgKabis';
     const now=new Date(),first=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01';
     d.innerHTML='<div class="kb-head"><div><div class="kb-eyebrow">RESMÎ BİLDİRİM İŞ AKIŞI</div><h3>🚘 KABİS · Kiralık Araç Bildirimi <span class="kb-live">Hazır</span></h3><p>Her sözleşmeyi kontrol edin, KABİS ekranını açın ve EGM onayı sonrası sonucu kaydedin.</p></div><a class="kb-main" href="https://arackiralama.egm.gov.tr/" target="_blank" rel="noopener">KABİS’e Git ↗</a></div>'+
-      '<div class="kb-security"><b>🔐 EGM SEC iki aşamalı doğrulama</b><span>KABİS girişinde kullanıcı adı ve şifrenizi resmî sayfaya girin. Telefonunuzdaki EGM SEC uygulamasının ürettiği doğrulama kodunu bilgisayardaki ekrana yazın. Bu program parolanızı veya doğrulama kodunuzu istemez ve saklamaz.</span><a href="https://play.google.com/store/apps/details?id=com.egm.sec" target="_blank" rel="noopener">EGM SEC (Android) ↗</a></div>'+
+      '<div class="kb-auth"><div class="kb-auth-top"><div class="kb-auth-icon">🔐</div><div class="kb-auth-title"><b>EGM SEC · İki aşamalı doğrulama</b><span>Güvenli giriş rehberi · Kod bu programa girilmez</span></div><span class="kb-auth-tag">EGM güvenlik adımı</span></div><div class="kb-auth-steps"><div class="kb-auth-step"><i>1</i><div><b>Resmî KABİS girişini açın</b><span>Kullanıcı adı ve parolanızı yalnızca EGM’nin resmî giriş ekranına yazın.</span></div></div><div class="kb-auth-step"><i>2</i><div><b>EGM SEC uygulamasını açın</b><span>Telefonunuzdaki EGM SEC uygulamasında oluşan doğrulama kodunu alın.</span></div></div><div class="kb-auth-step"><i>3</i><div><b>Kodu EGM ekranında onaylayın</b><span>Doğrulama kodunu bilgisayardaki KABİS sayfasına girin. Kod ve parola bu programa kaydedilmez.</span></div></div></div><div class="kb-auth-actions"><a href="https://play.google.com/store/apps/details?id=com.egm.sec" target="_blank" rel="noopener">EGM SEC Android uygulaması ↗</a><span>Bu uygulamada OTP alanı bulunmaz; güvenlik kodunuz yalnızca EGM ekranında kullanılmalıdır.</span></div></div>'+
+      '<div class="kb-service"><div><b>Servis entegrasyonu</b><span>Resmî EGM servis dokümanı ve firma bazlı erişim yetkisi bekleniyor.</span></div><strong>Yetkilendirme bekleniyor</strong><small>Servis adresi / WSDL · erişim anahtarı · test onayı</small></div>'+
       '<div class="kb-toolbar"><label>Başlangıç <input type="date" id="kbFrom" value="'+first+'"></label><label>Bitiş <input type="date" id="kbTo" value="'+today()+'"></label><button class="kb-btn" type="button" id="kbShow">Listele</button><button class="kb-btn" type="button" id="kbCsv">↓ CSV dışa aktar</button></div>'+
-      '<div id="kbOut"></div><div class="kb-footnote">Bilgi: “KABİS’e Gönder” butonu resmî KABİS giriş sayfasını açar. Bildirimin gerçekten gönderilmesi ve kabulü EGM ekranında tamamlanır. EGM tarafından onaylanmış bir servis bağlantısı bulunmadığından program kendiliğinden gönderim yapmış gibi durum kaydetmez.</div>';
+      '<div id="kbOut"></div><div class="kb-footnote">Bilgi: Mevcut buton EGM’nin resmî KABİS ekranını açar; gerçek bildirim ve kabul işlemi EGM ekranında tamamlanır. EGM tarafından firmanıza tanımlanmış servis dokümanı ve erişim yetkisi sisteme eklenmeden otomatik servis gönderimi etkinleştirilmez. EGM onayı alınmadan “Gönderildi” durumu seçilmemelidir.</div>';
     anchor.insertAdjacentElement('afterend',d);
     const draw=()=>{
       const f=d.querySelector('#kbFrom').value,t=d.querySelector('#kbTo').value;
@@ -14089,5 +14090,22 @@ var cur=window.kg52;
 })();
 </script>
 <script id="rc-cek-senet">document.addEventListener('change',e=>{if(!e.target||e.target.name!=='method')return;const box=e.target.closest('form');if(!box)return;const b=box.querySelector('[data-inst-box]');if(!b)return;b.style.display=['Çek','Vadeli çek','Senet'].includes(e.target.value)?'':'none'});</script>
-<script id="kg-app-version-v74">(function(){function show(){if(document.getElementById('kgAppVersion'))return;var e=document.createElement('div');e.id='kgAppVersion';e.textContent='Kirala Go! · v74  |  16.12.2026';document.body.appendChild(e)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show);else show()})();</script>
+
 </body></html>
+<style id="kg-kabis-auth-v75">
+#kgKabis .kb-auth{margin:16px 20px 12px;padding:17px 18px;border:1px solid #dce6f2;border-radius:15px;background:linear-gradient(135deg,#f7faff,#fff 72%);color:#31465f}
+#kgKabis .kb-auth-top{display:flex;align-items:center;gap:12px;margin-bottom:15px}
+#kgKabis .kb-auth-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#e7f0ff;font-size:21px}
+#kgKabis .kb-auth-title{display:grid;gap:3px;flex:1}#kgKabis .kb-auth-title b{font-size:14px;color:#1e3552}#kgKabis .kb-auth-title span{font-size:11px;color:#718198}
+#kgKabis .kb-auth-tag{font-size:10px;font-weight:750;color:#3768a8;background:#eaf2ff;border-radius:20px;padding:6px 9px}
+#kgKabis .kb-auth-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#kgKabis .kb-auth-step{display:flex;gap:9px;align-items:flex-start;padding:12px;border:1px solid #e6edf5;border-radius:11px;background:#fff;min-height:92px}
+#kgKabis .kb-auth-step i{font-style:normal;flex:0 0 23px;width:23px;height:23px;display:grid;place-items:center;border-radius:50%;background:#2468c7;color:#fff;font-size:11px;font-weight:800}
+#kgKabis .kb-auth-step div{display:grid;gap:5px}#kgKabis .kb-auth-step b{font-size:11.5px;color:#243b58}#kgKabis .kb-auth-step span{font-size:10.5px;line-height:1.5;color:#718198}
+#kgKabis .kb-auth-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}#kgKabis .kb-auth-actions a{font-size:11px;font-weight:750;color:#2168cb;text-decoration:none}#kgKabis .kb-auth-actions span{font-size:10px;color:#8491a2;text-align:right}
+#kgKabis .kb-service{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;margin:0 20px 15px;padding:13px 15px;border:1px solid #f0dfbd;border-radius:12px;background:#fffbf3;color:#6e5730}
+#kgKabis .kb-service div{display:grid;gap:3px}#kgKabis .kb-service b{font-size:12px;color:#72551e}#kgKabis .kb-service span,#kgKabis .kb-service small{font-size:10.5px;color:#927b53}#kgKabis .kb-service strong{font-size:10px;color:#95651b;background:#fff0d3;padding:6px 9px;border-radius:20px}#kgKabis .kb-service small{grid-column:1/-1}
+@media(max-width:700px){#kgKabis .kb-auth-steps{grid-template-columns:1fr}#kgKabis .kb-auth-step{min-height:0}#kgKabis .kb-auth-actions{align-items:flex-start;flex-direction:column}#kgKabis .kb-auth-actions span{text-align:left}#kgKabis .kb-service{grid-template-columns:1fr}#kgKabis .kb-service small{grid-column:auto}}
+@media print{#kgKabis .kb-auth,#kgKabis .kb-service{break-inside:avoid}}
+</style>
+<script id="kg-app-version-v75">(function(){function show(){var e=document.getElementById("kgAppVersion");if(!e){e=document.createElement("div");e.id="kgAppVersion";document.body.appendChild(e)}e.textContent="Kirala Go! · v75  |  16.12.2026"}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",show);else show()})();</script>
