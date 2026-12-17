@@ -1689,7 +1689,9 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
     rentals: o => ({ contract_no: String(o.contract || ''), customer_id: uuidOrNull(o.customerId),
                      vehicle_id: uuidOrNull(o.vehicleId), plate: o.plate, code: o.code,
                      status: o.status || 'Aktif', start_at: o.start || null, end_at: o.end || null,
-                     total: num(o.total), paid: num(o.paid), currency: o.currency || 'TRY' }),
+                     total: num(o.total), paid: num(o.paid), currency: o.currency || 'TRY',
+                     kabis_status: o.kabis_status || 'bekliyor', kabis_islem: o.kabis_islem || null,
+                     kabis_hata: o.kabis_hata || null, kabis_tarih: o.kabis_tarih || null }),
     ledger: o => ({ entry_date: o.date, code: o.code || null, kind: o.kind, line_type: o.lineType || null,
                     description: o.description || null, plate: o.plate || null, contract_no: o.contract || null,
                     debit: num(o.debit), credit: num(o.credit), currency: o.currency || 'TRY',
@@ -1765,10 +1767,10 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
     const data = {}, revisions = {};
     for (const k of Object.keys(TABLES)) {
       const { data: rows, error } = await sb.from(TABLES[k].table)
-        .select('id, data').is('deleted_at', null).order('created_at', { ascending: true });
+        .select('id, data, kabis_status, kabis_islem, kabis_hata, kabis_tarih').is('deleted_at', null).order('created_at', { ascending: true });
       if (error) fail(error);
       // UI nesnesi = jsonb'deki orijinal alanlar + _id (kolonlar yalnızca sorgu/raporlama için)
-      data[k] = (rows || []).map(r => ({ ...r.data, _id: r.id }));
+      data[k] = (rows || []).map(r => ({ ...r.data, ...(k === 'rentals' ? { kabis_status: r.kabis_status || r.data?.kabis_status || 'bekliyor', kabis_islem: r.kabis_islem || r.data?.kabis_islem || null, kabis_hata: r.kabis_hata || r.data?.kabis_hata || null, kabis_tarih: r.kabis_tarih || r.data?.kabis_tarih || null } : {}), _id: r.id }));
       snapshot[k] = new Map(data[k].map(o => [o._id, JSON.stringify(o)]));
       revisions[k] = Date.now();
     }
@@ -2242,7 +2244,7 @@ function renderRentalCards(){
       <div class="rental-return-state ${due.cls}">${esc(due.label)}</div>
       <div class="rental-meta"><span>Başlangıç: <b>${esc((r.start||'—')+(r.startTime?' '+r.startTime:''))}</b></span><span>İade: <b>${esc((r.end||'—')+(r.endTime?' '+r.endTime:''))}</b></span><span>Km: <b>${esc(r.kmType==='Sınırsız'?'Sınırsız':r.kmLimit?r.kmLimit+' / '+(r.kmType==='Aylık'?'ay':'gün'):'—')}</b></span></div>
       <div class="rental-metrics"><div class="rental-metric"><small>Süre</small><b>${esc(r.days||0)} gün</b></div><div class="rental-metric"><small>Toplam kira</small><b>${Number(r.total||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})} ${esc(r.currency||'TRY')}</b></div><div class="rental-metric"><small>Tahsil edilen</small><b>${Number(r.paid||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})} ${esc(r.currency||'TRY')}</b></div><div class="rental-metric"><small>Kalan tutar</small><b>${remaining.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})} ${esc(r.currency||'TRY')}</b></div></div>
-      <div class="rental-card-actions"><button class="btn" type="button" data-rental-customer="${esc(r.code||'')}">Cari ekstresi</button><button class="btn" type="button" data-rental-vehicle="${esc(r.plate||'')}">Araç ekstresi</button><button class="btn" type="button" data-rental-print="${esc(r.contract||'')}">🖨 Sözleşme yazdır</button>${r.status==='Aktif'?`<button class="btn primary" type="button" data-rental-return="${i}">↩ İade al</button>`:''}</div>
+      <div class="rental-card-actions"><button class="btn" type="button" data-rental-customer="${esc(r.code||'')}">Cari ekstresi</button><button class="btn" type="button" data-rental-vehicle="${esc(r.plate||'')}">Araç ekstresi</button><button class="btn" type="button" data-rental-print="${esc(r.contract||'')}">🖨 Sözleşme yazdır</button>${r.status!=='İptal'?`<button class="btn kg82-kabis-btn" type="button" data-kabis-action="${r.status==='Tamamlandı'?'iade':'teslim'}" data-kabis-contract="${esc(r.contract||'')}">${r.status==='Tamamlandı'?'↩ KABİS İade Bildir':'📤 KABİS’e Gönder'}</button>`:''}${r.status==='Aktif'?`<button class="btn primary" type="button" data-rental-return="${i}">↩ İade al</button>`:''}</div>
     </article>`;
   }).join(''):'<div class="rental-grid-empty">Henüz kiralama kaydı yok. Üstteki kiralama sözleşmesi formundan yeni sözleşme oluşturabilirsiniz.</div>';
   $('rentalCardGrid').querySelectorAll('[data-rental-customer]').forEach(btn=>btn.addEventListener('click',()=>showStatement('customer',btn.dataset.rentalCustomer)));
@@ -2369,7 +2371,7 @@ $('statIncome').textContent=money(inc);$('statExpense').textContent=money(exp);$
 $('statReceivable').textContent=money(db.ledger.filter(x=>!x.invoiceOnly).reduce((a,x)=>a+tl(x.debit,x.currency)-tl(x.credit,x.currency),0));
 row('vehicleRows',db.vehicles.map((v,i)=>`<tr><td>${esc(v.plate)}</td><td>${esc(v.brand)} ${esc(v.model)}</td><td>${esc(v.year||'—')}</td><td>${esc(v.fuelType||'—')}</td><td>${esc(v.gear||'—')}</td><td>${esc(v.km||'—')}</td><td>${esc(v.maintenanceKm||'—')}</td><td>${esc(v.insurance||'—')}${v.insuranceCompany?'<br><small>'+esc(v.insuranceCompany)+'</small>':''}</td><td>${esc(v.casco||'—')}${v.cascoCompany?'<br><small>'+esc(v.cascoCompany)+'</small>':''}</td><td>${esc([v.registrationSerial,v.registrationNo].filter(Boolean).join(' ')||'—')}${v.registrationDate?'<br><small>'+esc(v.registrationDate)+'</small>':''}</td><td>${money(v.purchasePrice)} ${esc(v.currency)}</td><td>${pill(v.status)}</td><td><button class="btn" onclick="startEditVehicle(${i})">Düzenle</button> <button class="btn danger" onclick="del('vehicles',${i})">Sil</button></td></tr>`).join(''),13);renderVehicleCards();
 row('customerRows',db.customers.map(c=>`<tr><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td>${esc(c.recordKind==='Tedarikçi'?'Alacaklı firma · '+(c.supplierCategory||''):c.type)}</td><td>${esc(c.phone)}</td><td>${esc(c.email)}</td><td>${esc(c.extraName||'—')}</td><td>${esc(c.guarantorName||'—')}</td><td><button class="btn" onclick="startEditCustomer('${esc(c.code)}')">Düzenle</button> <button class="btn" onclick="showStatement('customer','${esc(c.code)}')">Ekstre</button></td></tr>`).join(''),8);renderCustomerCards();
-row('rentalRows',db.rentals.map((r,i)=>`<tr data-rental-status="${esc(r.status||'')}"><td>${esc(r.contract)}</td><td>${esc(r.plate)}</td><td>${esc(r.code)}</td><td>${esc(r.start)} ${esc(r.startTime||'')} – ${esc(r.end)} ${esc(r.endTime||'')}</td><td>${r.days}</td><td>${money(r.total)} ${esc(r.currency)}</td><td>${money(r.paid)}</td><td>${money(r.total-Number(r.paid||0))}</td><td>${pill(r.status)}</td><td><button class="btn" onclick="openFormPreview('${esc(r.contract)}','contract')">🖨 Sözleşme</button> ${r.status==='Aktif'?`<button class="btn" onclick="completeRental(${i})">↩ İade al</button>`:''}</td></tr>`).join(''),10);renderRentalCards();
+row('rentalRows',db.rentals.map((r,i)=>`<tr data-rental-status="${esc(r.status||'')}"><td>${esc(r.contract)}</td><td>${esc(r.plate)}</td><td>${esc(r.code)}</td><td>${esc(r.start)} ${esc(r.startTime||'')} – ${esc(r.end)} ${esc(r.endTime||'')}</td><td>${r.days}</td><td>${money(r.total)} ${esc(r.currency)}</td><td>${money(r.paid)}</td><td>${money(r.total-Number(r.paid||0))}</td><td>${pill(r.status)}</td><td><button class="btn" onclick="openFormPreview('${esc(r.contract)}','contract')">🖨 Sözleşme</button> ${r.status!=='İptal'?`<button class="btn kg82-kabis-btn" data-kabis-action="${r.status==='Tamamlandı'?'iade':'teslim'}" data-kabis-contract="${esc(r.contract)}">${r.status==='Tamamlandı'?'↩ KABİS İade Bildir':'📤 KABİS’e Gönder'}</button>`:''} ${r.status==='Aktif'?`<button class="btn" onclick="completeRental(${i})">↩ İade al</button>`:''}</td></tr>`).join(''),10);renderRentalCards();
 row('rentalCheckRows',db.rentalChecks.map((x,i)=>{let r=db.rentals.find(z=>z.contract===x.contract);return `<tr><td>${esc(x.date)} ${esc(x.time)}</td><td>${esc(x.stage)}</td><td>${esc(x.contract)}</td><td>${esc(r?.plate||'—')}</td><td>${esc(x.km)}</td><td>${esc(x.fuelText||x.fuel||'')}</td><td>${esc(x.body)}</td><td>${esc(x.customerApproval)}</td><td>${esc([dmgPts(x).length?dmgPts(x).length+' hasar noktası':'',x.damage,x.notes].filter(Boolean).join(' / ')||'—')}</td><td><button class="btn" onclick="openFormPreview('${esc(x.contract)}','${x.stage==='İade'?'return':'delivery'}')">🖨 Yazdır</button> <button class="btn danger" onclick="del('rentalChecks',${i})">Sil</button></td></tr>`}).join(''),10);
 const ledgerItems=db.ledger.filter(x=>{const c=db.customers.find(c=>c.code===x.code);return c&&(ledgerView==='FAT'?x.invoiceIssued==='Evet':!x.invoiceOnly)});
 const ledgerDebit=ledgerItems.reduce((a,x)=>a+tl(x.debit,x.currency),0),ledgerCredit=ledgerItems.reduce((a,x)=>a+tl(x.credit,x.currency),0);
@@ -13119,7 +13121,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 })();
 </script>
 
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v81 · 17.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v82 · 17.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13595,7 +13597,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v81',D='17.12.2026';
+  var V='v82',D='17.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
@@ -14596,7 +14598,7 @@ setInterval(function(){
 })();
 </script>
 </body></html>
-<script id="rc-kabis-onayli-baglanti-v81">
+<script id="rc-kabis-onayli-baglanti-v82">
 (function(){
   'use strict';
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -14686,5 +14688,64 @@ setInterval(function(){
     d.querySelector('#kciDoc').onclick=()=>window.open('https://arackiralama.egm.gov.tr/','_blank','noopener');
   }
   setInterval(panel,1200);
+})();
+</script>
+
+
+<style id="kg-v82-kabis-css">
+.kg82-kabis-btn{border-color:#b9cce0!important;color:#214e7d!important;background:#f4f8fc!important;font-weight:800!important}
+.kg82-kabis-btn:hover{background:#eaf2fa!important}
+.kg82-kabis-state{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:7px;font-size:10px;font-weight:800;background:#eef2f6;color:#536477}
+.kg82-kabis-state[data-state="kuyrukta"]{background:#fff5df;color:#956512}
+.kg82-kabis-state[data-state="bildirildi"]{background:#e8f6ee;color:#187347}
+.kg82-kabis-state[data-state="hata"]{background:#fff0ee;color:#b33e38}
+.kg82-modal{position:fixed;inset:0;z-index:12000;background:rgba(12,27,44,.58);display:flex;align-items:center;justify-content:center;padding:14px}
+.kg82-modal-box{width:min(560px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:15px;padding:19px;box-shadow:0 24px 70px rgba(0,0,0,.28);color:#203449}
+.kg82-modal-box h3{margin:0;font-size:18px;color:#172f4d}.kg82-modal-box p{font-size:12.5px;line-height:1.6;color:#617287}
+.kg82-modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.kg82-modal-actions .btn{flex:1 1 150px}
+@media print{.kg82-modal{display:none!important}}
+</style>
+<script id="rc-kabis-v82">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const all=()=>typeof db!=='undefined'&&Array.isArray(db.rentals)?db.rentals:[];
+ const today=()=>new Date().toISOString().slice(0,10);
+ const fmt=d=>{if(!d)return '—';const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'.'+m[2]+'.'+m[1]:String(d)};
+ const stateText=s=>({bekliyor:'Bekliyor',kuyrukta:'Kuyrukta',bildirildi:'Bildirildi',hata:'Hata'}[s]||'Bekliyor');
+ function get(contract){return all().find(r=>String(r.contract)===String(contract));}
+ function customer(r){return (db.customers||[]).find(x=>x.code===r.code)||{};}
+ function vehicle(r){return (db.vehicles||[]).find(x=>x.plate===r.plate)||{};}
+ function missing(r){const c=customer(r),v=vehicle(r),m=[];if(!(c.tcNo||c.taxNo||c.tc))m.push('Kimlik / vergi no');if(c.type!=='Kurumsal'&&!c.licenseNo)m.push('Ehliyet no');if(!c.phone)m.push('Telefon');if(!r.plate||!v.plate)m.push('Araç / plaka');if(!r.start||!r.end)m.push('Kiralama tarihleri');return m;}
+ function actionFor(r){return r.status==='Tamamlandı'?'iade':'teslim';}
+ function titleFor(a){return a==='iade'?'Araç iade (dönüş)':'Araç teslim (çıkış)';}
+ function payload(r,a){const c=customer(r),v=vehicle(r);return {islem:a,sozlesmeNo:r.contract,plaka:r.plate,marka:v.brand||'',model:v.model||'',musteriKodu:r.code,musteriAdi:c.name||'',kimlikVergiNo:c.tcNo||c.taxNo||c.tc||'',telefon:c.phone||'',ehliyetNo:c.licenseNo||'',baslangic:(r.start||'')+' '+(r.startTime||''),bitis:(r.end||'')+' '+(r.endTime||''),gunluk:r.daily||'',toplam:r.total||'',eksik:missing(r)};}
+ function csv(r,a){const p=payload(r,a),keys=['islem','sozlesmeNo','plaka','marka','model','musteriKodu','musteriAdi','kimlikVergiNo','telefon','ehliyetNo','baslangic','bitis','gunluk','toplam','eksik'];const heads=['İşlem','Sözleşme no','Plaka','Marka','Model','Müşteri kodu','Müşteri adı','Kimlik / vergi no','Telefon','Ehliyet no','Başlangıç','Bitiş','Günlük','Toplam','Eksik bilgi'];return '\uFEFF'+heads.join(';')+'\r\n'+keys.map(k=>'"'+String(Array.isArray(p[k])?p[k].join(' / '):(p[k]??'')).replace(/"/g,'""')+'"').join(';');}
+ function setStatus(r,a,status,error){const old=Array.isArray(r.kabis_notifications)?r.kabis_notifications.slice():[];const at=new Date().toISOString();r.kabis_islem=a;r.kabis_status=status;r.kabis_hata=error||null;r.kabis_tarih=at;old.push({action:a,status,error:error||null,at});r.kabis_notifications=old.slice(-30);}
+ async function persist(r,prev){try{const ok=await save('rentals');if(ok===false)throw new Error('Supabase kaydı başarısız.');return true}catch(e){Object.assign(r,prev);throw e;}}
+ function download(r,a){const blob=new Blob([csv(r,a)],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),el=document.createElement('a');el.href=url;el.download='kabis-'+String(r.contract||'sozlesme').replace(/[^a-z0-9_-]/gi,'_')+'-'+a+'-'+today()+'.csv';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ function close(){const m=$('kg82KabisModal');if(m)m.remove();}
+ function open(contract,action){const r=get(contract);if(!r){alert('Sözleşme kaydı bulunamadı.');return;}action=action||actionFor(r);const c=customer(r),v=vehicle(r),miss=missing(r),current=(r.kabis_islem===action?r.kabis_status:'bekliyor');close();
+  const m=document.createElement('div');m.className='kg82-modal';m.id='kg82KabisModal';
+  m.innerHTML='<div class="kg82-modal-box" role="dialog" aria-modal="true"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h3>📤 KABİS · '+esc(titleFor(action))+'</h3><button type="button" class="btn" id="kg82Close">Kapat ✕</button></div><p><b>'+esc(r.contract)+'</b> · '+esc(r.plate)+' · '+esc([v.brand,v.model].filter(Boolean).join(' '))+'<br>Müşteri: <b>'+esc(c.name||r.code||'')+'</b><br>Dönem: '+fmt(r.start)+' – '+fmt(r.end)+'<br>Mevcut durum: <span class="kg82-kabis-state" data-state="'+esc(current)+'">'+esc(stateText(current))+'</span></p>'+
+  (miss.length?'<div style="padding:10px 12px;border-radius:9px;background:#fff5e8;color:#8a5808;font-size:12px;margin:10px 0"><b>Eksik bilgi:</b> '+esc(miss.join(', '))+'</div>':'<div style="padding:10px 12px;border-radius:9px;background:#eaf6ee;color:#187347;font-size:12px;margin:10px 0">Bildirim hazırlığı için temel bilgiler mevcut.</div>')+
+  '<div style="padding:10px 12px;border:1px solid #e4eaf1;border-radius:9px;background:#f8fafc;font-size:12px;line-height:1.6">Bu dosya KABİS bildirimi için veriyi hazırlar. Resmî EGM servisine otomatik gönderim, onaylı sunucu adaptörü kurulmadan yapılmaz. CSV dosyasını indirip KABİS portalında bildirimi tamamlayın.</div>'+
+  '<div class="kg82-modal-actions"><button type="button" class="btn" id="kg82Csv">⬇ Bildirim CSV dosyasını indir</button><button type="button" class="btn" id="kg82Portal">KABİS portalını aç</button><button type="button" class="btn" id="kg82Queue">⏳ Kuyruğa al</button><button type="button" class="btn primary" id="kg82Done">✔ EGM’de bildirildi olarak onayla</button></div><div id="kg82Msg" role="status" style="font-size:12px;color:#617287;margin-top:10px;min-height:18px"></div></div>';
+  document.body.appendChild(m);const msg=t=>{const e=$('kg82Msg');if(e)e.textContent=t;};
+  $('kg82Close').onclick=close;m.addEventListener('click',e=>{if(e.target===m)close()});
+  $('kg82Csv').onclick=()=>{download(r,action);msg('CSV dosyası hazırlandı. EGM bildiriminin tamamlandığını ayrıca onaylayın.');};
+  $('kg82Portal').onclick=()=>{window.open('https://arackiralama.egm.gov.tr/','_blank','noopener');msg('KABİS portalı açıldı. Giriş ve bildirimi portalda tamamlayın.');};
+  $('kg82Queue').onclick=async()=>{const prev={kabis_status:r.kabis_status,kabis_islem:r.kabis_islem,kabis_hata:r.kabis_hata,kabis_tarih:r.kabis_tarih,kabis_notifications:r.kabis_notifications};setStatus(r,action,miss.length?'hata':'kuyrukta',miss.length?'Eksik bilgi: '+miss.join(', '):null);try{await persist(r,prev);msg('Bildirim kuyruğa alındı ve Supabase’e kaydedildi. Bu işlem EGM’ye gönderim anlamına gelmez.');refresh();}catch(e){msg('Kayıt hatası: '+e.message);}};
+  $('kg82Done').onclick=async()=>{if(miss.length&&!confirm('Eksik bilgiler var: '+miss.join(', ')+'. Yine de EGM’de bildirimi tamamladığınızı onaylıyor musunuz?'))return;if(!confirm(titleFor(action)+' işleminin EGM portalında tamamlandığını onaylıyor musunuz?'))return;const prev={kabis_status:r.kabis_status,kabis_islem:r.kabis_islem,kabis_hata:r.kabis_hata,kabis_tarih:r.kabis_tarih,kabis_notifications:r.kabis_notifications};setStatus(r,action,'bildirildi',null);try{await persist(r,prev);msg('Bildirim durumu kaydedildi.');refresh();setTimeout(close,650);}catch(e){msg('Kayıt hatası: '+e.message);}};
+ }
+ function badge(r){const s=r.kabis_status||'bekliyor';return '<span class="kg82-kabis-state" data-state="'+esc(s)+'">KABİS: '+esc(stateText(s))+(r.kabis_islem?' · '+(r.kabis_islem==='iade'?'İade':'Teslim'):'')+'</span>';}
+ function refresh(){document.querySelectorAll('#rentalCardGrid .rental-card').forEach(card=>{const contract=card.querySelector('.rental-contract')?.textContent.trim(),r=get(contract);if(!r)return;let b=card.querySelector('.kg82-kabis-state');if(!b){b=document.createElement('div');b.style.marginTop='8px';card.querySelector('.rental-return-state')?.insertAdjacentElement('afterend',b);}b.innerHTML=badge(r);const btn=card.querySelector('[data-kabis-contract]');if(btn){btn.dataset.kabisAction=actionFor(r);btn.textContent=actionFor(r)==='iade'?'↩ KABİS İade Bildir':'📤 KABİS’e Gönder';}});
+  document.querySelectorAll('#rentalRows tr').forEach(tr=>{const contract=tr.cells?.[0]?.textContent.trim(),r=get(contract);if(!r)return;let cell=tr.cells[9];if(cell){let b=cell.querySelector('[data-kabis-contract]');if(r.status==='İptal'){b&&b.remove();return;}let st=cell.querySelector('.kg82-kabis-state');if(!st){st=document.createElement('span');st.style.marginRight='6px';cell.insertBefore(st,cell.firstChild);}st.outerHTML=badge(r);b=cell.querySelector('[data-kabis-contract]');if(!b){b=document.createElement('button');b.type='button';b.className='btn kg82-kabis-btn';cell.appendChild(b);}b.dataset.kabisContract=contract;b.dataset.kabisAction=actionFor(r);b.textContent=actionFor(r)==='iade'?'↩ KABİS İade Bildir':'📤 KABİS’e Gönder';}});
+ }
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-kabis-contract]');if(b){e.preventDefault();e.stopPropagation();open(b.dataset.kabisContract,b.dataset.kabisAction);}} ,true);
+ // Contract preview gets its own action button without changing the existing print workflow.
+ setInterval(()=>{try{const mod=$('fdModal'),pb=$('fdModalPrint');if(mod&&pb){let b=$('fdKabisV82');if(!b){b=document.createElement('button');b.id='fdKabisV82';b.type='button';b.className='btn primary';b.textContent='📤 KABİS işlemi';pb.insertAdjacentElement('afterend',b);b.onclick=()=>{const ov=window.fdOverride;if(ov?.contract)open(ov.contract);};}const ov=window.fdOverride;b.hidden=!(mod.classList.contains('open')&&ov?.kind==='contract'&&ov?.contract&&get(ov.contract));}refresh();}catch(e){}},900);
+ window.kabisV82={open,refresh,missing,download};
 })();
 </script>
