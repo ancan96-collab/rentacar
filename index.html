@@ -12934,6 +12934,33 @@ document.addEventListener('change',function(e){
   setInterval(guide,1500);
 })();
 </script>
+<script id="rc-kabis-merkez">
+(function(){
+  const OFFICIAL='https://arackiralama.egm.gov.tr/my.policy';
+  // 1) Tek düğme: resmi KABİS giriş sayfasını yeni sekmede aç (bilgi programa girilmez)
+  function openBtn(){
+    const p=document.getElementById('kgKabis'); if(!p||document.getElementById('kgKabisAc'))return;
+    const h=p.querySelector('h3'); if(!h)return;
+    const b=document.createElement('button');b.id='kgKabisAc';b.type='button';b.className='btn primary';
+    b.style.cssText='margin:6px 0 4px';b.textContent='🔗 KABİS giriş sayfasını aç (yeni sekme)';
+    b.onclick=()=>window.open(OFFICIAL,'_blank','noopener');
+    h.insertAdjacentElement('afterend',b);
+    const n=document.createElement('div');n.style.cssText='font-size:12px;color:#4a5565;margin-bottom:6px';
+    n.textContent='Giriş bilgisi ve tek kullanımlık kod yalnızca resmi sayfada girilir. Bu program o bilgileri görmez.';
+    b.insertAdjacentElement('afterend',n);
+  }
+  // 2) Kiralamalar ekranında da aynı düğme
+  function rentalBtn(){
+    const r=document.getElementById('rentals'); if(!r||document.getElementById('kgKabisAc2'))return;
+    const h=r.querySelector('h1'); if(!h)return;
+    const b=document.createElement('button');b.id='kgKabisAc2';b.type='button';b.className='btn';
+    b.style.cssText='margin:6px 0';b.textContent='🔗 KABİS girişi';
+    b.onclick=()=>window.open(OFFICIAL,'_blank','noopener');
+    h.insertAdjacentElement('afterend',b);
+  }
+  setInterval(()=>{openBtn();rentalBtn()},1500);
+})();
+</script>
 <script id="rc-override-openvh">
 window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 </script>
@@ -13039,7 +13066,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v78 · 16.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v79 · 16.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13515,7 +13542,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v78',D='16.12.2026';
+  var V='v79',D='16.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
