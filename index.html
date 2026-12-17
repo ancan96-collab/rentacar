@@ -13119,7 +13119,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 })();
 </script>
 
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v80 · 17.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v81 · 17.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13595,7 +13595,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v79',D='16.12.2026';
+  var V='v81',D='17.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
@@ -14596,3 +14596,95 @@ setInterval(function(){
 })();
 </script>
 </body></html>
+<script id="rc-kabis-onayli-baglanti-v81">
+(function(){
+  'use strict';
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const KEY='kabisConnectionProfile';
+  function read(){
+    try{if(typeof lists!=='undefined'&&lists[KEY])return typeof lists[KEY]==='string'?JSON.parse(lists[KEY]):lists[KEY]}catch(e){}
+    try{return JSON.parse(localStorage.getItem('kg_'+KEY)||'{}')}catch(e){return {}}
+  }
+  function write(o){
+    // Only non-secret connection metadata is persisted. Credentials are never stored in browser storage.
+    try{localStorage.setItem('kg_'+KEY,JSON.stringify(o))}catch(e){}
+    try{if(typeof lists!=='undefined'){lists[KEY]=o;if(typeof cloudReady!=='undefined'&&cloudReady&&typeof saveSettingsToCloud==='function')saveSettingsToCloud()}}catch(e){}
+  }
+  function status(){return window.KABIS_OFFICIAL_ADAPTER_READY===true}
+  function panel(){
+    const settings=document.getElementById('settings');
+    const old=document.getElementById('kgKabis');
+    if(!settings||!old||document.getElementById('kgKabisConnector'))return;
+    const cfg=read();
+    const d=document.createElement('section');d.id='kgKabisConnector';
+    d.style.cssText='margin:16px 0;padding:18px;border:1px solid #cbd8e6;border-radius:16px;background:linear-gradient(135deg,#fff,#f5f9ff);color:#14283d;box-shadow:0 8px 24px rgba(20,45,75,.06)';
+    d.innerHTML=`
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap">
+        <div><div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#55718e">RESMÎ SERVİS BAĞLANTISI</div>
+        <h3 style="margin:4px 0 5px;font-size:19px">KABİS · EGM Entegrasyon Merkezi</h3>
+        <div style="font-size:12.5px;color:#53677c">Onaylı servis bilgileriyle sunucu tarafında güvenli bağlantı kurulumu.</div></div>
+        <span id="kciState" style="border-radius:999px;padding:7px 11px;background:#fff2d7;color:#865400;font-size:12px;font-weight:800">Servis bilgisi bekleniyor</span>
+      </div>
+      <div style="margin:14px 0;padding:11px 13px;border-radius:10px;background:#fff8e8;border:1px solid #f0d99e;font-size:12.5px;color:#72520b">
+        <b>Önemli:</b> EGM tarafından yazılı olarak verilmiş servis adresi ve teknik doküman henüz tanımlı değil. Aşağıdaki alanlar bağlantı profili içindir; bu ekran tek başına EGM'ye veri göndermez ve başarılı bildirim oluşturmaz.
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:11px">
+        <label style="font-size:12px;font-weight:700">Bağlantı ortamı<select id="kciEnv" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #cbd6e2;border-radius:8px"><option value="test">Test / UAT</option><option value="live">Canlı / Production</option></select></label>
+        <label style="font-size:12px;font-weight:700">Servis sağlayıcı / kurum kodu<input id="kciProvider" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #cbd6e2;border-radius:8px" placeholder="EGM tarafından verilen kod"></label>
+        <label style="font-size:12px;font-weight:700">Resmî servis adresi (HTTPS)<input id="kciEndpoint" type="url" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #cbd6e2;border-radius:8px" placeholder="https://... (resmî dokümandan)"></label>
+        <label style="font-size:12px;font-weight:700">API / servis sürümü<input id="kciVersion" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #cbd6e2;border-radius:8px" placeholder="EGM dokümanındaki sürüm"></label>
+        <label style="font-size:12px;font-weight:700">Kimlik doğrulama yöntemi<select id="kciAuth" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #cbd6e2;border-radius:8px"><option value="">Dokümana göre seçilecek</option><option value="oauth2">OAuth 2.0 / Client Credentials</option><option value="mtls">Karşılıklı TLS sertifikası (mTLS)</option><option value="apikey">API anahtarı / imzalı istek</option><option value="other">EGM'nin belirttiği diğer yöntem</option></select></label>
+        <label style="font-size:12px;font-weight:700">EGM firma / kullanıcı referansı<input id="kciAccount" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #cbd6e2;border-radius:8px" placeholder="Şifre veya doğrulama kodu yazmayın"></label>
+      </div>
+      <div style="margin-top:12px;padding:12px;border:1px solid #d7e2ed;border-radius:10px;background:#f8fbff">
+        <div style="font-size:13px;font-weight:800;margin-bottom:5px">Güvenli kimlik bilgisi kasası</div>
+        <div style="font-size:12px;color:#53677c;line-height:1.55">Servis parolası, API anahtarı, özel anahtar ve sertifika tarayıcıya veya localStorage'a kaydedilmez. Bunlar Supabase Edge Function Secrets / sunucu kasasında tutulur. Bu panelde yalnızca gizli bilgi referansı ve kurulum durumu izlenir.</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:9px"><span id="kciSecret" style="font-size:12px;font-weight:700;color:#9a5a00">Gizli bilgiler: Sunucuya tanımlanmadı</span><span id="kciSecretRef" style="font-size:11px;color:#718198"></span></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:13px">
+        <button type="button" id="kciSave" class="btn2">Bağlantı profilini kaydet</button>
+        <button type="button" id="kciTest" class="btn2" disabled style="opacity:.5;cursor:not-allowed">Güvenli bağlantı testi</button>
+        <button type="button" id="kciDoc" class="btn2">EGM KABİS portalını aç</button>
+      </div>
+      <div id="kciResult" role="status" style="margin-top:11px;padding:11px;border-radius:9px;background:#eef4fa;color:#3f5871;font-size:12.5px">Bağlantı testi, resmî teknik doküman ve sunucu tarafı adaptör kurulana kadar devre dışıdır.</div>
+      <div style="margin-top:15px"><div style="font-size:13px;font-weight:800;margin-bottom:8px">Bağlantı devreye alma kontrol listesi</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px;font-size:12px;color:#40566c">
+          <div>□ EGM yazılı entegrasyon/onay bilgisi</div><div>□ Resmî API/WSDL/OpenAPI dokümanı</div><div>□ Test ve canlı servis adresleri</div><div>□ Yetkilendirme ve sertifika yöntemi</div><div>□ İstek/yanıt örnekleri ve hata kodları</div><div>□ IP kısıtı, zaman aşımı ve limitler</div>
+        </div>
+      </div>
+      <div style="margin-top:12px;font-size:11.5px;color:#718198">İşlem güvenliği: her sözleşme için benzersiz idempotency anahtarı · gönderim öncesi veri doğrulama · ham EGM yanıtının denetim kaydı · yalnızca teyitli olumlu yanıtla “Başarılı” durumu.</div>`;
+    old.insertAdjacentElement('afterend',d);
+    d.querySelector('#kciEnv').value=cfg.env||'test';
+    d.querySelector('#kciProvider').value=cfg.provider||'';
+    d.querySelector('#kciEndpoint').value=cfg.endpoint||'';
+    d.querySelector('#kciVersion').value=cfg.version||'';
+    d.querySelector('#kciAuth').value=cfg.auth||'';
+    d.querySelector('#kciAccount').value=cfg.account||'';
+    if(cfg.secretConfigured){d.querySelector('#kciSecret').textContent='Gizli bilgiler: Sunucuya tanımlı';d.querySelector('#kciSecret').style.color='#187044'}
+    if(status()){
+      const b=d.querySelector('#kciTest');b.disabled=false;b.style.opacity='1';b.style.cursor='pointer';
+      d.querySelector('#kciState').textContent='Adaptör hazır';d.querySelector('#kciState').style.cssText+=';background:#e5f6ec;color:#17683b';
+    }
+    d.querySelector('#kciSave').onclick=()=>{
+      const endpoint=d.querySelector('#kciEndpoint').value.trim();
+      if(endpoint && !/^https:\/\//i.test(endpoint)){d.querySelector('#kciResult').textContent='Güvenlik nedeniyle servis adresi HTTPS olmalıdır.';return}
+      const o={env:d.querySelector('#kciEnv').value,provider:d.querySelector('#kciProvider').value.trim(),endpoint,version:d.querySelector('#kciVersion').value.trim(),auth:d.querySelector('#kciAuth').value,account:d.querySelector('#kciAccount').value.trim(),updatedAt:new Date().toISOString(),secretConfigured:!!cfg.secretConfigured};
+      write(o);d.querySelector('#kciResult').textContent='Bağlantı profili kaydedildi. Gizli bilgiler kaydedilmedi. Sunucu tarafı adaptör ve EGM onay bilgileri ayrıca kurulmalıdır.';
+    };
+    d.querySelector('#kciTest').onclick=async()=>{
+      if(!status()){d.querySelector('#kciResult').textContent='Resmî servis adaptörü kurulu değil; test başlatılmadı.';return}
+      const o=read();if(!o.endpoint||!o.auth){d.querySelector('#kciResult').textContent='Önce resmî servis adresi ve kimlik doğrulama yöntemini kaydedin.';return}
+      const rc=window.RC_CONFIG||{};if(!rc.url||!rc.anonKey){d.querySelector('#kciResult').textContent='Bulut bağlantısı yapılandırılmamış.';return}
+      const out=d.querySelector('#kciResult');out.textContent='Sunucu üzerinden bağlantı testi yapılıyor…';
+      try{
+        const token=window.RC&&typeof RC.accessToken==='function'?await RC.accessToken():'';
+        const resp=await fetch(rc.url+'/functions/v1/kabis-integration-test',{method:'POST',headers:{'Content-Type':'application/json',apikey:rc.anonKey,Authorization:'Bearer '+(token||rc.anonKey)},body:JSON.stringify({environment:o.env})});
+        const j=await resp.json().catch(()=>({ok:false,message:'Sunucu yanıtı okunamadı.'}));
+        out.textContent=j.ok?'Bağlantı testi olumlu: '+(j.message||'Servis yanıtı doğrulandı.'):'Bağlantı testi başarısız: '+(j.message||('HTTP '+resp.status));
+      }catch(e){out.textContent='Bağlantı testi tamamlanamadı: '+(e.message||e)}
+    };
+    d.querySelector('#kciDoc').onclick=()=>window.open('https://arackiralama.egm.gov.tr/','_blank','noopener');
+  }
+  setInterval(panel,1200);
+})();
+</script>
