@@ -13066,7 +13066,60 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v79 · 16.12.2026</div>
+<script id="rc-kabis-duzeltme-v80">
+(function(){
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const $=id=>document.getElementById(id);
+  const K=()=>window.__kabis;
+  const rows=k=>(typeof db!=='undefined'&&Array.isArray(db[k])?db[k]:[]);
+  const today=()=>new Date().toISOString().slice(0,10);
+  const getRec=r=>({c:rows('customers').find(x=>x.code===r.code)||{},v:rows('vehicles').find(x=>x.plate===r.plate)||{}});
+  function status(contract){return (K()?.st()?.[contract]||{}).status||'Bekliyor'}
+  function build(){
+    const root=$('kgKabis'); if(!root||$('kgKabisFix80'))return;
+    const box=document.createElement('section');box.id='kgKabisFix80';
+    box.style.cssText='margin-top:16px;padding:16px;border:1px solid #d8e2ec;border-radius:16px;background:#fff;color:#183047';
+    box.innerHTML='<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><h3 style="margin:0 0 4px">KABİS · Seçimli gönderim ve hata düzeltme</h3><div style="font-size:12px;color:#637487">Sözleşme seçin, hatalı alanı aynı ekranda düzeltin. Değişiklikler müşteri/araç kartına ve KABİS işlem kaydına yazılır.</div></div><span id="kb80Count" style="font-weight:700;color:#245b85">0 seçili</span></div>'+ 
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><input type="date" id="kb80From" style="max-width:155px"><input type="date" id="kb80To" style="max-width:155px"><button type="button" id="kb80List" class="btn">Listeyi yenile</button><button type="button" id="kb80All" class="btn">Tümünü seç</button><button type="button" id="kb80None" class="btn">Seçimi temizle</button></div>'+ 
+      '<div id="kb80Rows" style="overflow:auto"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" id="kb80Send" class="btn primary">Seçilenleri gönder / yeniden dene</button><button type="button" id="kb80Export" class="btn">Seçilenleri CSV indir</button></div><div id="kb80Msg" style="font-size:12px;color:#637487;margin-top:9px">Gönderim, yalnızca EGM tarafından onaylanmış servis/yerel köprü yapılandırılmışsa yapılabilir. Gerçek EGM yanıtı olmadan kayıt başarılı sayılmaz.</div>';
+    const old=root.querySelector('#kbOut'); if(old)old.insertAdjacentElement('afterend',box);else root.appendChild(box);
+    const now=new Date();$('kb80From').value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01';$('kb80To').value=today();
+    box.addEventListener('change',e=>{if(e.target.matches('[data-kb80-select]'))count()});
+    $('kb80List').onclick=draw;$('kb80All').onclick=()=>{box.querySelectorAll('[data-kb80-select]').forEach(x=>x.checked=true);count()};$('kb80None').onclick=()=>{box.querySelectorAll('[data-kb80-select]').forEach(x=>x.checked=false);count()};
+    $('kb80Rows').addEventListener('click',e=>{const b=e.target.closest('[data-kb80-edit]');if(b)edit(b.dataset.kb80Edit)});
+    $('kb80Rows').addEventListener('click',e=>{const b=e.target.closest('[data-kb80-save]');if(b)saveEdit(b.dataset.kb80Save)});
+    $('kb80Send').onclick=sendSelected;$('kb80Export').onclick=exportSelected;
+    draw();
+  }
+  function items(){const f=$('kb80From')?.value||'',t=$('kb80To')?.value||'';return rows('rentals').filter(r=>r&&r.contract&&r.status!=='İptal'&&(!f||!r.end||r.end>=f)&&(!t||!r.start||r.start<=t)).sort((a,b)=>String(b.start||'').localeCompare(String(a.start||'')));}
+  function count(){const n=document.querySelectorAll('#kb80Rows [data-kb80-select]:checked').length;if($('kb80Count'))$('kb80Count').textContent=n+' seçili'}
+  function draw(){const host=$('kb80Rows');if(!host)return;const a=items();const S=K()?.st?.()||{};host.innerHTML=a.length?'<table style="width:100%;border-collapse:collapse;font-size:12px;min-width:760px"><thead><tr style="background:#f2f6fa"><th style="padding:8px">Seç</th><th>Sözleşme / müşteri</th><th>Plaka</th><th>Dönem</th><th>Durum</th><th>Eksik / hata</th><th>İşlem</th></tr></thead><tbody>'+a.map(r=>{const {c}=getRec(r),s=S[r.contract]||{},miss=K()?.missing?.(r)||[];return '<tr style="border-bottom:1px solid #e5ebf1"><td style="padding:8px"><input type="checkbox" data-kb80-select="1" value="'+esc(r.contract)+'"></td><td style="padding:8px"><b>'+esc(r.contract)+'</b><br>'+esc(c.name||r.code||'')+'</td><td>'+esc(r.plate||'')+'</td><td>'+esc(r.start||'')+' – '+esc(r.end||'')+'</td><td><b style="color:'+(s.status==='Gönderildi'?'#18804a':s.status==='Hata'?'#b42318':'#9a6700')+'">'+esc(s.status||'Bekliyor')+'</b></td><td style="color:'+(miss.length||s.status==='Hata'?'#b42318':'#18804a')+'">'+esc((s.note||'')+(s.note&&miss.length?' · ':'')+(miss.join(', ')||(!s.note?'Tam':'') ))+'</td><td><button type="button" class="btn" data-kb80-edit="'+esc(r.contract)+'">Düzelt</button></td></tr>';}).join('')+'</tbody></table>':'<div style="padding:14px;color:#637487">Seçilen tarih aralığında sözleşme bulunamadı.</div>';count();}
+  function edit(contract){const r=rows('rentals').find(x=>x.contract===contract);if(!r)return;const {c,v}=getRec(r);const host=$('kb80Rows');let form=$('kb80Editor');if(form)form.remove();form=document.createElement('div');form.id='kb80Editor';form.style.cssText='margin-top:12px;padding:14px;background:#f4f8fc;border:1px solid #d5e1ec;border-radius:12px';form.innerHTML='<h4 style="margin:0 0 10px">'+esc(contract)+' · Hatalı bilgiyi düzelt</h4><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px">'+field('kb80Name','Müşteri adı',c.name)+field('kb80Id','TC / Vergi no',c.tcNo||c.taxNo||c.tc)+field('kb80Phone','Telefon',c.phone)+field('kb80License','Ehliyet no',c.licenseNo)+field('kb80Plate','Araç plakası',r.plate)+field('kb80Brand','Araç marka',v.brand)+field('kb80Model','Araç model',v.model)+field('kb80Start','Kiralama başlangıç',r.start,'date')+field('kb80End','Kiralama bitiş',r.end,'date')+'</div><div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="btn primary" data-kb80-save="'+esc(contract)+'">Düzeltmeleri kaydet</button><button type="button" class="btn" onclick="document.getElementById(\'kb80Editor\')?.remove()">Vazgeç</button></div><div style="font-size:11px;color:#637487;margin-top:7px">Kaydetme, müşteri ve araç kartlarını buluta kaydeder; kiralama ve KABİS hata kaydını da günceller.</div>';host.insertAdjacentElement('afterend',form);}
+  function field(id,label,value,type){return '<label style="display:block;font-size:12px;font-weight:650">'+label+'<input id="'+id+'" type="'+(type||'text')+'" value="'+esc(value||'')+'" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:9px;border:1px solid #cbd7e2;border-radius:8px;background:#fff"></label>'}
+  async function saveEdit(contract){const r=rows('rentals').find(x=>x.contract===contract);if(!r)return;const {c,v}=getRec(r);const val=id=>$(id)?.value.trim()||'';const plate=val('kb80Plate');if(!plate){msg('Araç plakası boş bırakılamaz.',true);return}const other=rows('vehicles').find(x=>x.plate===plate&&x!==v);if(other){msg('Bu plaka başka bir araçta kayıtlı.',true);return}
+    c.name=val('kb80Name');const idn=val('kb80Id');if('tcNo'in c)c.tcNo=idn;else if('taxNo'in c)c.taxNo=idn;else c.tcNo=idn;c.phone=val('kb80Phone');c.licenseNo=val('kb80License');
+    if(v){v.plate=plate;v.brand=val('kb80Brand');v.model=val('kb80Model')}else{msg('Araç kartı bulunamadı. Araç kartını oluşturup tekrar deneyin.',true);return}
+    r.plate=plate;r.start=val('kb80Start');r.end=val('kb80End');
+    const S=K()?.st?.();if(S){S[contract]=Object.assign({},S[contract]||{},{status:'Bekliyor',done:false,editedAt:today(),note:'Bilgiler KABİS ekranından düzeltildi; yeniden gönderim bekliyor.'});K().save()}
+    const results=await Promise.all([Promise.resolve(save('customers')),Promise.resolve(save('vehicles')),Promise.resolve(save('rentals'))]);
+    if(results.some(x=>x===false)){msg('Düzeltmeler yerel ekranda işlendi ancak bulut kayıtlarından biri başarısız oldu. Senkronizasyon durumunu kontrol edin.',true)}else msg('Düzeltmeler müşteri/araç kartına, kiralama sözleşmesine ve KABİS işlem kaydına kaydedildi. Yeniden gönderebilirsiniz.');
+    $('kb80Editor')?.remove();draw();
+  }
+  function selected(){return [...document.querySelectorAll('#kb80Rows [data-kb80-select]:checked')].map(x=>rows('rentals').find(r=>r.contract===x.value)).filter(Boolean)}
+  function exportSelected(){const a=selected();if(!a.length)return msg('Önce sözleşme seçin.',true);K()?.download?.('kabis-secili-'+today()+'.csv',K().csv(a));}
+  async function sendSelected(){const a=selected();if(!a.length)return msg('Önce gönderilecek sözleşmeleri seçin.',true);const S=K()?.st?.();if(!S)return msg('KABİS kayıt modülü hazır değil.',true);const cfg=(()=>{try{return Object.assign({},JSON.parse(localStorage.getItem('kg_kabis_cfg')||'{}'),(typeof lists!=='undefined'&&lists.kabisCfg)||{})}catch(e){return {}}})();
+    const eligible=a.filter(r=>status(r.contract)!=='Gönderildi');if(!eligible.length)return msg('Seçilen sözleşmelerin tamamı zaten gönderildi durumunda.',true);
+    const invalid=eligible.filter(r=>(K()?.missing?.(r)||[]).length);if(invalid.length){invalid.forEach(r=>{S[r.contract]=Object.assign({},S[r.contract]||{},{status:'Hata',note:'Eksik bilgi: '+K().missing(r).join(', ')});});K().save();draw();return msg(invalid.length+' sözleşmede eksik bilgi var. Önce ilgili satırdaki Düzelt düğmesini kullanın.',true)}
+    if(!cfg.bridgeOn||!cfg.bridgeUrl)return msg('Gönderim servisi bağlı değil. Onaylı EGM servisi veya yanıt doğrulayabilen yerel kayıt köprüsü ayarlanmadan gerçek gönderim yapılamaz. Seçimleriniz korundu.',true);
+    let ok=0,fail=0;for(const r of eligible){try{const p={sozlesmeNo:r.contract,plaka:r.plate,musteriKodu:r.code,musteriAdi:getRec(r).c.name||'',kimlikVergiNo:getRec(r).c.tcNo||getRec(r).c.taxNo||getRec(r).c.tc||'',telefon:getRec(r).c.phone||'',ehliyetNo:getRec(r).c.licenseNo||'',baslangic:r.start+' '+(r.startTime||''),bitis:r.end+' '+(r.endTime||'')};const resp=await fetch(cfg.bridgeUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});const data=await resp.json();if(resp.ok&&(data.success===true||data.status==='accepted'||data.status==='success')){S[r.contract]=Object.assign({},S[r.contract]||{},{status:'Gönderildi',done:true,date:today(),egmReference:data.reference||data.transactionId||''});ok++}else{S[r.contract]=Object.assign({},S[r.contract]||{},{status:'Hata',done:false,note:data.message||data.error||'Servis bildirimi kabul etmedi.'});fail++}}catch(e){S[r.contract]=Object.assign({},S[r.contract]||{},{status:'Hata',done:false,note:'Servise ulaşılamadı veya yanıt doğrulanamadı: '+e.message});fail++}}
+    K().save();draw();msg(ok+' sözleşme servis yanıtıyla onaylandı, '+fail+' sözleşme hata aldı.'+(fail?' Hatalı kayıtları düzeltip yeniden deneyebilirsiniz.':''),fail>0);
+  }
+  function msg(t,w){const e=$('kb80Msg');if(e){e.textContent=t;e.style.color=w?'#b42318':'#18804a'}}
+  setInterval(build,1000);
+})();
+</script>
+
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v80 · 17.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
