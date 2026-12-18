@@ -14749,3 +14749,126 @@ setInterval(function(){
  window.kabisV82={open,refresh,missing,download};
 })();
 </script>
+<style id="kg-v83-css">
+#kgKabis,#kgKabisConnector,#kgKabisFix80,#kgKabisAuto,#kgKabisAc2,#fdKabisBtn,#fdKabisV82,.kg82-kabis-state{display:none!important}
+#kgKabisMerkez{margin:16px 0;padding:18px;border:1px solid #cbd8e6;border-radius:16px;background:#fff;color:#14283d}
+#kgKabisMerkez h3{margin:0 0 4px;font-size:19px}#kgKabisMerkez .m{font-size:12.5px;color:#53677c}
+#kgKabisMerkez .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0}
+#kgKabisMerkez label{font-size:12px;font-weight:700}#kgKabisMerkez input:not([type=checkbox]),#kgKabisMerkez select{display:block;width:100%;margin-top:4px;padding:9px;border:1px solid #cbd6e2;border-radius:8px}
+#kgKabisMerkez .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+#kgKabisMerkez table{width:100%;border-collapse:collapse;font-size:12.5px}#kgKabisMerkez td,#kgKabisMerkez th{padding:7px 6px;border-bottom:1px solid #e3eaf2;text-align:left;vertical-align:top}
+#kgKabisMerkez .s{display:inline-block;padding:3px 8px;border-radius:7px;font-size:11px;font-weight:800;background:#eef2f6;color:#536477}
+#kgKabisMerkez .s.kuyrukta,#kgKabisMerkez .s.gonderildi{background:#fff5df;color:#956512}#kgKabisMerkez .s.bildirildi{background:#e8f6ee;color:#187347}#kgKabisMerkez .s.hata{background:#fff0ee;color:#b33e38}
+</style>
+<script id="kg-v83-kabis-merkez">
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const OPS={arac_ekle:'Araç ekle',arac_sil:'Araç sil',kiraya_ver:'Kiraya ver (teslim)',kiradan_al:'Kiradan al (iade)'};
+const ST={bekliyor:'Bekliyor',kuyrukta:'Kuyrukta',gonderildi:'Gönderildi · teyit bekliyor',bildirildi:'Bildirildi',hata:'Hata'};
+const ready=()=>typeof db!=='undefined'&&typeof cloudReady!=='undefined'&&cloudReady;
+const norm=p=>String(p||'').replace(/\s+/g,'').toUpperCase();
+function load(k,def){try{if(typeof lists!=='undefined'&&lists[k]!=null)return typeof lists[k]==='string'?JSON.parse(lists[k]):lists[k]}catch(e){}try{const v=JSON.parse(localStorage.getItem('kg_'+k)||'null');return v==null?def:v}catch(e){return def}}
+function save(k,v){try{localStorage.setItem('kg_'+k,JSON.stringify(v))}catch(e){}try{if(typeof lists!=='undefined'){lists[k]=v;if(ready()&&typeof saveSettingsToCloud==='function')saveSettingsToCloud()}}catch(e){}}
+let C=Object.assign({mode:'bridge',url:'http://127.0.0.1:8765/gonder',fn:'kabis-islem',auto:true,autoSend:true},load('kabisCfg2',{}));
+let Q=load('kabisQ2',[]);if(!Array.isArray(Q))Q=[];
+let SN=load('kabisSnap2',null),seed=0,gone={},busy=false;
+const sQ=()=>{Q=Q.slice(-200);save('kabisQ2',Q)};
+function toast(m,w){const t=document.createElement('div');t.style.cssText='position:fixed;right:14px;bottom:44px;z-index:9800;max-width:340px;padding:10px 14px;border-radius:12px;font:600 13px/1.4 system-ui,sans-serif;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.25);background:'+(w?'#b35c00':'#17683a');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),6500)}
+/* Klegacy otomasyonları kapat: tek kaynak bu modüldür */
+function killLegacy(){try{const o=Object.assign({},JSON.parse(localStorage.getItem('kg_kabis_cfg')||'{}'),{auto:false,autoCsv:false,autoReturn:false,bridgeOn:false});localStorage.setItem('kg_kabis_cfg',JSON.stringify(o));if(typeof lists!=='undefined')lists.kabisCfg=Object.assign({},typeof lists.kabisCfg==='object'&&lists.kabisCfg||{},o)}catch(e){}}
+const veh=p=>(db.vehicles||[]).find(v=>v&&norm(v.plate)===norm(p));
+const rent=c=>(db.rentals||[]).find(r=>r&&String(r.contract)===String(c));
+const cust=r=>(db.customers||[]).find(x=>x&&x.code===r.code)||{};
+function slim(v){const o={};Object.keys(v||{}).forEach(k=>{const x=v[k];if(x==null||typeof x==='object'||k[0]==='_'||String(x).length>120)return;o[k]=x});return o}
+function missingV(v){const m=[];if(!v||!v.plate)m.push('Plaka');if(!v||!v.brand)m.push('Marka');if(!v||!v.model)m.push('Model');return m}
+function missingR(r){if(!r)return['Sözleşme kaydı'];const c=cust(r),v=veh(r.plate)||{},m=[];if(!(c.tcNo||c.taxNo||c.tc))m.push('Kimlik/vergi no');if(c.type!=='Kurumsal'&&!c.licenseNo)m.push('Ehliyet no');if(!c.phone)m.push('Telefon');if(!r.plate||!v.plate)m.push('Araç kaydı');if(!r.start||!r.end)m.push('Tarihler');return m}
+function build(it){
+  if(it.op==='arac_ekle'||it.op==='arac_sil'){const v=veh(it.key)||it.data||{};return{islem:it.op,idempotencyKey:it.id,plaka:norm(v.plate||it.key),marka:v.brand||'',model:v.model||'',arac:slim(v)}}
+  const r=rent(it.key)||{},c=cust(r),v=veh(r.plate)||{};
+  return{islem:it.op,idempotencyKey:it.id,sozlesmeNo:r.contract||it.key,plaka:norm(r.plate),marka:v.brand||'',model:v.model||'',musteriKodu:r.code||'',musteriAdi:c.name||'',kimlikVergiNo:c.tcNo||c.taxNo||c.tc||'',telefon:c.phone||'',ehliyetNo:c.licenseNo||'',baslangic:((r.start||'')+' '+(r.startTime||'')).trim(),bitis:((r.end||'')+' '+(r.endTime||'')).trim()}
+}
+function missing(it){if(it.op==='arac_sil')return[];if(it.op==='arac_ekle')return missingV(veh(it.key)||it.data);return missingR(rent(it.key))}
+async function send(it){
+  const miss=missing(it);
+  if(miss.length){it.status='hata';it.err='Eksik bilgi: '+miss.join(', ');return}
+  if(C.mode==='off'||(C.mode!=='edge'&&!C.url)){it.status='kuyrukta';it.err='Bağlantı tanımlı değil — CSV indirin veya EGM portalında tamamlayıp "Onayla" deyin';return}
+  let url=C.url,h={'Content-Type':'application/json'};
+  if(C.mode==='edge'){const rc=window.RC_CONFIG||{};if(!rc.url||!rc.anonKey){it.status='hata';it.err='Bulut bağlantısı yapılandırılmamış';return}
+    let t='';try{t=window.RC&&RC.accessToken?await RC.accessToken():''}catch(e){}
+    url=rc.url+'/functions/v1/'+(C.fn||'kabis-islem');h.apikey=rc.anonKey;h.Authorization='Bearer '+(t||rc.anonKey)}
+  it.tries=(it.tries||0)+1;it.at=new Date().toISOString();
+  try{
+    let r;try{r=await fetch(url,{method:'POST',headers:h,body:JSON.stringify(build(it))})}
+    catch(e){ if(C.mode==='edge')throw e; await fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(build(it))});it.status='gonderildi';it.err='Yanıt okunamadı (tarayıcı kısıtı); EGM sonucunu teyit edip "Onayla" deyin';return}
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.ok===true&&j.bildirildi===true){it.status='bildirildi';it.err=null;it.ref=j.ref||j.referans||null}else if(r.ok&&j.ok===true){it.status='gonderildi';it.err='Kayıt programına iletildi; EGM\'de tamamlanınca "Onayla" deyin';it.ref=j.id||null}
+    else{it.status='hata';it.err=j.message||j.mesaj||('HTTP '+r.status)}
+  }catch(e){it.status='hata';it.err='Bağlantı kurulamadı: '+(e.message||e)}
+}
+async function enqueue(op,key,data,forceSend){
+  let it=Q.find(x=>x.op===op&&String(x.key)===String(key)&&x.status!=='bildirildi');
+  if(it&&it.status!=='hata'&&!forceSend){toast('Zaten kuyrukta: '+OPS[op]+' · '+key,true);return it}
+  if(!it){it={id:op+':'+key+':'+Date.now().toString(36),op,key,data:data||null,status:'bekliyor',at:new Date().toISOString(),err:null};Q.push(it)}
+  const miss=missing(it);
+  if(miss.length){it.status='hata';it.err='Eksik bilgi: '+miss.join(', ');toast('KABİS · '+key+' eksik bilgi: '+miss.join(', '),true)}
+  else{it.status='kuyrukta';it.err=null;if(forceSend||(C.autoSend&&C.mode!=='off'))await send(it);else toast('KABİS · '+OPS[op]+' kuyruğa alındı: '+key)}
+  if(it.status==='bildirildi')toast('KABİS · '+OPS[op]+' bildirildi: '+key);else if(it.status==='hata'&&!miss.length)toast('KABİS · '+key+': '+it.err,true);
+  sQ();render();return it
+}
+function detect(){
+  if(!ready()||!C.auto||busy)return;
+  const V=(db.vehicles||[]).filter(v=>v&&v.plate),R=(db.rentals||[]).filter(r=>r&&r.contract);
+  if(!SN){if(++seed<3||(!V.length&&!R.length&&seed<8))return;SN={v:{},r:{}};V.forEach(v=>SN.v[norm(v.plate)]=slim(v));R.forEach(r=>SN.r[r.contract]=r.status||'');save('kabisSnap2',SN);return}
+  let ch=false;const cur={};
+  V.forEach(v=>{const p=norm(v.plate);cur[p]=1;delete gone[p];if(!SN.v[p]){SN.v[p]=slim(v);ch=true;enqueue('arac_ekle',p,slim(v))}});
+  const known=Object.keys(SN.v);
+  if(V.length||known.length<=1)known.forEach(p=>{if(cur[p])return;gone[p]=(gone[p]||0)+1;if(gone[p]>=2){const d=SN.v[p];delete SN.v[p];delete gone[p];ch=true;enqueue('arac_sil',p,d)}});
+  R.forEach(r=>{const k=r.contract,s=r.status||'',old=SN.r[k];
+    if(old===undefined){SN.r[k]=s;ch=true;if(s!=='İptal'&&s!=='Tamamlandı')enqueue('kiraya_ver',k)}
+    else if(old!==s){SN.r[k]=s;ch=true;if(s==='Tamamlandı'&&old!=='İptal')enqueue('kiradan_al',k)}});
+  if(ch)save('kabisSnap2',SN)
+}
+function csv(){const H=['İşlem','Durum','Plaka','Marka','Model','Sözleşme','Müşteri','Kimlik/vergi no','Ehliyet no','Telefon','Başlangıç','Bitiş','Hata'];
+  return '\uFEFF'+[H].concat(Q.map(it=>{const p=build(it);return[OPS[it.op],ST[it.status],p.plaka,p.marka,p.model,p.sozlesmeNo||'',p.musteriAdi||'',p.kimlikVergiNo||'',p.ehliyetNo||'',p.telefon||'',p.baslangic||'',p.bitis||'',it.err||'']})).map(a=>a.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n')}
+function render(){
+  const d=$('kgKabisMerkez');if(!d)return;
+  const n=s=>Q.filter(x=>x.status===s).length,act=Q.filter(x=>x.status!=='bildirildi');
+  d.querySelector('#kmSum').innerHTML='Bekleyen: <b>'+(n('kuyrukta')+n('bekliyor'))+'</b> · Teyit bekleyen: <b>'+n('gonderildi')+'</b> · Hatalı: <b>'+n('hata')+'</b> · Bildirilen: <b>'+n('bildirildi')+'</b>';
+  d.querySelector('#kmRows').innerHTML=Q.slice().reverse().slice(0,60).map(it=>'<tr><td>'+esc(OPS[it.op])+'</td><td><b>'+esc(it.key)+'</b></td><td><span class="s '+it.status+'">'+esc(ST[it.status])+'</span>'+(it.err?'<div class="m">'+esc(it.err)+'</div>':'')+(it.ref?'<div class="m">Ref: '+esc(it.ref)+'</div>':'')+'</td><td>'+(it.status!=='bildirildi'?'<button class="btn" data-a="send" data-id="'+esc(it.id)+'">Gönder</button> <button class="btn" data-a="ok" data-id="'+esc(it.id)+'">Onayla</button> ':'')+'<button class="btn" data-a="del" data-id="'+esc(it.id)+'">Sil</button></td></tr>').join('')||'<tr><td colspan="4" class="m">Kuyruk boş.</td></tr>';
+  const op=d.querySelector('#kmOp').value;d.querySelector('#kmKeys').innerHTML=((op==='arac_ekle'||op==='arac_sil'?(db.vehicles||[]).map(v=>v&&v.plate):(db.rentals||[]).map(r=>r&&r.contract))||[]).filter(Boolean).map(x=>'<option value="'+esc(x)+'">').join('');
+}
+function mount(){
+  const s=$('settings');if(!s||$('kgKabisMerkez'))return;
+  const d=document.createElement('section');d.id='kgKabisMerkez';
+  d.innerHTML='<h3>KABİS Merkezi</h3><div class="m">Araç ekle/sil ve kiraya ver/kiradan al işlemleri tek kuyrukta toplanır. Durum yalnızca servisten olumlu yanıt gelince “Bildirildi” olur.</div>'+
+  '<div class="g"><label>Bağlantı<select id="kmMode"><option value="off">Kapalı (yalnızca kuyruk/CSV)</option><option value="bridge">Yerel kayıt programı / HTTPS servis</option><option value="edge">Supabase Edge Function</option></select></label>'+
+  '<label>Servis adresi<input id="kmUrl" placeholder="http://127.0.0.1:PORT/kabis"></label><label>Edge fonksiyon adı<input id="kmFn" placeholder="kabis-islem"></label></div>'+
+  '<div class="r"><label><input type="checkbox" id="kmAuto"> Araç/kiralama değişikliklerini otomatik kuyruğa al</label><label><input type="checkbox" id="kmAS"> Kuyruğa alınca otomatik gönder</label><button class="btn primary" id="kmSave">Kaydet</button></div>'+
+  '<div id="kmSum" class="m"></div><div class="r"><select id="kmOp" style="width:auto">'+Object.keys(OPS).map(k=>'<option value="'+k+'">'+OPS[k]+'</option>').join('')+'</select><input id="kmKey" list="kmKeys" placeholder="Plaka / sözleşme no" style="width:200px"><datalist id="kmKeys"></datalist><button class="btn" id="kmAdd">Kuyruğa ekle</button><button class="btn primary" id="kmAll">Bekleyenleri gönder</button><button class="btn" id="kmCsv">CSV indir</button><button class="btn" id="kmPortal">EGM portalı</button></div>'+
+  '<div style="overflow-x:auto"><table><thead><tr><th>İşlem</th><th>Plaka / Sözleşme</th><th>Durum</th><th></th></tr></thead><tbody id="kmRows"></tbody></table></div>';
+  const h=s.querySelector('h1,h2');(h?h.insertAdjacentElement('afterend',d):s.prepend(d));
+  const g=q=>d.querySelector(q);g('#kmMode').value=C.mode;g('#kmUrl').value=C.url||'';g('#kmFn').value=C.fn||'kabis-islem';g('#kmAuto').checked=!!C.auto;g('#kmAS').checked=!!C.autoSend;
+  g('#kmSave').onclick=()=>{const u=g('#kmUrl').value.trim();if(u&&!/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:\/])/i.test(u)){toast('Adres HTTPS (veya yerel 127.0.0.1) olmalı',true);return}
+    C={mode:g('#kmMode').value,url:u,fn:g('#kmFn').value.trim()||'kabis-islem',auto:g('#kmAuto').checked,autoSend:g('#kmAS').checked};save('kabisCfg2',C);toast('KABİS ayarları kaydedildi')};
+  g('#kmOp').onchange=render;
+  g('#kmAdd').onclick=()=>{const k=g('#kmKey').value.trim();if(!k)return toast('Plaka veya sözleşme no girin',true);const op=g('#kmOp').value;
+    if(op.startsWith('arac')&&op==='arac_ekle'&&!veh(k))return toast('Bu plakada araç kaydı yok',true);
+    if(op.startsWith('kira')&&!rent(k))return toast('Bu sözleşme no bulunamadı',true);
+    enqueue(op,op.startsWith('arac')?norm(k):k,op==='arac_sil'?{plate:k}:null,false)};
+  g('#kmAll').onclick=async()=>{busy=true;for(const it of Q.filter(x=>x.status==='kuyrukta'||x.status==='hata'))await send(it);busy=false;sQ();render()};
+  g('#kmCsv').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv()],{type:'text/csv;charset=utf-8'}));a.download='kabis-kuyruk-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove()};
+  g('#kmPortal').onclick=()=>window.open('https://arackiralama.egm.gov.tr/','_blank','noopener');
+  d.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const it=Q.find(x=>x.id===b.dataset.id);if(!it)return;
+    if(b.dataset.a==='del')Q=Q.filter(x=>x!==it);else if(b.dataset.a==='ok'){if(confirm('Bu işlemin EGM/KABİS tarafında tamamlandığını onaylıyor musunuz?')){it.status='bildirildi';it.err=null;it.manual=true}}
+    else{await send(it)}sQ();render()});
+  render()
+}
+/* Sözleşme listesindeki "KABİS'e Gönder / İade Bildir" düğmeleri artık doğrudan kuyruğa işler */
+window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-kabis-contract]');if(!b)return;e.preventDefault();e.stopPropagation();
+  const c=b.dataset.kabisContract,r=rent(c);enqueue(r&&r.status==='Tamamlandı'?'kiradan_al':'kiraya_ver',c,null,C.mode!=='off')},true);
+setInterval(()=>{try{killLegacy();mount();detect()}catch(e){}},2500);
+window.kabisV83={queue:()=>Q,enqueue,send,config:()=>C};
+})();
+</script>
