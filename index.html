@@ -14771,7 +14771,8 @@ const ready=()=>typeof db!=='undefined'&&typeof cloudReady!=='undefined'&&cloudR
 const norm=p=>String(p||'').replace(/\s+/g,'').toUpperCase();
 function load(k,def){try{if(typeof lists!=='undefined'&&lists[k]!=null)return typeof lists[k]==='string'?JSON.parse(lists[k]):lists[k]}catch(e){}try{const v=JSON.parse(localStorage.getItem('kg_'+k)||'null');return v==null?def:v}catch(e){return def}}
 function save(k,v){try{localStorage.setItem('kg_'+k,JSON.stringify(v))}catch(e){}try{if(typeof lists!=='undefined'){lists[k]=v;if(ready()&&typeof saveSettingsToCloud==='function')saveSettingsToCloud()}}catch(e){}}
-let C=Object.assign({mode:'bridge',url:'http://127.0.0.1:8765/gonder',fn:'kabis-islem',auto:true,autoSend:true},load('kabisCfg2',{}));
+let C=Object.assign({mode:'extension',url:'http://127.0.0.1:8765/gonder',fn:'kabis-islem',auto:true,autoSend:true},load('kabisCfg2',{}));
+let extOk=false;
 let Q=load('kabisQ2',[]);if(!Array.isArray(Q))Q=[];
 let SN=load('kabisSnap2',null),seed=0,gone={},busy=false;
 const sQ=()=>{Q=Q.slice(-200);save('kabisQ2',Q)};
@@ -14807,6 +14808,12 @@ function missing(it){if(it.op==='arac_sil')return[];if(it.op==='arac_ekle')retur
 async function send(it){
   const miss=missing(it);
   if(miss.length){it.status='hata';it.err='Eksik bilgi: '+miss.join(', ');return}
+  if(C.mode==='extension'){
+    if(!(await pingExt())){it.status='hata';it.err='KiralaGo KABİS Chrome eklentisi bulunamadı. Eklentiyi kurup bu sayfayı yenileyin.';return}
+    it.tries=(it.tries||0)+1;it.at=new Date().toISOString();
+    window.postMessage({source:'kiralago-app',type:'op',job:{id:it.id,op:it.op,data:build(it)}},location.origin);
+    it.status='gonderildi';it.err='EGM sekmesinde onayınız bekleniyor';return
+  }
   if(C.mode==='off'||(C.mode!=='edge'&&!C.url)){it.status='kuyrukta';it.err='Bağlantı tanımlı değil — CSV indirin veya EGM portalında tamamlayıp "Onayla" deyin';return}
   let url=C.url,h={'Content-Type':'application/json'};
   if(C.mode==='edge'){const rc=window.RC_CONFIG||{};if(!rc.url||!rc.anonKey){it.status='hata';it.err='Bulut bağlantısı yapılandırılmamış';return}
@@ -14831,6 +14838,15 @@ async function enqueue(op,key,data,forceSend){
   if(it.status==='bildirildi')toast('KABİS · '+OPS[op]+' bildirildi: '+key);else if(it.status==='hata'&&!miss.length)toast('KABİS · '+key+': '+it.err,true);
   sQ();render();return it
 }
+function pingExt(){return new Promise(res=>{let done=false;const h=e=>{if(e.source===window&&e.data&&e.data.source==='kiralago-ext'&&e.data.type==='ready'){done=true;extOk=true;window.removeEventListener('message',h);res(true)}};window.addEventListener('message',h);window.postMessage({source:'kiralago-app',type:'ping'},location.origin);setTimeout(()=>{if(!done){window.removeEventListener('message',h);res(false)}},1200)})}
+window.addEventListener('message',e=>{const m=e.data;if(e.source!==window||!m||m.source!=='kiralago-ext')return;
+  if(m.type==='ready'){extOk=true;try{render()}catch(x){}return}
+  if(m.type==='result'){const it=Q.find(x=>x.id===m.id);if(!it)return;
+    if(m.status==='bildirildi'){it.status='bildirildi';it.err=null;toast('KABİS · EGM’de tamamlandı: '+it.key)}
+    else if(m.status==='iptal'){it.status='kuyrukta';it.err='EGM işlemi iptal edildi — tekrar göndermek için "Gönder"'}
+    else if(m.status==='bekliyor'){it.status='gonderildi';it.err=m.message||'EGM girişi bekleniyor'}
+    else{it.status='hata';it.err=m.message||'EGM işlemi başarısız';toast('KABİS · '+it.key+': '+it.err,true)}
+    sQ();render()}});
 function detect(){
   if(!ready()||!C.auto||busy)return;
   const V=(db.vehicles||[]).filter(v=>v&&v.plate),R=(db.rentals||[]).filter(r=>r&&r.contract);
@@ -14849,7 +14865,7 @@ function csv(){const H=['İşlem','Durum','Plaka','Marka','Model','Sözleşme','
 function render(){
   const d=$('kgKabisMerkez');if(!d)return;
   const n=s=>Q.filter(x=>x.status===s).length,act=Q.filter(x=>x.status!=='bildirildi');
-  d.querySelector('#kmSum').innerHTML='Bekleyen: <b>'+(n('kuyrukta')+n('bekliyor'))+'</b> · Teyit bekleyen: <b>'+n('gonderildi')+'</b> · Hatalı: <b>'+n('hata')+'</b> · Bildirilen: <b>'+n('bildirildi')+'</b>';
+  d.querySelector('#kmSum').innerHTML='Bekleyen: <b>'+(n('kuyrukta')+n('bekliyor'))+'</b> · Teyit bekleyen: <b>'+n('gonderildi')+'</b> · Hatalı: <b>'+n('hata')+'</b> · Bildirilen: <b>'+n('bildirildi')+'</b> · Eklenti: <b>'+(extOk?'bağlı':'yok')+'</b>';
   d.querySelector('#kmRows').innerHTML=Q.slice().reverse().slice(0,60).map(it=>'<tr><td>'+esc(OPS[it.op])+'</td><td><b>'+esc(it.key)+'</b></td><td><span class="s '+it.status+'">'+esc(ST[it.status])+'</span>'+(it.err?'<div class="m">'+esc(it.err)+'</div>':'')+(it.ref?'<div class="m">Ref: '+esc(it.ref)+'</div>':'')+'</td><td>'+(it.status!=='bildirildi'?'<button class="btn" data-a="send" data-id="'+esc(it.id)+'">Gönder</button> <button class="btn" data-a="ok" data-id="'+esc(it.id)+'">Onayla</button> ':'')+'<button class="btn" data-a="del" data-id="'+esc(it.id)+'">Sil</button></td></tr>').join('')||'<tr><td colspan="4" class="m">Kuyruk boş.</td></tr>';
   const op=d.querySelector('#kmOp').value;d.querySelector('#kmKeys').innerHTML=((op==='arac_ekle'||op==='arac_sil'?(db.vehicles||[]).map(v=>v&&v.plate):(db.rentals||[]).map(r=>r&&r.contract))||[]).filter(Boolean).map(x=>'<option value="'+esc(x)+'">').join('');
 }
@@ -14857,7 +14873,7 @@ function mount(){
   const s=$('settings');if(!s||$('kgKabisMerkez'))return;
   const d=document.createElement('section');d.id='kgKabisMerkez';
   d.innerHTML='<h3>KABİS Merkezi</h3><div class="m">Araç ekle/sil ve kiraya ver/kiradan al işlemleri tek kuyrukta toplanır. Durum yalnızca servisten olumlu yanıt gelince “Bildirildi” olur.</div>'+
-  '<div class="g"><label>Bağlantı<select id="kmMode"><option value="off">Kapalı (yalnızca kuyruk/CSV)</option><option value="bridge">Yerel kayıt programı / HTTPS servis</option><option value="edge">Supabase Edge Function</option></select></label>'+
+  '<div class="g"><label>Bağlantı<select id="kmMode"><option value="extension">Chrome eklentisi (önerilen, ayrı program gerekmez)</option><option value="off">Kapalı (yalnızca kuyruk/CSV)</option><option value="bridge">Yerel kayıt programı / HTTPS servis</option><option value="edge">Supabase Edge Function</option></select></label>'+
   '<label>Servis adresi<input id="kmUrl" placeholder="http://127.0.0.1:PORT/kabis"></label><label>Edge fonksiyon adı<input id="kmFn" placeholder="kabis-islem"></label></div>'+
   '<div class="r"><label><input type="checkbox" id="kmAuto"> Araç/kiralama değişikliklerini otomatik kuyruğa al</label><label><input type="checkbox" id="kmAS"> Kuyruğa alınca otomatik gönder</label><button class="btn primary" id="kmSave">Kaydet</button></div>'+
   '<div id="kmSum" class="m"></div><div class="r"><select id="kmOp" style="width:auto">'+Object.keys(OPS).map(k=>'<option value="'+k+'">'+OPS[k]+'</option>').join('')+'</select><input id="kmKey" list="kmKeys" placeholder="Plaka / sözleşme no" style="width:200px"><datalist id="kmKeys"></datalist><button class="btn" id="kmAdd">Kuyruğa ekle</button><button class="btn primary" id="kmAll">Bekleyenleri gönder</button><button class="btn" id="kmCsv">CSV indir</button><button class="btn" id="kmPortal">EGM portalı</button></div>'+
@@ -14882,8 +14898,9 @@ function mount(){
 /* Sözleşme listesindeki "KABİS'e Gönder / İade Bildir" düğmeleri artık doğrudan kuyruğa işler */
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-kabis-contract]');if(!b)return;e.preventDefault();e.stopPropagation();
   const c=b.dataset.kabisContract,r=rent(c);enqueue(r&&r.status==='Tamamlandı'?'kiradan_al':'kiraya_ver',c,null,C.mode!=='off')},true);
+setTimeout(()=>window.postMessage({source:'kiralago-app',type:'ping'},location.origin),1500);
 setInterval(()=>{try{killLegacy();mount();detect()}catch(e){}},2500);
 window.kabisV83={queue:()=>Q,enqueue,send,config:()=>C};
 })();
 </script>
-<script id="kg-v83-surum">(function(){var b=document.createElement('div');b.textContent='v83 · KABİS Merkezi';b.style.cssText='position:fixed;left:8px;bottom:6px;z-index:9000;font:600 10px system-ui,sans-serif;color:#536477;background:#fffd;padding:2px 7px;border-radius:6px;pointer-events:none';document.body.appendChild(b)})();</script>
+<script id="kg-v83-surum">(function(){var b=document.createElement('div');b.textContent='v83.2 · KABİS Merkezi + eklenti';b.style.cssText='position:fixed;left:8px;bottom:6px;z-index:9000;font:600 10px system-ui,sans-serif;color:#536477;background:#fffd;padding:2px 7px;border-radius:6px;pointer-events:none';document.body.appendChild(b)})();</script>
