@@ -14782,10 +14782,11 @@ const veh=p=>(db.vehicles||[]).find(v=>v&&norm(v.plate)===norm(p));
 const rent=c=>(db.rentals||[]).find(r=>r&&String(r.contract)===String(c));
 const cust=r=>(db.customers||[]).find(x=>x&&x.code===r.code)||{};
 function slim(v){const o={};Object.keys(v||{}).forEach(k=>{const x=v[k];if(x==null||typeof x==='object'||k[0]==='_'||String(x).length>120)return;o[k]=x});return o}
-function missingV(v){const m=[];if(!v||!v.plate)m.push('Plaka');if(!v||!v.brand)m.push('Marka');if(!v||!v.model)m.push('Model');return m}
+function plateParts(p){const m=norm(p).match(/^(\d{2})([A-Z]{1,3})(\d{1,4})$/);return m?{ilKodu:m[1],harfKodu:m[2],rakamKodu:m[3]}:null}
+function missingV(v){const m=[];if(!v||!v.plate)m.push('Plaka');else if(!plateParts(v.plate))m.push('Plaka biçimi (34 ABC 123)');if(!v||!v.brand)m.push('Marka');if(!v||!v.model)m.push('Model');if(!v||!(v.registrationSerial||v.registrationNo))m.push('Tescil belge seri/no');return m}
 function missingR(r){if(!r)return['Sözleşme kaydı'];const c=cust(r),v=veh(r.plate)||{},m=[];if(!(c.tcNo||c.taxNo||c.tc))m.push('Kimlik/vergi no');if(c.type!=='Kurumsal'&&!c.licenseNo)m.push('Ehliyet no');if(!c.phone)m.push('Telefon');if(!r.plate||!v.plate)m.push('Araç kaydı');if(!r.start||!r.end)m.push('Tarihler');return m}
 function build(it){
-  if(it.op==='arac_ekle'||it.op==='arac_sil'){const v=veh(it.key)||it.data||{};return{islem:it.op,idempotencyKey:it.id,plaka:norm(v.plate||it.key),marka:v.brand||'',model:v.model||'',arac:slim(v)}}
+  if(it.op==='arac_ekle'||it.op==='arac_sil'){const v=veh(it.key)||it.data||{};return Object.assign({islem:it.op,idempotencyKey:it.id,plaka:norm(v.plate||it.key),marka:v.brand||'',model:v.model||'',tescilSeri:v.registrationSerial||'',tescilNo:v.registrationNo||'',tescilBelge:[v.registrationSerial,v.registrationNo].filter(Boolean).join(' '),arac:slim(v)},plateParts(v.plate||it.key)||{})}
   const r=rent(it.key)||{},c=cust(r),v=veh(r.plate)||{};
   return{islem:it.op,idempotencyKey:it.id,sozlesmeNo:r.contract||it.key,plaka:norm(r.plate),marka:v.brand||'',model:v.model||'',musteriKodu:r.code||'',musteriAdi:c.name||'',kimlikVergiNo:c.tcNo||c.taxNo||c.tc||'',telefon:c.phone||'',ehliyetNo:c.licenseNo||'',baslangic:((r.start||'')+' '+(r.startTime||'')).trim(),bitis:((r.end||'')+' '+(r.endTime||'')).trim()}
 }
