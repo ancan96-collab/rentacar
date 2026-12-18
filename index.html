@@ -14784,13 +14784,26 @@ const cust=r=>(db.customers||[]).find(x=>x&&x.code===r.code)||{};
 function slim(v){const o={};Object.keys(v||{}).forEach(k=>{const x=v[k];if(x==null||typeof x==='object'||k[0]==='_'||String(x).length>120)return;o[k]=x});return o}
 function plateParts(p){const m=norm(p).match(/^(\d{2})([A-Z]{1,3})(\d{1,4})$/);return m?{ilKodu:m[1],harfKodu:m[2],rakamKodu:m[3]}:null}
 function missingV(v){const m=[];if(!v||!v.plate)m.push('Plaka');else if(!plateParts(v.plate))m.push('Plaka biçimi (34 ABC 123)');if(!v||!v.brand)m.push('Marka');if(!v||!v.model)m.push('Model');if(!v||!(v.registrationSerial||v.registrationNo))m.push('Tescil belge seri/no');return m}
-function missingR(r){if(!r)return['Sözleşme kaydı'];const c=cust(r),v=veh(r.plate)||{},m=[];if(!(c.tcNo||c.taxNo||c.tc))m.push('Kimlik/vergi no');if(c.type!=='Kurumsal'&&!c.licenseNo)m.push('Ehliyet no');if(!c.phone)m.push('Telefon');if(!r.plate||!v.plate)m.push('Araç kaydı');if(!r.start||!r.end)m.push('Tarihler');return m}
+function custType(c){const nat=String(c.nationality||'').replace(/[.\s]/g,'').toUpperCase();const turk=!nat||nat==='TC'||nat==='TR'||nat==='TÜRKİYE'||nat==='TURKIYE'||nat==='TÜRK';const yabEhl=c.licenseForeign==='Evet';if(turk&&!yabEhl)return'turk_turk';if(turk&&yabEhl)return'turk_yabanci_ehliyet';return'yabanci'}
+function phoneParts(t){const d=String(t||'').replace(/\D/g,'').replace(/^(90|0)(?=\d{10}$)/,'');return d.length>=10?{kod:d.slice(-10,-7),no:d.slice(-7)}:{kod:'',no:''}}
+function missingR(r,op){if(!r)return['Sözleşme kaydı'];const c=cust(r),v=veh(r.plate)||{},m=[],t=custType(c),ph=phoneParts(c.phone);
+  if(!r.plate||!v.plate)m.push('Araç kaydı');
+  if(t==='turk_turk'||t==='turk_yabanci_ehliyet'){if(!/^\d{11}$/.test(String(c.tcNo||c.tc||'').trim()))m.push('T.C. kimlik no (11 hane)')}
+  else{if(!c.passportNo)m.push('Pasaport no');if(!c.name)m.push('Ad soyad')}
+  if(t==='turk_yabanci_ehliyet'&&!c.licenseNo)m.push('Yabancı ehliyet no');
+  if(!ph.kod||!ph.no)m.push('Telefon (10 hane)');
+  if(op==='kiradan_al'){if(r.endKm==null||r.endKm==='')m.push('Dönüş km')}else if(r.startKm==null||r.startKm==='')m.push('Çıkış km');
+  return m}
 function build(it){
-  if(it.op==='arac_ekle'||it.op==='arac_sil'){const v=veh(it.key)||it.data||{};return Object.assign({islem:it.op,idempotencyKey:it.id,plaka:norm(v.plate||it.key),marka:v.brand||'',model:v.model||'',tescilSeri:v.registrationSerial||'',tescilNo:v.registrationNo||'',tescilBelge:[v.registrationSerial,v.registrationNo].filter(Boolean).join(' '),arac:slim(v)},plateParts(v.plate||it.key)||{})}
-  const r=rent(it.key)||{},c=cust(r),v=veh(r.plate)||{};
-  return{islem:it.op,idempotencyKey:it.id,sozlesmeNo:r.contract||it.key,plaka:norm(r.plate),marka:v.brand||'',model:v.model||'',musteriKodu:r.code||'',musteriAdi:c.name||'',kimlikVergiNo:c.tcNo||c.taxNo||c.tc||'',telefon:c.phone||'',ehliyetNo:c.licenseNo||'',baslangic:((r.start||'')+' '+(r.startTime||'')).trim(),bitis:((r.end||'')+' '+(r.endTime||'')).trim()}
+  if(it.op==='arac_ekle'||it.op==='arac_sil'){const v=veh(it.key)||it.data||{};return Object.assign({islem:it.op,idempotencyKey:it.id,plaka:norm(v.plate||it.key),marka:v.brand||'',model:v.model||'',tescilSeri:v.registrationSerial||'',tescilNo:v.registrationNo||'',tescilBelge:[v.registrationSerial,v.registrationNo].filter(Boolean).join('').replace(/\s+/g,'').toUpperCase(),arac:slim(v)},plateParts(v.plate||it.key)||{})}
+  const r=rent(it.key)||{},c=cust(r),v=veh(r.plate)||{},ph=phoneParts(c.phone),nm=String(c.name||'').trim().split(/\s+/),soy=nm.length>1?nm.pop():'',ad=nm.join(' ');
+  return{islem:it.op,idempotencyKey:it.id,sozlesmeNo:r.contract||it.key,plaka:norm(r.plate),marka:v.brand||'',model:v.model||'',musteriKodu:r.code||'',musteriAdi:c.name||'',
+    musteriTipi:custType(c),tcNo:String(c.tcNo||c.tc||'').trim(),pasaportNo:c.passportNo||'',uyruk:c.nationality||'',ehliyetUlkesi:c.licenseCountry||'',ehliyetNo:c.licenseNo||'',
+    ad:ad,soyad:soy,babaAdi:c.fatherName||'',anaAdi:c.motherName||'',dogumYeri:c.birthPlace||'',dogumYili:String(c.birthDate||'').slice(0,4),
+    telefon:c.phone||'',telefonAlanKodu:ph.kod,telefonNumara:ph.no,cikisKm:r.startKm==null?'':String(r.startKm),donusKm:r.endKm==null?'':String(r.endKm),
+    baslangic:((r.start||'')+' '+(r.startTime||'')).trim(),bitis:((r.end||'')+' '+(r.endTime||'')).trim()}
 }
-function missing(it){if(it.op==='arac_sil')return[];if(it.op==='arac_ekle')return missingV(veh(it.key)||it.data);return missingR(rent(it.key))}
+function missing(it){if(it.op==='arac_sil')return[];if(it.op==='arac_ekle')return missingV(veh(it.key)||it.data);return missingR(rent(it.key),it.op)}
 async function send(it){
   const miss=missing(it);
   if(miss.length){it.status='hata';it.err='Eksik bilgi: '+miss.join(', ');return}
