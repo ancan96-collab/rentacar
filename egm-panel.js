@@ -1,4 +1,4 @@
-/* KiralaGo EGM paneli v2.1 — index.html içine <script src="./egm-panel.js?v=2"> ile eklenir. */
+/* KiralaGo EGM paneli v2.2 — index.html içine <script src="./egm-panel.js?v=2"> ile eklenir. */
 (function(){
   'use strict';
   const API='http://127.0.0.1:8765';
@@ -24,12 +24,33 @@
     else if(e.message==='NOBRIDGE'){notify('Yerel yardımcıya ulaşılamadı. KiralaGo_EGM_Baslat.bat çalışıyor mu? Chrome izin sorarsa “İzin ver” deyin.',true);}
     else notify(e.message,true);
   }
+
+  let tabsSaved=null,prevG=null;
+  function addNav2(){
+    const nav2=$('nav2');
+    if(!nav2)return false;
+    if($('egmNav2'))return true;
+    const b=document.createElement('button');b.type='button';b.id='egmNav2';
+    b.innerHTML='<span class="ni">🛡</span><span class="nt">EGM Bağlantısı</span>';
+    b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();showPage();});
+    nav2.appendChild(b);
+    return true;
+  }
+  function leaveEgm(){
+    const pg=$('egmPage');if(pg)pg.classList.remove('active');
+    const nb=$('egmNav2');if(nb)nb.classList.remove('active');
+    const tabs=$('tabs2');if(tabs&&tabsSaved){tabs.style.display=tabsSaved.d;tabsSaved=null;}
+    const g=prevG;prevG=null;
+    setTimeout(()=>{const n2=$('nav2');if(!n2||!g)return;
+      if(!n2.querySelector('button.active')){const t=n2.querySelector('button[data-g="'+g+'"]');if(t)t.classList.add('active');}},60);
+  }
   function addPanel(){
     if($('egmPage')||!$('nav')||!document.querySelector('main.content'))return !!$('egmPage');
     const nav=$('nav');
     const cap=document.createElement('div');cap.className='nav-caption';cap.textContent='RESMÎ ENTEGRASYON';
     const btn=document.createElement('button');btn.type='button';btn.dataset.page='egm';btn.dataset.short='🛡';btn.textContent='🛡 EGM Bağlantısı';
     nav.append(cap,btn);
+    addNav2();
     const sec=document.createElement('section');sec.id='egmPage';sec.className='section';
     sec.innerHTML=`<h1>EGM Güvenli Bağlantı</h1><p class="sub">EGM oturumunu başlatın, iki aşamalı doğrulamayı tamamlayın ve bağlantı durumunu izleyin.</p>
       <div class="egm-grid">
@@ -63,7 +84,7 @@
     document.querySelector('main.content').appendChild(sec);
     const style=document.createElement('style');style.textContent=`#egmPage .egm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}#egmPage .panel{margin:0}#egmPage .egm-wide{grid-column:1/-1}#egmPage table.egm-veh{width:100%;border-collapse:collapse;font-size:12.5px}#egmPage table.egm-veh th,#egmPage table.egm-veh td{padding:6px 8px;border-bottom:1px solid #e6edf5;text-align:left}#egmPage .egm-warn{color:#a33e39}#egmPage .egm-okc{color:#246b4d}#egmPage .egm-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px}#egmPage .egm-head h2{margin:0 0 5px;font-size:15px;color:#1c304a}#egmPage .egm-icon{font-size:24px;background:#edf4ff;border-radius:12px;padding:9px}#egmPage .egm-status{display:flex;gap:12px;align-items:center;padding:13px;background:#f5f8fc;border:1px solid #e6edf5;border-radius:10px}#egmPage .egm-status p{margin:4px 0 0}#egmPage .egm-dot{width:11px;height:11px;flex:0 0 11px;border-radius:50%;background:#d18a21;box-shadow:0 0 0 4px #d18a2120}#egmPage .egm-message{margin-top:14px;padding:11px 13px;border-radius:9px;background:#eef5ff;color:#315b8e;font-size:12px}#egmPage .egm-message.good{background:#edf8f2;color:#246b4d}#egmPage .egm-message.bad{background:#fff1ef;color:#a33e39}@media(max-width:760px){#egmPage .egm-grid{grid-template-columns:1fr}}`;document.head.appendChild(style);
     btn.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();showPage();},{capture:true});
-    nav.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-page]');if(b&&b.dataset.page!=='egm'){const p=$('egmPage');if(p)p.classList.remove('active');}});
+    nav.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-page]');if(b&&b.dataset.page!=='egm')leaveEgm();});
     $('egmToken').value=getToken();
     $('egmTokenInfo').textContent=getToken()?'✓ Anahtar kayıtlı':'';
     $('egmTokenSave').onclick=saveToken;$('egmSave').onclick=saveSettings;$('egmForget').onclick=forget;
@@ -71,7 +92,16 @@
     $('egmVehReload').onclick=renderVehicles;$('egmVehAdd').onclick=vehAdd;$('egmVehDel').onclick=vehDel;$('egmVehResult').onclick=vehResult;
     renderVehicles();refreshStatus();return true;
   }
-  function showPage(){document.querySelectorAll('main.content .section').forEach(s=>s.classList.toggle('active',s===$('egmPage')));document.querySelectorAll('#nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page==='egm'));window.scrollTo({top:0,behavior:'smooth'});renderVehicles();refreshStatus();}
+  function showPage(){
+    addNav2();
+    const n2=$('nav2'),tabs=$('tabs2');
+    if(n2&&!prevG){const a=n2.querySelector('button.active:not(#egmNav2)');if(a)prevG=a.dataset.g||null;}
+    document.querySelectorAll('main.content .section').forEach(s=>s.classList.toggle('active',s===$('egmPage')));
+    document.querySelectorAll('#nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page==='egm'));
+    if(n2)n2.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.id==='egmNav2'));
+    if(tabs){if(!tabsSaved)tabsSaved={d:tabs.style.display};tabs.style.display='none';}
+    window.scrollTo({top:0,behavior:'smooth'});renderVehicles();refreshStatus();
+  }
   function saveToken(){const v=$('egmToken').value.trim();setToken(v);$('egmTokenInfo').textContent=v?'✓ Anahtar kaydedildi':'Anahtar silindi';refreshStatus();}
   async function saveSettings(){const username=$('egmUsername').value.trim(),password=$('egmPassword').value;if(!username||!password)return notify('Kullanıcı adı ve şifreyi girin.',true);try{const d=await req('/egm/settings','POST',{username,password});$('egmPassword').value='';$('egmSaved').textContent='✓ Güvenli olarak kaydedildi';notify(d.message);refreshStatus()}catch(e){fail(e)}}
   async function forget(){if(!confirm('Kayıtlı EGM kullanıcı adı ve şifresi bu bilgisayardan silinsin mi?'))return;try{const d=await req('/egm/forget','POST',{});$('egmUsername').value='';$('egmSaved').textContent='';notify(d.message);refreshStatus()}catch(e){fail(e)}}
@@ -121,6 +151,6 @@
     try{const d=await req('/egm/arac/sil','POST',{plakalar:plates});notify(d.message);setTimeout(refreshStatus,2500);setTimeout(refreshStatus,7000)}catch(e){fail(e)}
   }
   async function vehResult(){try{const d=await req('/egm/arac/sonuc','POST',{});notify(d.message);setTimeout(refreshStatus,1500)}catch(e){fail(e)}}
-  function boot(){if(addPanel())return;let n=0;const t=setInterval(()=>{n++;if(addPanel()||n>40)clearInterval(t)},500)}
+  function boot(){const go=()=>{if(location.hash==='#egm')setTimeout(showPage,300)};if(addPanel()){addNav2();go();return}let n=0;const t=setInterval(()=>{n++;if(addPanel()||n>40){clearInterval(t);addNav2();go()}},500)}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
