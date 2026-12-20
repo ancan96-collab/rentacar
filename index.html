@@ -14841,6 +14841,7 @@ async function enqueue(op,key,data,forceSend){
 function pingExt(){return new Promise(res=>{let done=false;const h=e=>{if(e.source===window&&e.data&&e.data.source==='kiralago-ext'&&e.data.type==='ready'){done=true;extOk=true;window.removeEventListener('message',h);res(true)}};window.addEventListener('message',h);window.postMessage({source:'kiralago-app',type:'ping'},location.origin);setTimeout(()=>{if(!done){window.removeEventListener('message',h);res(false)}},1200)})}
 window.addEventListener('message',e=>{const m=e.data;if(e.source!==window||!m||m.source!=='kiralago-ext')return;
   if(m.type==='ready'){extOk=true;try{render()}catch(x){}return}
+  if(m.type==='ack'){if(m.ok===false){const it=Q.find(x=>x.id===m.id);if(it&&it.status==='gonderildi'){it.status='hata';it.err='Eklentiye ulaşılamadı (eklenti yenilenmiş olabilir). Bu sayfayı Ctrl+F5 ile yenileyip tekrar gönderin.';sQ();render();toast('KABİS · '+it.key+': eklentiye ulaşılamadı. Sayfayı Ctrl+F5 ile yenileyin.',true)}}return}
   if(m.type==='result'){const it=Q.find(x=>x.id===m.id);if(!it)return;
     if(m.status==='bildirildi'){it.status='bildirildi';it.err=null;toast('KABİS · EGM’de tamamlandı: '+it.key)}
     else if(m.status==='iptal'){it.status='kuyrukta';it.err='EGM işlemi iptal edildi — tekrar göndermek için "Gönder"'}
@@ -14906,4 +14907,4 @@ setInterval(()=>{try{killLegacy();mount();detect()}catch(e){}},2500);
 window.kabisV83={queue:()=>Q,enqueue,send,config:()=>C};
 })();
 </script>
-<script id="kg-v83-surum">(function(){var b=document.createElement('div');b.textContent='v83.4 · KABİS Merkezi + eklenti';b.style.cssText='position:fixed;left:8px;bottom:6px;z-index:9000;font:600 10px system-ui,sans-serif;color:#536477;background:#fffd;padding:2px 7px;border-radius:6px;pointer-events:none';document.body.appendChild(b)})();</script>
+<script id="kg-v83-surum">(function(){var b=document.createElement('div');b.textContent='v83.5 · KABİS Merkezi + eklenti';b.style.cssText='position:fixed;left:8px;bottom:6px;z-index:9000;font:600 10px system-ui,sans-serif;color:#536477;background:#fffd;padding:2px 7px;border-radius:6px;pointer-events:none';document.body.appendChild(b)})();</script>
