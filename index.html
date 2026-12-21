@@ -10348,7 +10348,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     const meta=JSON.stringify({name:name,mimeType:'application/json'});
     const body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+'\r\n--'+boundary+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify(data)+'\r\n--'+boundary+'--';
     const t=await getToken();
-    const r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,size',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'multipart/related; boundary='+boundary},body:body});
+    const r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,size',{method:'POST',headers:{Authorization:'Bearer '+(localStorage.getItem('kg_sb_tok')||''),'Content-Type':'multipart/related; boundary='+boundary},body:body});
     if(!r.ok){const txt=await r.text();throw new Error('Drive yükleme hatası ('+r.status+'): '+txt.slice(0,160))}
     const f=await r.json();
     localStorage.setItem('kg_drive_last',new Date().toISOString());
@@ -15133,7 +15133,7 @@ window.kabisV83={queue:()=>Q,enqueue,send,config:()=>C};
   var U="https://vcrpwnoygxjsnmuomffn.supabase.co",K="sb_publishable_5QVHfLRrnaNhTPIA6wLkrg_nMgOnPil",TK='kg_sb_tok';
   function ok(t){localStorage.setItem(TK,t);document.getElementById('kgAuthLock').style.display='none';}
   var saved=localStorage.getItem(TK);
-  if(saved){fetch(U+'/auth/v1/user',{headers:{apikey:K,Authorization:'Bearer '+saved}}).then(function(r){if(r.ok)ok(saved);else localStorage.removeItem(TK);});}
+  if(saved){fetch(U+'/auth/v1/user',{headers:{apikey:K,Authorization:'Bearer '+(localStorage.getItem('kg_sb_tok')||'')}}).then(function(r){if(r.ok)ok(saved);else localStorage.removeItem(TK);});}
   document.getElementById('kgLoginBtn').onclick=function(){
     var e=document.getElementById('kgEmail').value.trim(),p=document.getElementById('kgPass').value,err=document.getElementById('kgAuthErr');
     err.style.display='none';
