@@ -14973,7 +14973,7 @@ window.kabisV83={queue:()=>Q,enqueue,send,config:()=>C};
     + '    <div class="kabis-modal-foot"><button type="button" class="kabis-btn kabis-btn-cancel" id="kabisBtnReject">İptal Et</button><button type="button" class="kabis-btn kabis-btn-ok" id="kabisBtnApprove">Onayla ve Gönder</button></div>'
     + '  </div>'
     + '</div>';
-  document.body.appendChild(wrap);
+  function addW(){if(document.body)document.body.appendChild(wrap);else setTimeout(addW,300);}addW();
 
   var ACTIONS = { VEHICLE_ADD: "Araç Ekleme", VEHICLE_DELETE: "Araç Silme", RENTAL_START: "Kiralama Bildirimi", RENTAL_RETURN: "Araç İade Bildirimi" };
   var activeJob = null;
