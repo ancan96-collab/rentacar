@@ -15118,6 +15118,8 @@ window.kabisV83={queue:()=>Q,enqueue,send,config:()=>C};
 </script>
 
 
+
+
 <div id="kgAuthLock" style="position:fixed;inset:0;z-index:2147483647;background:#0f172a;display:flex;align-items:center;justify-content:center;padding:16px;font-family:sans-serif">
   <div style="background:#fff;width:100%;max-width:380px;border-radius:16px;padding:28px;box-shadow:0 25px 50px rgba(0,0,0,.45)">
     <h2 style="margin:0 0 6px;font-size:20px;color:#0f172a">Kirala Go! Güvenli Giriş</h2>
@@ -15130,44 +15132,68 @@ window.kabisV83={queue:()=>Q,enqueue,send,config:()=>C};
 </div>
 <script>
 (function(){
-  var U="https://vcrpwnoygxjsnmuomffn.supabase.co",K="sb_publishable_5QVHfLRrnaNhTPIA6wLkrg_nMgOnPil",TK='kg_sb_tok';
-  function ok(t){localStorage.setItem(TK,t);document.getElementById('kgAuthLock').style.display='none';}
-  var saved=localStorage.getItem(TK);
-  if(saved){fetch(U+'/auth/v1/user',{headers:{apikey:K,Authorization:'Bearer '+(localStorage.getItem('kg_sb_tok')||'')}}).then(function(r){if(r.ok)ok(saved);else localStorage.removeItem(TK);});}
-  document.getElementById('kgLoginBtn').onclick=function(){
-    var e=document.getElementById('kgEmail').value.trim(),p=document.getElementById('kgPass').value,err=document.getElementById('kgAuthErr');
-    err.style.display='none';
-    fetch(U+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({email:e,password:p})})
-    .then(function(r){return r.json().then(function(d){return{s:r.ok,d:d};});})
-    .then(function(x){if(x.s&&x.d.access_token)ok(x.d.access_token);else{err.textContent='E-posta veya şifre hatalı.';err.style.display='block';}});
-  };
-})();
-</script>
+  var U = "https://vcrpwnoygxjsnmuomffn.supabase.co";
+  var K = "sb_publishable_5QVHfLRrnaNhTPIA6wLkrg_nMgOnPil";
+  var TK = 'kg_sb_tok';
 
-<script>
-(function(){
-  var btn = document.getElementById('btnKabisReg');
-  if (!btn) return;
-  btn.onclick = function() {
-    var tok = localStorage.getItem('kg_sb_tok');
-    var u = (window.__KSB && window.__KSB.u) || '';
-    var k = (window.__KSB && window.__KSB.k) || '';
-    if (!tok || !u) { alert('Oturum bilgisi eksik, sayfayi yenileyip tekrar giris yapin.'); return; }
-    btn.textContent = '⏳ Başlatılıyor...';
-    fetch(u + '/rest/v1/kabis_jobs', {
-      method: 'POST',
-      headers: { apikey: k, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify({
-        idempotency_key: 'LOGIN_CONNECT_' + Date.now(),
-        action_type: 'LOGIN_CONNECT',
-        status: 'PENDING',
-        vehicle_plate: 'OTURUM',
-        payload: { trigger: 'KABIS_REGISTER' }
+  function onAuthenticated(tok) {
+    localStorage.setItem(TK, tok);
+    document.getElementById('kgAuthLock').style.display = 'none';
+    if (typeof loadFromCloud === 'function') loadFromCloud();
+    if (typeof renderAll === 'function') renderAll();
+  }
+
+  // Kayıtlı oturumu doğrula; yoksa veya süresi dolmuşsa mutlaka şifre ekranını açık tut
+  var saved = localStorage.getItem(TK);
+  if (saved) {
+    fetch(U + '/auth/v1/user', { headers: { apikey: K, Authorization: 'Bearer ' + saved } })
+      .then(function(r) {
+        if (r.ok) onAuthenticated(saved);
+        else localStorage.removeItem(TK);
       })
-    }).then(function(r) {
-      btn.textContent = r.ok ? '✅ İstek Gönderildi' : '❌ Hata (' + r.status + ')';
-      setTimeout(function(){ btn.textContent = '🔑 KABİS Register'; }, 3000);
-    });
+      .catch(function() { localStorage.removeItem(TK); });
+  }
+
+  document.getElementById('kgLoginBtn').onclick = function() {
+    var email = document.getElementById('kgEmail').value.trim();
+    var pass = document.getElementById('kgPass').value;
+    var err = document.getElementById('kgAuthErr');
+    err.style.display = 'none';
+    fetch(U + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { apikey: K, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: pass })
+    })
+    .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, d: d }; }); })
+    .then(function(res) {
+      if (res.ok && res.d.access_token) onAuthenticated(res.d.access_token);
+      else { err.textContent = 'E-posta veya şifre hatalı.'; err.style.display = 'block'; }
+    })
+    .catch(function() { err.textContent = 'Bağlantı hatası.'; err.style.display = 'block'; });
   };
+
+  // KABİS Register tuşunu doğrudan bağla
+  var regBtn = document.getElementById('btnKabisReg');
+  if (regBtn) {
+    regBtn.onclick = function() {
+      var tok = localStorage.getItem(TK);
+      if (!tok) { document.getElementById('kgAuthLock').style.display = 'flex'; return; }
+      regBtn.textContent = '⏳ Başlatılıyor...';
+      fetch(U + '/rest/v1/kabis_jobs', {
+        method: 'POST',
+        headers: { apikey: K, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({
+          idempotency_key: 'LOGIN_CONNECT_' + Date.now(),
+          action_type: 'LOGIN_CONNECT',
+          status: 'PENDING',
+          vehicle_plate: 'OTURUM',
+          payload: { trigger: 'KABIS_REGISTER' }
+        })
+      }).then(function(r) {
+        regBtn.textContent = r.ok ? '✅ İstek Gönderildi' : '❌ Hata (' + r.status + ')';
+        setTimeout(function() { regBtn.textContent = '🔑 KABİS Register'; }, 3000);
+      });
+    };
+  }
 })();
 </script>
