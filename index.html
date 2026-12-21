@@ -15125,3 +15125,16 @@ window.kabisV83={queue:()=>Q,enqueue,send,config:()=>C};
   loadJobs();
 })();
 </script>
+<script>
+(function(){
+  var fab = document.getElementById("kabisFabBtn");
+  var drw = document.getElementById("kabisDrawer");
+  var cls = document.getElementById("kabisCloseDrawer");
+  if (fab && drw) {
+    fab.onclick = function() { drw.classList.toggle("open"); };
+  }
+  if (cls && drw) {
+    cls.onclick = function() { drw.classList.remove("open"); };
+  }
+})();
+</script>
