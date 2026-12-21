@@ -15143,3 +15143,31 @@ window.kabisV83={queue:()=>Q,enqueue,send,config:()=>C};
   };
 })();
 </script>
+
+<script>
+(function(){
+  var btn = document.getElementById('btnKabisReg');
+  if (!btn) return;
+  btn.onclick = function() {
+    var tok = localStorage.getItem('kg_sb_tok');
+    var u = (window.__KSB && window.__KSB.u) || '';
+    var k = (window.__KSB && window.__KSB.k) || '';
+    if (!tok || !u) { alert('Oturum bilgisi eksik, sayfayi yenileyip tekrar giris yapin.'); return; }
+    btn.textContent = '⏳ Başlatılıyor...';
+    fetch(u + '/rest/v1/kabis_jobs', {
+      method: 'POST',
+      headers: { apikey: k, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        idempotency_key: 'LOGIN_CONNECT_' + Date.now(),
+        action_type: 'LOGIN_CONNECT',
+        status: 'PENDING',
+        vehicle_plate: 'OTURUM',
+        payload: { trigger: 'KABIS_REGISTER' }
+      })
+    }).then(function(r) {
+      btn.textContent = r.ok ? '✅ İstek Gönderildi' : '❌ Hata (' + r.status + ')';
+      setTimeout(function(){ btn.textContent = '🔑 KABİS Register'; }, 3000);
+    });
+  };
+})();
+</script>
