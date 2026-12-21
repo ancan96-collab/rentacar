@@ -2584,6 +2584,174 @@ function printStatement(){
 </style></head><body><h2>${esc(title)}</h2><p>${esc(summary)}<br>Rapor tarihi: ${new Date().toLocaleDateString('tr-TR')}</p>${table}<script>window.onload=()=>window.print()<\/script>
 
 
+<!-- ==================== KİRALA GO! KABİS OPERATÖR MODÜLÜ BAŞLANGIÇ ==================== -->
+<style>
+  .kabis-fab{position:fixed;right:20px;bottom:20px;z-index:9990;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:999px;padding:10px 16px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;cursor:pointer;box-shadow:0 10px 25px rgba(15,23,42,.25)}
+  .kabis-dot{width:9px;height:9px;border-radius:50%;background:#22c55e}
+  .kabis-dot.warn{background:#f59e0b;animation:kabisPulse 1.2s infinite}
+  .kabis-dot.err{background:#ef4444}
+  @keyframes kabisPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.4);opacity:.6}}
+  .kabis-modal-backdrop{position:fixed;inset:0;z-index:10000;background:rgba(15,23,42,.65);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px}
+  .kabis-modal-backdrop.open{display:flex}
+  .kabis-modal{background:#fff;width:100%;max-width:460px;border-radius:14px;border:1px solid #e2e8f0;box-shadow:0 20px 40px rgba(0,0,0,.25);overflow:hidden;font-family:inherit}
+  .kabis-modal-head{background:#fef3c7;border-bottom:1px solid #fde68a;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+  .kabis-modal-head h3{margin:0;font-size:15px;color:#92400e}
+  .kabis-plate-badge{background:#0f172a;color:#fff;font-family:monospace;font-weight:700;padding:4px 10px;border-radius:6px;font-size:13px}
+  .kabis-modal-body{padding:18px;font-size:13.5px;color:#1e293b}
+  .kabis-prompt-box{background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin:10px 0;font-weight:500}
+  .kabis-sms-input{width:100%;box-sizing:border-box;padding:10px;font-size:18px;font-family:monospace;letter-spacing:4px;text-align:center;border:2px solid #2563eb;border-radius:8px;margin-top:6px}
+  .kabis-modal-foot{padding:12px 18px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:10px}
+  .kabis-btn{border:none;border-radius:8px;padding:9px 15px;font-size:13px;font-weight:600;cursor:pointer}
+  .kabis-btn-cancel{background:#e2e8f0;color:#334155}
+  .kabis-btn-ok{background:#2563eb;color:#fff}
+  .kabis-btn-retry{background:#f59e0b;color:#fff;padding:4px 8px;font-size:11px}
+  .kabis-drawer{position:fixed;right:20px;bottom:68px;width:420px;max-width:calc(100vw - 40px);max-height:70vh;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 15px 35px rgba(0,0,0,.18);z-index:9995;display:none;flex-direction:column}
+  .kabis-drawer.open{display:flex}
+  .kabis-drawer-head{padding:12px 16px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13.5px}
+  .kabis-job-list{overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+  .kabis-job-item{border:1px solid #e2e8f0;border-radius:8px;padding:9px 11px;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .kabis-badge{padding:2px 7px;border-radius:5px;font-weight:600;font-size:11px}
+  .st-PENDING,.st-PROCESSING{background:#e0f2fe;color:#0369a1}
+  .st-AWAITING_2FA{background:#fef3c7;color:#b45309}
+  .st-SUCCESS{background:#dcfce7;color:#15803d}
+  .st-FAILED{background:#fee2e2;color:#b91c1c}
+</style>
+
+<button type="button" class="kabis-fab" id="kabisFabBtn">
+  <span class="kabis-dot" id="kabisStatusDot"></span>
+  <span>KABİS Bildirimleri (<span id="kabisPendingCount">0</span>)</span>
+</button>
+
+<div class="kabis-drawer" id="kabisDrawer">
+  <div class="kabis-drawer-head">
+    <span>🛡 EGM / KABİS İşlem Kuyruğu</span>
+    <button type="button" id="kabisCloseDrawer" style="border:none;background:none;cursor:pointer;font-size:16px;">✕</button>
+  </div>
+  <div class="kabis-job-list" id="kabisJobList"></div>
+</div>
+
+<div class="kabis-modal-backdrop" id="kabisOpModal">
+  <div class="kabis-modal">
+    <div class="kabis-modal-head">
+      <h3>⚠ KABİS Operatör Onayı</h3>
+      <span class="kabis-plate-badge" id="kabisModalPlate">-</span>
+    </div>
+    <div class="kabis-modal-body">
+      <div><strong>İşlem:</strong> <span id="kabisModalAction">-</span></div>
+      <div class="kabis-prompt-box" id="kabisModalPrompt">Onay bekleniyor...</div>
+      <div id="kabisSmsWrap" style="display:none;">
+        <label style="font-size:12px;font-weight:600;">SMS / Doğrulama Kodu:</label>
+        <input type="text" id="kabisSmsInput" class="kabis-sms-input" placeholder="••••••" maxlength="10" />
+      </div>
+    </div>
+    <div class="kabis-modal-foot">
+      <button type="button" class="kabis-btn kabis-btn-cancel" id="kabisBtnReject">İptal Et</button>
+      <button type="button" class="kabis-btn kabis-btn-ok" id="kabisBtnApprove">Onayla ve Gönder</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  document.getElementById("kabisFabBtn").onclick = function() {
+    document.getElementById("kabisDrawer").classList.toggle("open");
+  };
+  document.getElementById("kabisCloseDrawer").onclick = function() {
+    document.getElementById("kabisDrawer").classList.remove("open");
+  };
+
+  function findSupabase() {
+    var keys = Object.keys(window);
+    for (var i = 0; i < keys.length; i++) {
+      var obj = window[keys[i]];
+      if (obj && typeof obj.from === "function" && typeof obj.channel === "function") return obj;
+    }
+    return null;
+  }
+
+  var ACTIONS = {
+    VEHICLE_ADD: "Araç Ekleme",
+    VEHICLE_DELETE: "Araç Silme",
+    RENTAL_START: "Kiralama Bildirimi",
+    RENTAL_RETURN: "Araç İade Bildirimi"
+  };
+  var activeJob = null;
+
+  var boot = setInterval(function() {
+    var sb = findSupabase();
+    if (!sb) return;
+    clearInterval(boot);
+
+    function sendDecision(ok) {
+      if (!activeJob) return;
+      var code = document.getElementById("kabisSmsInput").value.trim();
+      var patch = ok
+        ? { status: "APPROVED_BY_OP", operator_input: code || "CONFIRM", updated_at: new Date().toISOString() }
+        : { status: "FAILED", error_message: "Operatör iptal etti.", updated_at: new Date().toISOString() };
+      sb.from("kabis_jobs").update(patch).eq("id", activeJob.id).then(function() {
+        activeJob = null;
+        document.getElementById("kabisOpModal").classList.remove("open");
+        loadJobs();
+      });
+    }
+
+    document.getElementById("kabisBtnApprove").onclick = function() { sendDecision(true); };
+    document.getElementById("kabisBtnReject").onclick = function() { sendDecision(false); };
+
+    function loadJobs() {
+      sb.from("kabis_jobs").select("*").order("created_at", { ascending: false }).limit(25).then(function(res) {
+        var jobs = res.data;
+        if (!jobs) return;
+
+        var wait = null;
+        for (var i = 0; i < jobs.length; i++) {
+          if (jobs[i].status === "AWAITING_2FA") { wait = jobs[i]; break; }
+        }
+
+        if (wait && (!activeJob || activeJob.id !== wait.id)) {
+          activeJob = wait;
+          document.getElementById("kabisModalPlate").textContent = wait.vehicle_plate;
+          document.getElementById("kabisModalAction").textContent = ACTIONS[wait.action_type] || wait.action_type;
+          document.getElementById("kabisModalPrompt").textContent = wait.operator_prompt || "Onaylıyor musunuz?";
+          var needCode = /sms|kod|şifre|captcha/i.test(wait.operator_prompt || "");
+          document.getElementById("kabisSmsWrap").style.display = needCode ? "block" : "none";
+          document.getElementById("kabisSmsInput").value = "";
+          document.getElementById("kabisOpModal").classList.add("open");
+        }
+
+        var pending = 0;
+        var hasErr = false;
+        var html = "";
+        for (var j = 0; j < jobs.length; j++) {
+          var item = jobs[j];
+          if (item.status === "PENDING" || item.status === "PROCESSING" || item.status === "AWAITING_2FA") pending++;
+          if (item.status === "FAILED") hasErr = true;
+          var info = item.kabis_ref_no ? ("Ref: " + item.kabis_ref_no) : (item.error_message || new Date(item.created_at).toLocaleString("tr-TR"));
+          var retry = item.status === "FAILED" ? '<button type="button" class="kabis-btn kabis-btn-retry" data-id="' + item.id + '">Tekrar</button>' : "";
+          html += '<div class="kabis-job-item"><div><strong>' + item.vehicle_plate + '</strong> · ' + (ACTIONS[item.action_type] || item.action_type) + '<br><small style="color:#64748b">' + info + '</small></div><div style="display:flex;align-items:center;gap:6px"><span class="kabis-badge st-' + item.status + '">' + item.status + '</span>' + retry + '</div></div>';
+        }
+
+        document.getElementById("kabisPendingCount").textContent = pending;
+        document.getElementById("kabisStatusDot").className = "kabis-dot" + (wait ? " warn" : hasErr ? " err" : "");
+        document.getElementById("kabisJobList").innerHTML = html || '<div style="text-align:center;color:#64748b;padding:12px">Henüz kayıt yok</div>';
+
+        var btns = document.querySelectorAll("[data-id]");
+        for (var b = 0; b < btns.length; b++) {
+          btns[b].onclick = function() {
+            var id = this.getAttribute("data-id");
+            sb.from("kabis_jobs").update({ status: "PENDING", error_message: null, updated_at: new Date().toISOString() }).eq("id", id).then(loadJobs);
+          };
+        }
+      });
+    }
+
+    sb.channel("kabis-live").on("postgres_changes", { event: "*", schema: "public", table: "kabis_jobs" }, loadJobs).subscribe();
+    loadJobs();
+  }, 500);
+})();
+</script>
+<!-- ==================== KİRALA GO! KABİS OPERATÖR MODÜLÜ BİTİŞ ==================== -->
+
 </body></html>`);
   w.document.close();
 }
