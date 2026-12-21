@@ -11041,7 +11041,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
   };
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const KEY='kg_integrations';
-  function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
+  function load() { if (!localStorage.getItem('kg_sb_tok')) return; if (!localStorage.getItem('kg_sb_tok')) return; if (!localStorage.getItem('kg_sb_tok')) return;try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
   function store(o){try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
   function statusOf(c){ if(!c||!c.enabled) return ['off','Kapalı']; if(c.tested) return ['on','Bağlı']; return ['ready','Hazır (test edilmedi)']; }
   function build(){
@@ -12585,7 +12585,7 @@ document.addEventListener('change',function(e){
     fatura:{ad:'Fatura no',pre:'FAT-',yil:false,pad:5,start:1}
   };
   const KIND={invoice:'fatura',receipt:'gelirgider',collection:'tahsilat',invoiceCollection:'faturali',contract:'sozlesme'};
-  function load(){
+  function load(){ if (!localStorage.getItem('kg_sb_tok')) return;
     let o=null;
     try{if(typeof lists!=='undefined'&&lists.seriNo)o=typeof lists.seriNo==='string'?JSON.parse(lists.seriNo):lists.seriNo}catch(e){}
     if(!o){try{o=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){o={}}}
@@ -14769,7 +14769,7 @@ const OPS={arac_ekle:'Araç ekle',arac_sil:'Araç sil',kiraya_ver:'Kiraya ver (t
 const ST={bekliyor:'Bekliyor',kuyrukta:'Kuyrukta',gonderildi:'Gönderildi · teyit bekliyor',bildirildi:'Bildirildi',hata:'Hata'};
 const ready=()=>typeof db!=='undefined'&&typeof cloudReady!=='undefined'&&cloudReady;
 const norm=p=>String(p||'').replace(/\s+/g,'').toUpperCase();
-function load(k,def){try{if(typeof lists!=='undefined'&&lists[k]!=null)return typeof lists[k]==='string'?JSON.parse(lists[k]):lists[k]}catch(e){}try{const v=JSON.parse(localStorage.getItem('kg_'+k)||'null');return v==null?def:v}catch(e){return def}}
+function load(k,def){ if (!localStorage.getItem('kg_sb_tok')) return;try{if(typeof lists!=='undefined'&&lists[k]!=null)return typeof lists[k]==='string'?JSON.parse(lists[k]):lists[k]}catch(e){}try{const v=JSON.parse(localStorage.getItem('kg_'+k)||'null');return v==null?def:v}catch(e){return def}}
 function save(k,v){try{localStorage.setItem('kg_'+k,JSON.stringify(v))}catch(e){}try{if(typeof lists!=='undefined'){lists[k]=v;if(ready()&&typeof saveSettingsToCloud==='function')saveSettingsToCloud()}}catch(e){}}
 let C=Object.assign({mode:'extension',url:'http://127.0.0.1:8765/gonder',fn:'kabis-islem',auto:true,autoSend:true},load('kabisCfg2',{}));
 let extOk=false;
@@ -14997,12 +14997,12 @@ window.kabisV83={queue:()=>Q,enqueue,send,config:()=>C};
     if (KABIS_SB_URL.indexOf("BURAYA_") !== -1) { alert("Lütfen KABIS_SB_URL ve KABIS_SB_ANON_KEY bilgilerinizi girin!"); return Promise.reject("Eksik"); }
     return fetch(KABIS_SB_URL + "/rest/v1/" + path, {
       method: method || "GET",
-      headers: { "apikey": KABIS_SB_ANON_KEY, "Authorization": "Bearer " + KABIS_SB_ANON_KEY, "Content-Type": "application/json", "Prefer": method === "POST" ? "resolution=ignore-duplicates,return=minimal" : "return=minimal" },
+      headers: { "apikey": KABIS_SB_ANON_KEY, "Authorization": "Bearer " + (localStorage.getItem('kg_sb_tok') || KABIS_SB_ANON_KEY), "Content-Type": "application/json", "Prefer": method === "POST" ? "resolution=ignore-duplicates,return=minimal" : "return=minimal" },
       body: body ? JSON.stringify(body) : undefined
     });
   }
 
-  function enqueueKabisJob(actionType, plate, rentalId, payload, uniqueSuffix) {
+  function enqueueKabisJob(actionType, plate, rentalId, payload, uniqueSuffix) { if (!localStorage.getItem('kg_sb_tok')) return;
     if (!plate) return;
     var cleanPlate = String(plate).toUpperCase().replace(/\s+/g, "");
     var idemKey = actionType + "_" + cleanPlate + "_" + (uniqueSuffix || Date.now());
@@ -15033,7 +15033,7 @@ window.kabisV83={queue:()=>Q,enqueue,send,config:()=>C};
   document.getElementById("kabisBtnApprove").onclick = function() { sendDecision(true); };
   document.getElementById("kabisBtnReject").onclick = function() { sendDecision(false); };
 
-  function loadJobs() {
+  function loadJobs() { if (!localStorage.getItem('kg_sb_tok')) return;
     if (KABIS_SB_URL.indexOf("BURAYA_") !== -1) return;
     sbFetch("kabis_jobs?select=*&order=created_at.desc&limit=25", "GET").then(function(r) { return r.json(); }).then(function(jobs) {
       if (!Array.isArray(jobs)) return;
