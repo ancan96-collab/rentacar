@@ -15015,6 +15015,80 @@ window.kabisV83={queue:()=>Q,enqueue,send,config:()=>C};
   function loadJobs() { if (!token) return; sb('kabis_jobs?select=*&order=created_at.desc&limit=25', 'GET').then(function(r) { return r.json(); }).then(function(jobs) { if (!Array.isArray(jobs)) return; var w = jobs.find(function(j) { return j.status === 'AWAITING_2FA'; }); if (w && (!aj || aj.id !== w.id)) { aj = w; document.getElementById('kabisModalPlate').textContent = w.vehicle_plate; document.getElementById('kabisModalAction').textContent = A[w.action_type] || w.action_type; document.getElementById('kabisModalPrompt').textContent = w.operator_prompt || 'Onaylıyor musunuz?'; document.getElementById('kabisSmsWrap').style.display = /sms|kod|şifre|captcha/i.test(w.operator_prompt || '') ? 'block' : 'none'; document.getElementById('kabisSmsInput').value = ''; document.getElementById('kabisOpModal').classList.add('open'); } var p = 0, err = false, el = document.getElementById('kabisJobList'); el.innerHTML = ''; jobs.filter(function(j){ return j.action_type !== 'LOGIN_CONNECT' && j.action_type !== 'LOGOUT_DISCONNECT'; }).forEach(function(it) { if (['PENDING', 'PROCESSING', 'AWAITING_2FA'].includes(it.status) && it.action_type !== 'LOGIN_CONNECT' && it.action_type !== 'LOGOUT_DISCONNECT') p++; if (it.status === 'FAILED') err = true; var row = document.createElement('div'); row.className = 'kabis-job-item'; var l = document.createElement('div'); l.textContent = it.vehicle_plate + ' · ' + (A[it.action_type] || it.action_type) + ' (' + (it.kabis_ref_no ? 'Ref: ' + it.kabis_ref_no : (it.error_message || new Date(it.created_at).toLocaleString('tr-TR'))) + ')'; var r = document.createElement('div'); r.style.cssText = 'display:flex;align-items:center;gap:6px'; var b = document.createElement('span'); b.className = 'kabis-badge st-' + it.status; b.textContent = it.status; r.appendChild(b); if (it.status === 'FAILED') { var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'kabis-btn'; bt.style.cssText = 'background:#f59e0b;color:#fff;padding:4px 8px;font-size:11px'; bt.textContent = 'Tekrar'; bt.onclick = function() { sb('kabis_jobs?id=eq.' + it.id, 'PATCH', { status: 'PENDING', error_message: null, updated_at: new Date().toISOString() }).then(loadJobs); }; r.appendChild(bt); } row.appendChild(l); row.appendChild(r); el.appendChild(row); }); if (!jobs.length) el.textContent = 'Henüz kayıt yok'; document.getElementById('kabisPendingCount').textContent = p; document.getElementById('kabisStatusDot').className = 'kabis-dot' + (w ? ' warn' : err ? ' err' : ''); }).catch(function(){}); }
   var hazir = false, bilV = {}, bilR = {};
   setInterval(function() { if (!token || typeof db === 'undefined' || !db) return; if (!hazir) { if (Array.isArray(db.vehicles) && db.vehicles.length > 0) { db.vehicles.forEach(function(v) { bilV[v.id || v.plate] = v.status; }); if (Array.isArray(db.rentals)) db.rentals.forEach(function(r) { bilR[r.id || r.contract] = { s: r.status, d: r.deliveryStatus }; }); hazir = true; } return; } if (Array.isArray(db.vehicles)) db.vehicles.forEach(function(v) { var k = v.id || v.plate; if (!k) return; if (!(k in bilV)) { bilV[k] = v.status; enq('VEHICLE_ADD', v.plate, null, v, 'NEW_V_' + k); } else if (bilV[k] !== v.status && (v.status === 'Pasif' || v.status === 'Satıldı')) { bilV[k] = v.status; enq('VEHICLE_DELETE', v.plate, null, v, 'DEL_V_' + k); } }); if (Array.isArray(db.rentals)) db.rentals.forEach(function(r) { var k = r.id || r.contract; if (!k) return; var es = bilR[k]; var c = Array.isArray(db.customers) ? db.customers.find(function(x){ return x.code === r.code; }) : null; if (!es) { bilR[k] = { s: r.status, d: r.deliveryStatus }; if (r.status === 'Aktif' && r.deliveryStatus === 'Teslim edildi') enq('RENTAL_START', r.plate, r.contract, { rental: r, customer: c || {} }, 'NEW_R_' + k); } else { if (es.d !== r.deliveryStatus && r.status === 'Aktif' && r.deliveryStatus === 'Teslim edildi') enq('RENTAL_START', r.plate, r.contract, { rental: r, customer: c || {} }, 'ST_R_' + k); if ((es.s !== r.status || es.d !== r.deliveryStatus) && (r.status === 'Tamamlandı' || r.deliveryStatus === 'İade alındı')) enq('RENTAL_RETURN', r.plate, r.contract, { rental: r, customer: c || {} }, 'RT_R_' + k); bilR[k] = { s: r.status, d: r.deliveryStatus }; } }); }, 2000);
+  
+  var toastBox = document.createElement('div');
+  toastBox.id = 'kabisLiveToast';
+  toastBox.style.cssText = 'position:fixed;top:18px;right:18px;z-index:2147483646;padding:12px 18px;border-radius:10px;font-family:sans-serif;font-size:13px;font-weight:600;color:#fff;box-shadow:0 10px 25px rgba(0,0,0,.25);display:none;max-width:360px;';
+  document.body.appendChild(toastBox);
+
+  function showKabisToast(msg, type) {
+    toastBox.textContent = msg;
+    toastBox.style.background = type === 'ok' ? '#16a34a' : type === 'err' ? '#dc2626' : '#0f172a';
+    toastBox.style.display = 'block';
+    clearTimeout(window._ktTimer);
+    window._ktTimer = setTimeout(function() { toastBox.style.display = 'none'; }, 5500);
+  }
+
+  var oncekiDurumlar = {};
+  var tabloHazir = false;
+
+  setInterval(function() {
+    if (!token || typeof db === 'undefined' || !db) return;
+
+    if (!tabloHazir) {
+      if (Array.isArray(db.rentals) && db.rentals.length > 0) {
+        db.rentals.forEach(function(r) {
+          oncekiDurumlar[r.id || r.contract] = { s: r.status, d: r.deliveryStatus };
+        });
+        tabloHazir = true;
+      }
+      return;
+    }
+
+    if (Array.isArray(db.rentals)) {
+      db.rentals.forEach(function(r) {
+        var key = r.id || r.contract;
+        if (!key) return;
+        var prev = oncekiDurumlar[key];
+        var cust = Array.isArray(db.customers) ? db.customers.find(function(c) { return c.code === r.code; }) : null;
+
+        if (!prev || (prev.d !== r.deliveryStatus && r.deliveryStatus === 'Teslim edildi')) {
+          oncekiDurumlar[key] = { s: r.status, d: r.deliveryStatus };
+          showKabisToast('📤 Sözleşme KABİS\'e gönderiliyor: ' + r.plate, 'info');
+          enq('RENTAL_START', r.plate, r.contract, { rental: r, customer: cust || {} }, 'AUTO_START_' + key);
+        } else if ((prev.s !== r.status || prev.d !== r.deliveryStatus) && (r.status === 'Tamamlandı' || r.deliveryStatus === 'İade alındı')) {
+          oncekiDurumlar[key] = { s: r.status, d: r.deliveryStatus };
+          showKabisToast('📤 Araç iade KABİS\'e bildiriliyor: ' + r.plate, 'info');
+          enq('RENTAL_RETURN', r.plate, r.contract, { rental: r, customer: cust || {} }, 'AUTO_RET_' + key);
+        }
+      });
+    }
+  }, 1500);
+
+  var bildirilenSonuclar = {};
+  var ilkSonucTaramasi = true;
+  setInterval(function() {
+    if (!token) return;
+    sb('kabis_jobs?select=*&order=updated_at.desc&limit=10', 'GET').then(function(r) { return r.json(); }).then(function(rows) {
+      if (!Array.isArray(rows)) return;
+      rows.forEach(function(j) {
+        var sig = j.id + '_' + j.status;
+        if (ilkSonucTaramasi) { bildirilenSonuclar[sig] = true; return; }
+        if (!bildirilenSonuclar[sig] && (j.status === 'SUCCESS' || j.status === 'FAILED')) {
+          bildirilenSonuclar[sig] = true;
+          if (j.action_type === 'LOGIN_CONNECT') {
+            showKabisToast(j.status === 'SUCCESS' ? '🟢 EGM KABİS Bağlantısı Başarılı!' : '🔴 KABİS Bağlantı Hatası: ' + (j.error_message || ''), j.status === 'SUCCESS' ? 'ok' : 'err');
+          } else if (j.status === 'SUCCESS') {
+            showKabisToast('✅ KABİS Onaylandı (' + j.vehicle_plate + ') · Ref: ' + (j.kabis_ref_no || 'OK'), 'ok');
+          } else {
+            showKabisToast('❌ KABİS İşlem Hatası (' + j.vehicle_plate + '): ' + (j.error_message || 'Hata'), 'err');
+          }
+        }
+      });
+      ilkSonucTaramasi = false;
+    }).catch(function() {});
+  }, 2500);
+
   setInterval(loadJobs, 2500);
 })();
 </script>
