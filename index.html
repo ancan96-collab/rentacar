@@ -1790,7 +1790,7 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
       history.replaceState(null, '', location.pathname);
     }
     const { data } = await sb.auth.getSession();
-    if (!data.session) {
+    if (!data.session) { var lk = document.getElementById('kgAuthLock'); if (lk && getComputedStyle(lk).display !== 'none') { global.rcSbSignIn = async function (em, pw) { var r = await sb.auth.signInWithPassword({ email: em, password: pw }); if (r.error) return false; return init(url, anonKey); }; return false; }
       // E-posta + şifre ile giriş (bağlantı yok). İlk kez kullanıcı yoksa hesap oluşturulur.
       const email = (global.prompt('E-posta adresinizi yazın:') || '').trim();
       if (!email) return false;
@@ -12810,7 +12810,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v86 · 24.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v88 · 24.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13207,8 +13207,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
       if(!isTahsilat(x))return;
       const k=keyOf(x);if(known.has(k))return;
       known.add(k);
-      if(Array.isArray(x.allocations)||x.plate)return;
-      queue.push(x);
+      if(Array.isArray(x.allocations)||x.plate)return; /* v88: plaka formda işlenir; kayıt sonrası pencere kapatıldı */
     });
     next();
   }
@@ -13286,7 +13285,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v86',D='24.12.2026';
+  var V='v88',D='24.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
@@ -14277,6 +14276,59 @@ html.kg-dark .rc-isk td{background:#2a2412}
   };
 })();
 </script>
+
+<style id="rc-kabis-ui">
+/* EGM/KABİS paneli: sade, kalıcı, kompakt */
+#kabisFabBtn{display:none!important}
+#kabisCloseDrawer{display:none!important}
+.kabis-drawer{width:330px!important;max-height:58vh!important;right:14px!important;bottom:14px!important;border-radius:14px!important;font-size:12px!important}
+.kabis-drawer.rc-pin{display:flex!important}
+.kabis-drawer-head{padding:9px 12px!important;font-size:12.5px!important;font-weight:600}
+.kabis-job-list{gap:6px!important;padding:8px!important}
+.kabis-job-item{padding:7px 9px!important;border-radius:8px!important;font-size:11.5px!important;border-color:#eef2f7!important;box-shadow:none!important}
+.rc-kab-hidden{display:none!important}
+</style>
+<script id="rc-kabis-ui-js">
+(function(){
+  var MAX = 15, seen = null;
+  function drawer(){ return document.getElementById('kabisDrawer'); }
+  function list(){ return document.getElementById('kabisJobList'); }
+  function items(){ var l = list(); return l ? [].slice.call(l.children).filter(function(el){ return el.classList.contains('kabis-job-item'); }) : []; }
+  function isNoise(t){ return /OTURUM/.test(t) && /SUCCESS|Tamamlandı/.test(t); }
+  function syncPin(){
+    var fab = document.getElementById('kabisFabBtn'), d = drawer();
+    if (!fab || !d) return;
+    var on = !!(fab.style.display && fab.style.display !== 'none');
+    d.classList.toggle('rc-pin', on);
+  }
+  function tidy(){
+    var shown = 0;
+    items().forEach(function(el){
+      var t = (el.textContent || '').replace(/\s+/g, ' ');
+      el.classList.remove('rc-kab-hidden');
+      if (isNoise(t)) { el.classList.add('rc-kab-hidden'); return; }
+      shown++;
+      if (shown > MAX) el.classList.add('rc-kab-hidden');
+    });
+  }
+  function notify(){
+    var keys = items().map(function(el){ return (el.textContent || '').replace(/\s+/g, ' ').trim(); });
+    if (seen === null) { seen = new Set(keys); return; }
+    var fresh = keys.filter(function(k){ return !seen.has(k); });
+    keys.forEach(function(k){ seen.add(k); });
+    if (seen.size > 800) seen = new Set(keys);
+    fresh.filter(function(k){ return !/OTURUM/.test(k); }).slice(0, 2).forEach(function(k){
+      if (window.rcToast) window.rcToast(k.slice(0, 110), 3200);
+    });
+  }
+  function run(){ tidy(); notify(); }
+  var lst = list();
+  if (lst) new MutationObserver(run).observe(lst, {childList: true});
+  var fab = document.getElementById('kabisFabBtn');
+  if (fab) new MutationObserver(syncPin).observe(fab, {attributes: true, attributeFilter: ['style']});
+  syncPin(); run();
+})();
+</script>
 </body></html>
 <style id="kg-v82-kabis-css">
 .kg82-kabis-btn{border-color:#b9cce0!important;color:#214e7d!important;background:#f4f8fc!important;font-weight:800!important}
@@ -14814,7 +14866,7 @@ html.kg-dark .rc-isk td{background:#2a2412}
         return { ok: r.ok, status: r.status, d: d };
       });
     }).then(function (res) {
-      if (res.ok && res.d.access_token) { ac(res.d.access_token); return; }
+      if (res.ok && res.d.access_token) { ac(res.d.access_token); if (window.rcSbSignIn) window.rcSbSignIn(em, pw); return; }
       var msg = res.d.error_description || res.d.msg || res.d.message || res.d.error;
       err.textContent = (res.status === 400 ? 'E-posta veya şifre hatalı. ' : 'Giriş başarısız (HTTP ' + res.status + '). ') + (msg ? '[' + msg + ']' : '');
       err.style.display = 'block';
