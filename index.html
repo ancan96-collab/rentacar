@@ -14121,6 +14121,74 @@ var cur=window.kg52;
 })();
 </script>
 <script id="rc-cek-senet">document.addEventListener('change',e=>{if(!e.target||e.target.name!=='method')return;const box=e.target.closest('form');if(!box)return;const b=box.querySelector('[data-inst-box]');if(!b)return;b.style.display=['Çek','Vadeli çek','Senet'].includes(e.target.value)?'':'none'});</script>
+
+<style id="rc-web-look">
+/* ---- Web görünümü: cari paneli ve hareket tablosu ---- */
+.kg-cari{border-radius:14px!important;box-shadow:0 12px 32px rgba(15,23,42,.18)!important;border:1px solid #e3e8ef!important;font-size:13px!important;max-width:440px!important;padding:18px 20px!important}
+.kg-cari h3{font-size:16px!important;font-weight:600!important;margin:0 0 2px!important}
+.kg-cari .k{font-size:12px!important;opacity:.7}
+.kg-cari .box{border-radius:10px!important;border:1px solid #e6ebf2!important;padding:8px 10px!important;margin-top:6px!important;font-size:12.5px!important;box-shadow:none!important}
+.kg-cari .box b{font-size:14px!important}
+.kg-cari .x{border-radius:8px!important;padding:4px 10px!important;font-size:12px!important}
+.rc-hr{margin-top:12px}
+.rc-hr-h{font-size:12.5px;font-weight:600;margin:0 0 6px;opacity:.85}
+.rc-hr-w{max-height:260px;overflow:auto;border:1px solid #e6ebf2;border-radius:10px}
+.rc-hr table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
+.rc-hr th{position:sticky;top:0;background:#f5f7fa;text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid #e6ebf2}
+.rc-hr td{padding:6px 8px;border-bottom:1px solid #f0f3f7;vertical-align:top}
+.rc-hr tr:hover td{background:#fafbfd}
+.rc-hr .r{text-align:right;white-space:nowrap}
+.rc-empty{text-align:center;opacity:.6;padding:12px!important}
+.rc-isk td{background:#fff8e6}
+.rc-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#fbe9b7;color:#7a4a00;font-size:10.5px;font-weight:600}
+html.kg-dark .rc-hr-w,html.kg-dark .rc-hr th{background:#111a2b;border-color:#243551;color:#e6ecf5}
+html.kg-dark .rc-isk td{background:#2a2412}
+/* ---- Küçük bilgi bildirimi ---- */
+.rc-toast{position:fixed;right:18px;bottom:18px;z-index:99999;max-width:300px;background:#1f2937;color:#fff;font-size:12.5px;padding:9px 14px;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.22);opacity:0;transform:translateY(8px);transition:all .2s}
+.rc-toast.on{opacity:1;transform:none}
+</style>
+<script id="rc-cari-hareket">
+(function(){
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]})}
+  function money(n){return (Number(n)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺'}
+  function toTL(v,x){var n=Number(v)||0; var c=x.currency||'TRY'; if(c==='TRY') return n; var r=Number(x.rate)||0; return n*(r||1)}
+  function isIsk(x){return x.lineType==='İskonto'||x.method==='İskonto'||/^İskonto/.test(String(x.description||''))}
+  function balanceFor(code){
+    try{ if(typeof cariMap==='function'){ var m=cariMap(); if(m && code in m) return Number(m[code])||0; } }catch(e){}
+    var t=0; ((window.db&&db.ledger)||[]).forEach(function(x){ if(!x||x.code!==code||x.invoiceOnly) return; t+=toTL(x.debit,x)-toTL(x.credit,x); });
+    return t;
+  }
+  function enhance(box){
+    if(box.dataset.rcx) return; box.dataset.rcx='1';
+    var kEl=box.querySelector('.k'); if(!kEl) return;
+    var code=String(kEl.textContent||'').split('·')[0].trim();
+    var L=((window.db&&db.ledger)||[]).filter(function(x){return x && x.code===code});
+    var bal=balanceFor(code);
+    box.querySelectorAll('.box').forEach(function(b){
+      if(/Kalan borç/.test(b.textContent)){ var v=b.querySelector('b'); if(v){ v.textContent=money(bal); v.style.color=bal>0?'#c62828':'#1e8e3e'; } }
+    });
+    var sorted=L.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))});
+    var rows=sorted.slice(0,80).map(function(x){
+      var isk=isIsk(x), d=Number(x.debit)||0, c=Number(x.credit)||0;
+      return '<tr class="'+(isk?'rc-isk':'')+'"><td>'+esc(x.date||'')+'</td><td>'+esc(x.kind||x.lineType||'')+(isk?'<span class="rc-tag">indirim</span>':'')+'</td><td>'+esc(x.description||'')+'</td><td class="r">'+(d?money(d):'')+'</td><td class="r">'+(c?money(c):'')+'</td></tr>';
+    }).join('') || '<tr><td colspan="5" class="rc-empty">Hareket yok</td></tr>';
+    var sec=document.createElement('div'); sec.className='rc-hr';
+    sec.innerHTML='<div class="rc-hr-h">Cari hareketleri</div><div class="rc-hr-w"><table><thead><tr><th>Tarih</th><th>Tür</th><th>Açıklama</th><th class="r">Borç</th><th class="r">Alacak</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    box.appendChild(sec);
+  }
+  var mo=new MutationObserver(function(){ var b=document.getElementById('kgCari'); if(b) enhance(b); });
+  mo.observe(document.body,{childList:true});
+})();
+</script>
+<script id="rc-toast">
+(function(){
+  window.rcToast=function(msg,ms){
+    var t=document.createElement('div'); t.className='rc-toast'; t.textContent=msg; document.body.appendChild(t);
+    requestAnimationFrame(function(){t.classList.add('on')});
+    setTimeout(function(){t.classList.remove('on'); setTimeout(function(){t.remove()},250)}, ms||2600);
+  };
+})();
+</script>
 </body></html>
 <style id="kg-v82-kabis-css">
 .kg82-kabis-btn{border-color:#b9cce0!important;color:#214e7d!important;background:#f4f8fc!important;font-weight:800!important}
