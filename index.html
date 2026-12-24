@@ -12032,10 +12032,11 @@ window.addEventListener('click',function(e){
     clone.querySelectorAll('button,select,input,textarea,label').forEach(e=>e.remove());
     return (clone.textContent||'').replace(/\s+/g,' ').trim();
   }
-  function scan(){
+  function rcHit(tr){const t=rowText(tr);return RX.test(t)&&!(/İskonto|indirim/i.test(t)&&!/İptal/i.test(t));}
+    function scan(){
     document.querySelectorAll('table').forEach(tbl=>{
       const bodyRows=[...tbl.querySelectorAll(':scope > tbody > tr, :scope > tr')].filter(tr=>tr.querySelector('td'));
-      const hits=bodyRows.filter(tr=>RX.test(rowText(tr)) && !tr.closest('.kg-stm,.kg-hgs-w') || (RX.test(rowText(tr)) && tr.closest('.kg-stm')) );
+      const hits=bodyRows.filter(tr=>rcHit(tr) && !tr.closest('.kg-stm,.kg-hgs-w') || (rcHit(tr) && tr.closest('.kg-stm')) );
       if(!hits.length){ return }
       hits.forEach(tr=>tr.classList.add('kg-iade-row'));
       if(!tbl.dataset.kgIade){
