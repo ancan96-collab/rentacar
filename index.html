@@ -1,5 +1,25 @@
 <!doctype html>
-<html lang="tr"><head><style id="kg-fh-bal">#bookBody .fh-bals{display:none!important}#phonebook.fh-show-bal #bookBody .fh-bals{display:flex!important}</style><style id="kg-hide-warn-real">#kgWarn,.kg-warnbox{display:none!important}</style><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kirala Go! | Filo ve Finans Yönetimi</title>
+<html lang="tr"><head>
+<script id="rc-perf-1">
+/* Adım 1: Sekme arka plandayken zamanlayıcı geri çağrılarını atla.
+   Görünür sekmede davranış aynı kalır. window.rcTimers ile aktif zamanlayıcı sayısı izlenir. */
+(function(){
+  var _si = window.setInterval, _ci = window.clearInterval;
+  window.rcTimers = 0; window.rcSkipped = 0;
+  window.setInterval = function(fn, ms){
+    var args = Array.prototype.slice.call(arguments, 2);
+    if (typeof fn !== 'function') return _si.apply(window, arguments);
+    var id = _si(function(){
+      if (document.hidden) { window.rcSkipped++; return; }
+      return fn.apply(this, args);
+    }, ms);
+    window.rcTimers++;
+    return id;
+  };
+  window.clearInterval = function(id){ window.rcTimers = Math.max(0, window.rcTimers - 1); return _ci(id); };
+})();
+</script>
+<style id="kg-fh-bal">#bookBody .fh-bals{display:none!important}#phonebook.fh-show-bal #bookBody .fh-bals{display:flex!important}</style><style id="kg-hide-warn-real">#kgWarn,.kg-warnbox{display:none!important}</style><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kirala Go! | Filo ve Finans Yönetimi</title>
 <style>:root{--blue:#1769aa;--navy:#17324d;--bg:#f3f7fb;--line:#dce6ef;--muted:#6c7e90;--green:#16845b;--red:#b54747}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);font:14px/1.45 "Segoe UI",Arial,sans-serif;color:#203449}
