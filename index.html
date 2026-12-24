@@ -2185,7 +2185,7 @@ function renderVehicleCards(){
   const maintenance=db.vehicles.filter(v=>v.status==='Bakımda').length;
   $('vehicleCountBadge').textContent=`${db.vehicles.length} araç kayıtlı`;
   $('vehicleSummary').innerHTML=`<span>Toplam <b>${db.vehicles.length}</b></span><span>Müsait <b>${available}</b></span><span>Kirada <b>${rented}</b></span><span>Bakımda <b>${maintenance}</b></span>`;
-  $('vehicleCardGrid').innerHTML=db.vehicles.length?db.vehicles.map((v,i)=>{
+  $('vehicleCardGrid').innerHTML=db.vehicles.length?rcSlice('vehicles',db.vehicles).map((v,i)=>{
     const searchable=[v.plate,v.brand,v.model,v.year,v.status,v.km,v.fuelType,v.gear,v.engine,v.package,v.insuranceCompany,v.cascoCompany,v.registrationSerial,v.registrationNo].join(' ').toLocaleLowerCase('tr-TR');
     return `<article class="vehicle-card" data-search-text="${esc(searchable)}">
       <div class="vehicle-card-top"><div class="vehicle-identity"><span class="vehicle-plate">${esc(v.plate||'PLAKA YOK')}</span><div class="vehicle-name">${esc([v.brand,v.model].filter(Boolean).join(' ')||'Marka / model girilmemiş')}</div><div class="vehicle-year">${esc(v.year||'Model yılı belirtilmedi')}</div></div><div class="vehicle-status">${pill(v.status)}</div></div>
@@ -2193,7 +2193,7 @@ function renderVehicleCards(){
       <div class="vehicle-dates"><div class="vehicle-date"><small>MUAYENE</small><span>${esc(v.inspection||'—')}</span></div><div class="vehicle-date"><small>TRAFİK SİG.</small><span>${esc(v.insurance||'—')}</span></div><div class="vehicle-date"><small>KASKO</small><span>${esc(v.casco||'—')}</span></div></div>
       <div class="vehicle-card-actions"><button class="btn" type="button" data-vehicle-edit="${i}">✎ Düzenle</button><button class="btn" type="button" data-vehicle-statement="${esc(v.plate||'')}">Hareket ekstresi</button><button class="btn danger" type="button" data-vehicle-delete="${i}">Sil</button></div>
     </article>`;
-  }).join(''):'<div class="vehicle-grid-empty">Henüz araç kaydı yok. Üstteki araç kartını kullanarak ilk aracınızı ekleyebilirsiniz.</div>';
+  }).join('')+rcMore('vehicles',db.vehicles.length):'<div class="vehicle-grid-empty">Henüz araç kaydı yok. Üstteki araç kartını kullanarak ilk aracınızı ekleyebilirsiniz.</div>';
   $('vehicleCardGrid').querySelectorAll('[data-vehicle-edit]').forEach(btn=>btn.addEventListener('click',()=>startEditVehicle(Number(btn.dataset.vehicleEdit))));
   $('vehicleCardGrid').querySelectorAll('[data-vehicle-statement]').forEach(btn=>btn.addEventListener('click',()=>showStatement('vehicle',btn.dataset.vehicleStatement)));
   $('vehicleCardGrid').querySelectorAll('[data-vehicle-delete]').forEach(btn=>btn.addEventListener('click',()=>del('vehicles',Number(btn.dataset.vehicleDelete))));
@@ -2224,7 +2224,7 @@ function renderCustomerCards(){
   const activeRentals=db.rentals.filter(r=>r.status==='Aktif').length;
   $('customerCountBadge').textContent=`${db.customers.length} cari kayıtlı`;
   $('customerSummary').innerHTML=`<span>Toplam cari <b>${db.customers.length}</b></span><span>Bireysel <b>${individual}</b></span><span>Kurumsal <b>${corporate}</b></span><span>Aktif kiralama <b>${activeRentals}</b></span>`;
-  $('customerCardGrid').innerHTML=db.customers.length?db.customers.map(c=>{
+  $('customerCardGrid').innerHTML=db.customers.length?rcSlice('customers',db.customers).map(c=>{
     const rentals=db.rentals.filter(r=>r.code===c.code);
     const active=rentals.filter(r=>r.status==='Aktif').length;
     const balance=customerBalance(c.code);
@@ -2235,7 +2235,7 @@ function renderCustomerCards(){
       <div class="customer-metrics"><div class="customer-metric"><small>Cari bakiye (TL)</small><b>${money(balance)}</b></div><div class="customer-metric"><small>Kiralama</small><b>${rentals.length} sözleşme · ${active} aktif</b></div></div>
       <div class="customer-card-actions"><button class="btn" type="button" data-customer-edit="${esc(c.code||'')}">✎ Düzenle</button><button class="btn" type="button" data-customer-statement="${esc(c.code||'')}">Cari ekstresi</button>${c.recordKind==='Tedarikçi'?'':'<button class="btn primary" type="button" data-customer-rent="'+esc(c.code||'')+'">Kiralama oluştur</button>'}</div>
     </article>`;
-  }).join(''):'<div class="customer-grid-empty">Henüz cari kaydı yok. Üstteki cari kartını kullanarak ilk müşterinizi ekleyebilirsiniz.</div>';
+  }).join('')+rcMore('customers',db.customers.length):'<div class="customer-grid-empty">Henüz cari kaydı yok. Üstteki cari kartını kullanarak ilk müşterinizi ekleyebilirsiniz.</div>';
   $('customerCardGrid').querySelectorAll('[data-customer-edit]').forEach(btn=>btn.addEventListener('click',()=>startEditCustomer(btn.dataset.customerEdit)));
   $('customerCardGrid').querySelectorAll('[data-customer-statement]').forEach(btn=>btn.addEventListener('click',()=>showStatement('customer',btn.dataset.customerStatement)));
   $('customerCardGrid').querySelectorAll('[data-customer-rent]').forEach(btn=>btn.addEventListener('click',()=>startRentalForCustomer(btn.dataset.customerRent)));
@@ -2295,7 +2295,7 @@ function renderRentalCards(){
   const overdue=db.rentals.filter(r=>r.status==='Aktif'&&r.end&&dayDifference(localTodayISO(),r.end)<0).length;
   $('rentalCountBadge').textContent=`${db.rentals.length} sözleşme kayıtlı`;
   $('rentalSummary').innerHTML=`<span>Toplam <b>${db.rentals.length}</b></span><span>Aktif <b>${active}</b></span><span>Tamamlandı <b>${completed}</b></span><span>İptal <b>${cancelled}</b></span><span>İade gecikmiş <b>${overdue}</b></span>`;
-  $('rentalCardGrid').innerHTML=db.rentals.length?db.rentals.map((r,i)=>{
+  $('rentalCardGrid').innerHTML=db.rentals.length?rcSlice('rentals',db.rentals).map((r,i)=>{
     const customer=db.customers.find(c=>c.code===r.code);
     const vehicle=db.vehicles.find(v=>v.plate===r.plate);
     const due=rentalReturnInfo(r);
@@ -2309,7 +2309,7 @@ function renderRentalCards(){
       <div class="rental-metrics"><div class="rental-metric"><small>Süre</small><b>${esc(r.days||0)} gün</b></div><div class="rental-metric"><small>Toplam kira</small><b>${Number(r.total||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})} ${esc(r.currency||'TRY')}</b></div><div class="rental-metric"><small>Tahsil edilen</small><b>${Number(r.paid||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})} ${esc(r.currency||'TRY')}</b></div><div class="rental-metric"><small>Kalan tutar</small><b>${remaining.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})} ${esc(r.currency||'TRY')}</b></div></div>
       <div class="rental-card-actions"><button class="btn" type="button" data-rental-customer="${esc(r.code||'')}">Cari ekstresi</button><button class="btn" type="button" data-rental-vehicle="${esc(r.plate||'')}">Araç ekstresi</button><button class="btn" type="button" data-rental-print="${esc(r.contract||'')}">🖨 Sözleşme yazdır</button>${r.status!=='İptal'?`<button class="btn kg82-kabis-btn" type="button" data-kabis-action="${r.status==='Tamamlandı'?'iade':'teslim'}" data-kabis-contract="${esc(r.contract||'')}">${r.status==='Tamamlandı'?'↩ KABİS İade Bildir':'📤 KABİS’e Gönder'}</button>`:''}${r.status==='Aktif'?`<button class="btn primary" type="button" data-rental-return="${i}">↩ İade al</button>`:''}</div>
     </article>`;
-  }).join(''):'<div class="rental-grid-empty">Henüz kiralama kaydı yok. Üstteki kiralama sözleşmesi formundan yeni sözleşme oluşturabilirsiniz.</div>';
+  }).join('')+rcMore('rentals',db.rentals.length):'<div class="rental-grid-empty">Henüz kiralama kaydı yok. Üstteki kiralama sözleşmesi formundan yeni sözleşme oluşturabilirsiniz.</div>';
   $('rentalCardGrid').querySelectorAll('[data-rental-customer]').forEach(btn=>btn.addEventListener('click',()=>showStatement('customer',btn.dataset.rentalCustomer)));
   $('rentalCardGrid').querySelectorAll('[data-rental-vehicle]').forEach(btn=>btn.addEventListener('click',()=>showStatement('vehicle',btn.dataset.rentalVehicle)));
   $('rentalCardGrid').querySelectorAll('[data-rental-print]').forEach(btn=>btn.addEventListener('click',()=>openFormPreview(btn.dataset.rentalPrint,'contract')));
@@ -12810,7 +12810,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v85 · 24.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v86 · 24.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13286,7 +13286,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v85',D='24.12.2026';
+  var V='v86',D='24.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
@@ -14250,6 +14250,30 @@ html.kg-dark .rc-isk td{background:#2a2412}
     var t=document.createElement('div'); t.className='rc-toast'; t.textContent=msg; document.body.appendChild(t);
     requestAnimationFrame(function(){t.classList.add('on')});
     setTimeout(function(){t.classList.remove('on'); setTimeout(function(){t.remove()},250)}, ms||2600);
+  };
+})();
+</script>
+
+<script id="rc-perf-5">
+/* Adım 5: Büyük kart listelerini sayfala. İlk 60 kayıt çizilir, "Daha fazla göster" ile artar. */
+(function(){
+  var PAGE = 60;
+  window.rcLim = window.rcLim || {};
+  var RENDER = {customers:'renderCustomerCards', rentals:'renderRentalCards', vehicles:'renderVehicleCards'};
+  window.rcSlice = function(key, arr){
+    var lim = window.rcLim[key] || PAGE;
+    return (arr||[]).slice(0, lim);
+  };
+  window.rcMore = function(key, total){
+    var lim = window.rcLim[key] || PAGE;
+    if (!total || total <= lim) return '';
+    var left = total - lim;
+    return '<div class="rc-more" style="text-align:center;padding:12px"><button class="btn" onclick="rcShowMore(\''+key+'\')">Daha fazla göster ('+left+' kayıt kaldı)</button></div>';
+  };
+  window.rcShowMore = function(key){
+    window.rcLim[key] = (window.rcLim[key] || PAGE) + PAGE;
+    var fn = window[RENDER[key]];
+    if (typeof fn === 'function') fn();
   };
 })();
 </script>
