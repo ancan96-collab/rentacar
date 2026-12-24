@@ -14155,14 +14155,14 @@ html.kg-dark .rc-isk td{background:#2a2412}
   function isIsk(x){return x.lineType==='İskonto'||x.method==='İskonto'||/^İskonto/.test(String(x.description||''))}
   function balanceFor(code){
     try{ if(typeof cariMap==='function'){ var m=cariMap(); if(m && code in m) return Number(m[code])||0; } }catch(e){}
-    var t=0; ((window.db&&db.ledger)||[]).forEach(function(x){ if(!x||x.code!==code||x.invoiceOnly) return; t+=toTL(x.debit,x)-toTL(x.credit,x); });
+    var t=0; (((typeof db!=='undefined'&&db&&db.ledger)||[])||[]).forEach(function(x){ if(!x||x.code!==code||x.invoiceOnly) return; t+=toTL(x.debit,x)-toTL(x.credit,x); });
     return t;
   }
   function enhance(box){
     if(box.dataset.rcx) return; box.dataset.rcx='1';
     var kEl=box.querySelector('.k'); if(!kEl) return;
     var code=String(kEl.textContent||'').split('·')[0].trim();
-    var L=((window.db&&db.ledger)||[]).filter(function(x){return x && x.code===code});
+    var L=(((typeof db!=='undefined'&&db&&db.ledger)||[])||[]).filter(function(x){return x && x.code===code});
     var bal=balanceFor(code);
     box.querySelectorAll('.box').forEach(function(b){
       if(/Kalan borç/.test(b.textContent)){ var v=b.querySelector('b'); if(v){ v.textContent=money(bal); v.style.color=bal>0?'#c62828':'#1e8e3e'; } }
