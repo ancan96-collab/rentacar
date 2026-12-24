@@ -19,6 +19,50 @@
   window.clearInterval = function(id){ window.rcTimers = Math.max(0, window.rcTimers - 1); return _ci(id); };
 })();
 </script>
+<script id="rc-perf-2">
+/* Adım 2: localStorage yazmalarını toplu yap.
+   300 ms içinde gelen yazmalar tek seferde işlenir. Okumalar bekleyen değeri görür.
+   Sayfa kapanırken/arka plana geçerken bekleyenler hemen yazılır. window.rcWrites sayaç. */
+(function(){
+  var LS = window.localStorage;
+  var P = Storage.prototype;
+  var _set = P.setItem, _get = P.getItem, _rm = P.removeItem;
+  var pending = Object.create(null), timer = null;
+  window.rcWrites = 0; window.rcBatched = 0;
+  function flush(){
+    clearTimeout(timer); timer = null;
+    var keys = Object.keys(pending);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], v = pending[k];
+      delete pending[k];
+      try { _set.call(LS, k, v); window.rcWrites++; } catch (e) { console.warn('rcFlush', k, e); }
+    }
+  }
+  P.setItem = function(key, value){
+    if (this !== LS) return _set.call(this, key, value);
+    var k = String(key);
+    if (pending[k] === undefined) { /* ilk yazma */ } else { window.rcBatched++; }
+    pending[k] = String(value);
+    if (timer === null) timer = setTimeout(flush, 300);
+  };
+  P.getItem = function(key){
+    if (this !== LS) return _get.call(this, key);
+    var k = String(key);
+    if (pending[k] !== undefined) return pending[k];
+    return _get.call(this, key);
+  };
+  P.removeItem = function(key){
+    if (this !== LS) return _rm.call(this, key);
+    delete pending[String(key)];
+    return _rm.call(this, key);
+  };
+  window.rcFlush = flush;
+  window.addEventListener('pagehide', flush);
+  window.addEventListener('beforeunload', flush);
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) flush(); });
+})();
+</script>
+
 <style id="kg-fh-bal">#bookBody .fh-bals{display:none!important}#phonebook.fh-show-bal #bookBody .fh-bals{display:flex!important}</style><style id="kg-hide-warn-real">#kgWarn,.kg-warnbox{display:none!important}</style><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kirala Go! | Filo ve Finans Yönetimi</title>
 <style>:root{--blue:#1769aa;--navy:#17324d;--bg:#f3f7fb;--line:#dce6ef;--muted:#6c7e90;--green:#16845b;--red:#b54747}
 *{box-sizing:border-box}
