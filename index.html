@@ -1569,6 +1569,7 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
     });
   };
   window.rcDupGelir=function(x){
+    if(x.type!=='Gelir')return false;   // gider kayıtları tahsilatla karşılaştırılmaz
     const probe=Object.assign({},x,{amount:Number(x.amount),type:'Gelir'});
     if(window.rcIsDupGelir(probe)){
       alert('Mükerrer kayıt engellendi: Bu tutar aynı araç için zaten tahsilat olarak kaydedilmiş. Tahsilatı Gelir olarak tekrar girmeyin.');
@@ -12834,7 +12835,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v96 · 25.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v98 · 25.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13310,7 +13311,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v96',D='25.12.2026';
+  var V='v98',D='25.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
@@ -14299,6 +14300,28 @@ html.kg-dark .rc-isk td{background:#2a2412}
     var fn = window[RENDER[key]];
     if (typeof fn === 'function') fn();
   };
+})();
+</script>
+<style id="kg-tur-css">#incomeForm .kg-tur{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}#incomeForm .kg-tur button{padding:18px;font-size:16px;font-weight:700;border:2px solid #cbd5e1;border-radius:12px;background:#fff;color:#0f172a;cursor:pointer}#incomeForm .kg-tur button[data-t=Gelir].on{background:#15803d;border-color:#15803d;color:#fff}#incomeForm .kg-tur button[data-t=Gider].on{background:#b91c1c;border-color:#b91c1c;color:#fff}#incomeForm.kg-secmedi>*:not(.kg-tur){display:none!important}</style>
+<script id="kg-tur">
+(function(){
+  var f=document.getElementById('incomeForm'); if(!f) return;
+  var tur=f.elements.type, box=document.createElement('div'); box.className='kg-tur';
+  box.innerHTML='<button type="button" data-t="Gelir">＋ Gelir kaydı</button><button type="button" data-t="Gider">－ Gider kaydı</button>';
+  f.insertBefore(box,f.firstChild);
+  var alan=tur.closest('.field'); if(alan) alan.style.display='none';
+  function sifirla(){ f.classList.add('kg-secmedi'); box.querySelectorAll('button').forEach(function(b){b.classList.remove('on')}); }
+  box.addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    var t=b.dataset.t, c=f.elements.category;
+    tur.value=t; f.classList.remove('kg-secmedi');
+    box.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});
+    if(c && (t==='Gider') === (c.value==='Kira geliri')){ c.value=t==='Gider'?'Araç giderleri':'Kira geliri'; c.dispatchEvent(new Event('change',{bubbles:true})); }
+    tur.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  f.addEventListener('reset',sifirla);
+  sifirla();
+  setInterval(function(){ if(!f.getClientRects().length && !f.classList.contains('kg-secmedi')) sifirla(); },300);
 })();
 </script>
 </body></html>
