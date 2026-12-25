@@ -1762,8 +1762,8 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
                     reference: o.reference || null, receipt_no: o.receiptNo || null,
                     invoice_only: !!o.invoiceOnly, refund_of: uuidOrNull(o.refundOf),
                     lawyer_pay: o.lawyerPay || null, status: o.status || 'Aktif' }),
-    income: o => ({ entry_date: o.date, type: o.type, category: o.category || null,
-                    description: o.description || null, plate: o.plate || null, amount: num(o.amount),
+    income: o => ({ entry_date: o.date, type: o.type === 'HGSBekle' ? 'Gider' : o.type, category: o.category || null,
+                    description: o.description || null, plate: o.plate || null, amount: o.type === 'HGSBekle' ? 0 : num(o.amount),
                     currency: o.currency || 'TRY', method: o.method || null, bank_account: o.bankAccount || null,
                     supplier_id: uuidOrNull(o.supId) }),
     rentalChecks: o => ({ rental_id: ((db.rentals || []).find(z => z && z.contract === o.contract) || {})._id || null,
@@ -12832,7 +12832,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v93 · 25.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v94 · 25.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
