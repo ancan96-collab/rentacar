@@ -10722,6 +10722,25 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
   const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
   const S={step:0,cust:null,veh:null,start:'',end:'',daily:'',currency:'TRY',deposit:'',paid:'',method:'Nakit',q:'',vq:''};
   let ov=null;
+  const gunluk=()=>S.mode==='ay'?Math.round((Number(S.rent)||0)/30*1e6)/1e6:(Number(S.daily)||0);
+  const ayBitis=()=>{if(S.mode==='ay'&&S.start)S.end=toLocal(addDays(new Date(S.start),30*(S.months||1)))};
+  const secim=(yeni,id,eski,ekle)=>'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">'+
+    [[!yeni,id+'Eski','☰ '+eski],[yeni,id+'Yeni','＋ '+ekle]].map(x=>'<button type="button" class="btn'+(x[0]?' primary':'')+'" id="'+x[1]+'" style="padding:14px;font-size:15px">'+x[2]+'</button>').join('')+'</div>';
+  function stepNewVeh(){
+    const f=(id,l,t)=>'<div class="kw-field"><label>'+l+'</label><input id="'+id+'" type="'+(t||'text')+'"></div>';
+    return '<h4>Araç</h4>'+secim(true,'kwV','Kayıtlı araç seç','Yeni araç ekle')+
+      '<div class="kw-two">'+f('kwNvPlate','Plaka *')+f('kwNvBrand','Marka *')+'</div><div class="kw-two">'+f('kwNvModel','Model')+f('kwNvYear','Model yılı','number')+'</div>'+f('kwNvKm','Kilometre','number')+
+      '<div style="display:flex;justify-content:flex-end"><button class="btn primary" type="button" id="kwNvSave">Aracı kaydet ve seç</button></div>';
+  }
+  function saveNewVehicle(){
+    const v=id=>document.getElementById(id).value.trim();
+    const plate=v('kwNvPlate').toLocaleUpperCase('tr-TR').replace(/\s+/g,''), brand=v('kwNvBrand');
+    if(!plate||!brand){alert('Plaka ve marka zorunlu.');return}
+    if(rows('vehicles').some(x=>String(x.plate).replace(/\s+/g,'').toLocaleUpperCase('tr-TR')===plate)){alert('Bu plaka zaten kayıtlı. Listeden seçin.');return}
+    db.vehicles.push({_id:crypto.randomUUID(),plate,brand,model:v('kwNvModel'),year:v('kwNvYear'),km:v('kwNvKm'),status:'Müsait'});
+    try{save('vehicles');render()}catch(e){console.error(e)}
+    S.veh=plate;S.nv=false;S.vq=plate;draw();
+  }
   function days(a,b){const A=new Date(a),B=new Date(b);if(isNaN(A)||isNaN(B)||B<=A)return 0;return Math.max(1,Math.ceil((B-A)/864e5))}
   function conflicts(plate,a,b){
     return rows('rentals').filter(r=>r.plate===plate&&r.status!=='İptal'&&r.status!=='Tamamlandı'&&r.start&&r.end&&!(new Date(r.endDT||r.end+'T'+(r.endTime||'00:00'))<=new Date(a)||new Date(r.startDT||r.start+'T'+(r.startTime||'00:00'))>=new Date(b)));
@@ -10750,7 +10769,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     const nx=document.getElementById('kwNext'); nx.textContent=S.step===3?'✅ Kiralamayı kaydet':'İleri →';
     const b=document.getElementById('kwBody');
     if(S.step===0)b.innerHTML=S.nc?stepNew():stepCust();
-    if(S.step===1)b.innerHTML=stepVeh();
+    if(S.step===1)b.innerHTML=S.nv?stepNewVeh():stepVeh();
     if(S.step===2)b.innerHTML=stepPay();
     if(S.step===3)b.innerHTML=stepSum();
     bind();
@@ -10758,7 +10777,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
   }
   function stepNew(){
     const N=S.ncf||{};
-    return '<h4>Yeni müşteri</h4><div class="sub">Kaydedince müşteri listeye eklenir ve otomatik seçilir.</div>'+
+    return '<h4>Müşteri</h4>'+secim(true,'kwC','Kayıtlı müşteri seç','Yeni müşteri ekle')+'<div class="sub">Kaydedince müşteri listeye eklenir ve otomatik seçilir.</div>'+
       '<div class="kw-two"><div class="kw-field"><label>Tip</label><select id="kwNcType">'+['Bireysel','Kurumsal','Yabancı'].map(t=>'<option '+((N.type||'Bireysel')===t?'selected':'')+'>'+t+'</option>').join('')+'</select></div>'+
       '<div class="kw-field"><label>Ad soyad / unvan *</label><input id="kwNcName" value="'+esc(N.name||'')+'" placeholder="Örn: Ahmet Yılmaz"></div></div>'+
       '<div class="kw-two"><div class="kw-field"><label>TC kimlik / vergi no</label><input id="kwNcId" value="'+esc(N.id||'')+'"></div><div class="kw-field"><label>Telefon</label><input id="kwNcPhone" value="'+esc(N.phone||'')+'" placeholder="0532 ..."></div></div>'+
@@ -10785,7 +10804,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
   }
   function stepCust(){
     const list=rows('customers').filter(c=>!S.q||(c.name+' '+c.code+' '+(c.phone||'')).toLowerCase().includes(S.q.toLowerCase())).slice(0,60);
-    return '<h4>Müşteriyi seçin</h4><div class="sub">Listeden bir cari seçin, aramayla bulun ya da yeni müşteri ekleyin.</div><button class="btn" type="button" id="kwNewBtn" style="margin-bottom:10px">＋ Yeni müşteri ekle</button>'+
+    return '<h4>Müşteri</h4>'+secim(false,'kwC','Kayıtlı müşteri seç','Yeni müşteri ekle')+
       '<div class="kw-field"><input id="kwQ" placeholder="Ad, kod veya telefon ara…" value="'+esc(S.q)+'"></div>'+
       '<div class="kw-grid">'+(list.map(c=>'<button type="button" class="kw-card '+(S.cust===c.code?'sel':'')+'" data-cust="'+esc(c.code)+'"><div class="t">'+esc(c.name||'—')+'</div><div class="s">'+esc(c.code)+' · '+esc(c.phone||'telefon yok')+'</div><span class="tag">'+esc(c.type||'Bireysel')+'</span></button>').join('')||'<div>Eşleşen müşteri yok.</div>')+'</div>';
   }
@@ -10794,33 +10813,43 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     const c=S.veh?conflicts(S.veh,new Date(S.start),new Date(S.end)):[];
     let warn='';
     if(S.veh&&S.start&&S.end){ if(new Date(S.end)<=new Date(S.start))warn='<div class="kw-warn">Bitiş tarihi başlangıçtan sonra olmalı.</div>'; else if(c.length)warn='<div class="kw-warn">⚠ Bu aracın seçilen tarihlerde başka kiralaması var: '+c.map(r=>esc(r.contract)).join(', ')+'. Yine de kaydedebilirsiniz ama çakışma olur.</div>'; else warn='<div class="kw-ok">✓ Seçilen tarihlerde araç müsait görünüyor.</div>'; }
-    return '<h4>Araç ve tarih</h4><div class="sub">Aracı seçin, başlangıç ve bitiş tarihini girin.</div>'+
-      '<div class="kw-two"><div class="kw-field"><label>Başlangıç</label><input type="datetime-local" id="kwStart" value="'+esc(S.start)+'"></div><div class="kw-field"><label>Bitiş</label><input type="datetime-local" id="kwEnd" value="'+esc(S.end)+'"></div></div>'+
+    return '<h4>Araç ve tarih</h4><div class="kw-two"><div class="kw-field"><label>Kiralama türü</label><select id="kwMode"><option value="gun"'+(S.mode!=='ay'?' selected':'')+'>Günlük</option><option value="ay"'+(S.mode==='ay'?' selected':'')+'>Aylık (30 gün)</option></select></div>'+
+      (S.mode==='ay'?'<div class="kw-field"><label>Kaç ay</label><input type="number" min="1" step="1" id="kwMonths" value="'+(S.months||1)+'"></div>':'<div></div>')+'</div>'+
+      secim(false,'kwV','Kayıtlı araç seç','Yeni araç ekle')+
       '<div class="kw-field"><input id="kwVQ" placeholder="Plaka veya marka ara…" value="'+esc(S.vq)+'"></div>'+
-      '<div class="kw-grid">'+list.map(v=>{const bak=/bak/i.test(v.status||'');return '<button type="button" class="kw-card '+(S.veh===v.plate?'sel':'')+'" data-veh="'+esc(v.plate)+'" '+(bak?'style="opacity:.6"':'')+'><div class="t">'+esc(v.plate)+'</div><div class="s">'+esc((v.brand||'')+' '+(v.model||''))+'</div><span class="tag">'+esc(v.status||'Müsait')+(bak?' · bakımda':'')+'</span></button>'}).join('')+'</div>'+warn;
+      '<div class="kw-grid" style="max-height:240px;overflow:auto;margin-bottom:12px">'+list.map(v=>{const bak=/bak/i.test(v.status||'');return '<button type="button" class="kw-card '+(S.veh===v.plate?'sel':'')+'" data-veh="'+esc(v.plate)+'" '+(bak?'style="opacity:.6"':'')+'><div class="t">'+esc(v.plate)+'</div><div class="s">'+esc((v.brand||'')+' '+(v.model||''))+'</div><span class="tag">'+esc(v.status||'Müsait')+(bak?' · bakımda':'')+'</span></button>'}).join('')+'</div>'+warn+
+      '<div class="kw-two"><div class="kw-field"><label>Başlangıç</label><input type="datetime-local" id="kwStart" value="'+esc(S.start)+'"></div><div class="kw-field"><label>Bitiş</label><input type="datetime-local" id="kwEnd" value="'+esc(S.end)+'"'+(S.mode==='ay'?' readonly':'')+'></div></div>';
   }
   function stepPay(){
-    const d=days(S.start,S.end); const tot=d*(Number(S.daily)||0);
+    const d=days(S.start,S.end); const tot=d*gunluk();
     return '<h4>Ücret ve ödeme</h4><div class="sub">Gün sayısı ve toplam kira tarihlerden otomatik hesaplanır.</div>'+
-      '<div class="kw-two"><div class="kw-field"><label>Günlük kira</label><input type="number" min="0" id="kwDaily" value="'+esc(S.daily)+'"></div><div class="kw-field"><label>Para birimi</label><select id="kwCur">'+['TRY','USD','EUR'].map(c=>'<option '+(S.currency===c?'selected':'')+'>'+c+'</option>').join('')+'</select></div></div>'+
+      '<div class="kw-two"><div class="kw-field"><label>'+(S.mode==='ay'?'Aylık kira':'Günlük kira')+'</label><input type="number" min="0" id="'+(S.mode==='ay'?'kwRent':'kwDaily')+'" value="'+esc(S.mode==='ay'?S.rent:S.daily)+'"></div><div class="kw-field"><label>Para birimi</label><select id="kwCur">'+['TRY','USD','EUR'].map(c=>'<option '+(S.currency===c?'selected':'')+'>'+c+'</option>').join('')+'</select></div></div>'+
       '<div class="kw-two"><div class="kw-field"><label>Depozito (isteğe bağlı)</label><input type="number" min="0" id="kwDep" value="'+esc(S.deposit)+'"></div><div class="kw-field"><label>Peşin ödeme (ön ödeme)</label><input type="number" min="0" id="kwPaid" value="'+esc(S.paid)+'"></div></div>'+
       '<div class="kw-field"><label>Ödeme yöntemi</label><select id="kwMethod">'+['Nakit','Kredi kartı','Havale','POS'].map(m=>'<option '+(S.method===m?'selected':'')+'>'+m+'</option>').join('')+'</select></div>'+
       '<div class="kw-ok">Gün sayısı: <b>'+d+'</b> · Toplam kira: <b>'+money(tot,S.currency)+'</b> · Kalan: <b>'+money(Math.max(0,tot-(Number(S.paid)||0)),S.currency)+'</b></div>';
   }
   function stepSum(){
     const c=rows('customers').find(x=>x.code===S.cust)||{}; const v=rows('vehicles').find(x=>x.plate===S.veh)||{};
-    const d=days(S.start,S.end), tot=d*(Number(S.daily)||0);
+    const d=days(S.start,S.end), tot=d*gunluk();
     return '<h4>Özet</h4><div class="sub">Bilgileri kontrol edin. Kaydedince sözleşme oluşturulur ve kasa/cari hareketleri işlenir.</div>'+
       '<table class="kw-sum"><tr><td>Müşteri</td><td class="r">'+esc(c.name||S.cust)+' ('+esc(S.cust)+')</td></tr>'+
       '<tr><td>Araç</td><td class="r">'+esc(S.veh)+' · '+esc((v.brand||'')+' '+(v.model||''))+'</td></tr>'+
       '<tr><td>Başlangıç</td><td class="r">'+esc(S.start.replace('T',' '))+'</td></tr>'+
       '<tr><td>Bitiş</td><td class="r">'+esc(S.end.replace('T',' '))+'</td></tr>'+
       '<tr><td>Gün</td><td class="r">'+d+'</td></tr>'+
-      '<tr><td>Günlük kira</td><td class="r">'+money(S.daily,S.currency)+'</td></tr>'+
+      '<tr><td>'+(S.mode==='ay'?'Aylık kira ('+S.months+' ay)':'Günlük kira')+'</td><td class="r">'+money(S.mode==='ay'?S.rent:S.daily,S.currency)+'</td></tr>'+
       '<tr><td>Peşin ödeme ('+esc(S.method)+')</td><td class="r">'+money(S.paid,S.currency)+'</td></tr>'+
       '<tr><td><b>Toplam</b></td><td class="r"><span class="kw-big">'+money(tot,S.currency)+'</span></td></tr></table>';
   }
   function bind(){
+    const on=(id,ev,fn)=>{const el=document.getElementById(id);if(el)el[ev]=fn};
+    on('kwCEski','onclick',()=>{S.nc=false;draw()}); on('kwCYeni','onclick',()=>{S.nc=true;draw()});
+    on('kwVEski','onclick',()=>{S.nv=false;draw()}); on('kwVYeni','onclick',()=>{S.nv=true;draw()});
+    on('kwNvSave','onclick',saveNewVehicle);
+    on('kwMode','onchange',e=>{S.mode=e.target.value;ayBitis();draw()});
+    on('kwMonths','onchange',e=>{S.months=Math.max(1,Math.floor(Number(e.target.value)||1));ayBitis();draw()});
+    on('kwRent','oninput',e=>{S.rent=e.target.value});
+    on('kwRent','onchange',()=>draw());
     const nb=document.getElementById('kwNewBtn'); if(nb)nb.onclick=()=>{S.nc=true;draw()};
     const cb=document.getElementById('kwNcCancel'); if(cb)cb.onclick=()=>{S.nc=false;draw()};
     const sb=document.getElementById('kwNcSave'); if(sb)sb.onclick=saveNewCustomer;
@@ -10828,7 +10857,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     const vq=document.getElementById('kwVQ'); if(vq)vq.oninput=e=>{S.vq=e.target.value;draw();setTimeout(()=>{const n=document.getElementById('kwVQ');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},0)};
     document.querySelectorAll('[data-cust]').forEach(b=>b.onclick=()=>{S.cust=b.dataset.cust;draw()});
     document.querySelectorAll('[data-veh]').forEach(b=>b.onclick=()=>{S.veh=b.dataset.veh;draw()});
-    const a=document.getElementById('kwStart'); if(a)a.onchange=e=>{S.start=e.target.value;draw()};
+    const a=document.getElementById('kwStart'); if(a)a.onchange=e=>{S.start=e.target.value;ayBitis();draw()};
     const b2=document.getElementById('kwEnd'); if(b2)b2.onchange=e=>{S.end=e.target.value;draw()};
     const dl=document.getElementById('kwDaily'); if(dl)dl.oninput=e=>{S.daily=e.target.value;info()};
     const cu=document.getElementById('kwCur'); if(cu)cu.onchange=e=>{S.currency=e.target.value;draw()};
@@ -10845,11 +10874,13 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     if(S.step===0&&!S.cust){alert('Lütfen bir müşteri seçin.');return false}
     if(S.step===1){ if(!S.veh){alert('Lütfen bir araç seçin.');return false}
       if(!S.start||!S.end||new Date(S.end)<=new Date(S.start)){alert('Bitiş tarihi başlangıçtan sonra olmalı.');return false} }
-    if(S.step===2){ if(!(Number(S.daily)>0)){alert('Günlük kira tutarını girin.');return false} }
+    if(S.step===2){ if(!(gunluk()>0)){alert('Kira tutarını girin.');return false} }
     return true;
   }
   function next(){
     if(S.step===0&&S.nc){saveNewCustomer();return}
+    if(S.step===1&&S.nv){saveNewVehicle();return}
+    const rn=document.getElementById('kwRent'); if(rn)S.rent=rn.value;
     // Adım içi alanlardan son değerleri oku
     const st=document.getElementById('kwStart'); if(st)S.start=st.value;
     const en=document.getElementById('kwEnd'); if(en)S.end=en.value;
@@ -10867,7 +10898,8 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     if(!f){alert('Kiralama formu bulunamadı.');return}
     const set=(n,v)=>{const el=f.elements[n]; if(el){el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true}))}};
     set('plate',S.veh); set('code',S.cust); set('startDT',S.start); set('endDT',S.end);
-    set('daily',S.daily); set('currency',S.currency); set('deposit',S.deposit||0); set('paid',S.paid||0); set('status','Aktif');
+    const gi=f.elements.daily; if(gi)gi.step='any';
+    set('daily',gunluk()); if(S.mode==='ay')set('notes','Aylık kiralama: '+S.months+' ay × '+S.rent+' '+S.currency); set('currency',S.currency); set('deposit',S.deposit||0); set('paid',S.paid||0); set('status','Aktif');
     const d=f.elements['charge']; if(d&&d.type==='select-one'){}
     const before=rows('rentals').length;
     // Sözleşme formu kendi kayıt mantığını çalıştırır
@@ -10879,13 +10911,13 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     setTimeout(()=>{ try{ f.requestSubmit(); }catch(e){ alert('Kayıt gönderilemedi: '+e.message) } },150);
   }
   // Açılış düğmeleri
-  window.kwStart=()=>{S.step=0;S.cust=null;S.veh=null;S.start='';S.end='';S.daily='';S.paid='';S.deposit='';open()};
+  window.kwStart=()=>{S.step=0;S.nc=false;S.nv=false;S.mode='gun';S.months=1;S.rent='';S.cust=null;S.veh=null;S.start='';S.end='';S.daily='';S.paid='';S.deposit='';open()};
   function place(){
     const r=document.getElementById('rentals'); if(!r||document.getElementById('kwBtn'))return;
     const h=r.querySelector('h1'); if(!h)return;
     const b=document.createElement('button');b.id='kwBtn';b.type='button';b.textContent='✨ Kiralama sihirbazı';
     b.style.cssText='border:none;background:linear-gradient(90deg,#00b8d9,#7c3aed);color:#fff;border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer;margin:8px 0;box-shadow:0 8px 20px rgba(124,58,237,.28)';
-    b.onclick=()=>{S.step=0;S.cust=null;S.veh=null;S.start='';S.end='';S.daily='';S.paid='';S.deposit='';open()};
+    b.onclick=()=>window.kwStart();
     h.insertAdjacentElement('afterend',b);
     // Üst barda "Yeni kiralama" yerine sihirbaz
     document.querySelectorAll('#rentals button').forEach(x=>{if(/^▣?\s*Yeni kiralama$/.test(x.textContent.trim())&&!x.dataset.kw){x.dataset.kw='1';x.addEventListener('click',e=>{e.stopImmediatePropagation();e.preventDefault();S.step=0;open()},true)}});
@@ -12800,7 +12832,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v91 · 25.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v93 · 25.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
