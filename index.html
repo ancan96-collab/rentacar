@@ -2538,7 +2538,7 @@ if(editingCustomer){
 }
 db.customers.push(c);save('customers');e.target.reset();toggleCustomerRelations();fillCustomerCode();render();if(window.__afterCustomerSave)window.__afterCustomerSave(c)};
 $('rentalForm').onsubmit=e=>{e.preventDefault();let r=formData(e);if(!r.startDT||!r.endDT||r.endDT<=r.startDT)return alert('Bitiş tarihi ve saati, başlangıçtan sonra olmalıdır.');[r.start,r.startTime]=r.startDT.split('T');[r.end,r.endTime]=r.endDT.split('T');delete r.startDT;delete r.endDT;let days=rentSpan(r.start+'T'+r.startTime,r.end+'T'+r.endTime).days;r.days=days;r.total=days*Number(r.daily||0);r.paid=Number(r.paid||0);const invOn=r.invoiceOn==='on',invTo=String(r.invoiceTo||'').trim();delete r.invoiceOn;delete r.invoiceTo;if(r.end<r.start)return alert('İade tarihi başlangıçtan önce olamaz.');if(db.rentals.some(x=>x.contract===r.contract))return alert('Sözleşme numarası zaten kayıtlı.');if(r.status==='Aktif'||r.status==='Rezervasyon'){const cf=window.rentalConflicts(r.plate,r.start,r.startTime,r.end,r.endTime);if(cf.length)return alert(window.rentalConflictMsg(r.plate,cf))}db.rentals.push(r);let v=db.vehicles.find(x=>x.plate===r.plate);if(v&&r.status==='Aktif')v.status='Kirada';save('rentals');save('vehicles');if(r.charge==='Evet'||invOn) {const rcOwner=invOn&&window.rcBillOwnerCode?window.rcBillOwnerCode(r.code,invTo):r.code;const rcDeb={_id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)),date:r.start,code:rcOwner,kind:'Kiralama borcu',description:r.plate+' plakalı araç kiralama bedeli - Sözleşme '+r.contract,plate:r.plate,contract:r.contract,lineType:'Kiralama bedeli',debit:r.total,credit:0,currency:r.currency,rate:rates[r.currency]||1,method:'Cari borçlandırma'};db.ledger.push(rcDeb);let rcPay=null;if(r.paid>0){rcPay={date:r.start,code:rcOwner,kind:'Kiralama tahsilatı',description:'Sözleşme '+r.contract+' için ilk tahsilat',debit:0,credit:r.paid,currency:r.currency,rate:rates[r.currency]||1,method:'Kiralama tahsilatı'};db.ledger.push(rcPay)}if(invOn&&window.rcIssueRental)window.rcIssueRental(r,rcDeb,rcPay,invTo);save('ledger')}e.target.reset();render();openFormPreview(r.contract,'contract')};
-$('rentalCheckForm').onsubmit=e=>{e.preventDefault();let x=formData(e);let r=db.rentals.find(z=>z.contract===x.contract);if(!r)return alert('Önce geçerli bir kiralama sözleşmesi seçiniz.');x.km=Number(x.km);db.rentalChecks.push(x);if(x.stage==='Teslim'){r.startKm=x.km;r.delivery='Teslim edildi';}else{r.endKm=x.km;r.delivery='İade alındı';r.status='Tamamlandı';kmSettle(r);let v=db.vehicles.find(z=>z.plate===r.plate);if(v){v.status='Müsait';v.km=String(x.km);}}save('rentalChecks');save('rentals');save('vehicles');e.target.reset();render();e.target.elements.contract.value=x.contract;e.target.elements.stage.value=x.stage;alert((x.stage==='İade'?'İade':'Teslim')+' işlemi eklendi. Yazdırmak için yazdırma düğmesini kullanın.')};
+$('rentalCheckForm').onsubmit=e=>{e.preventDefault();let x=formData(e);let r=db.rentals.find(z=>z.contract===x.contract);if(!r)return alert('Önce geçerli bir kiralama sözleşmesi seçiniz.');x.km=Number(x.km);db.rentalChecks.push(x);if(x.stage==='Teslim'){r.startKm=x.km;r.delivery='Teslim edildi';}else{r.endKm=x.km;r.delivery='İade alındı';r.status='Tamamlandı';kmSettle(r);let v=db.vehicles.find(z=>z.plate===r.plate);if(v){v.status='Müsait';v.km=String(x.km);}}save('rentalChecks');save('rentals');save('vehicles');e.target.reset();render();e.target.elements.contract.value=x.contract;e.target.elements.stage.value=x.stage;kgKayitSonrasi(x.contract,x.stage)};
 $('ledgerForm').onsubmit=e=>{e.preventDefault();let x=formData(e);x.debit=Number(x.debit||0);x.credit=Number(x.credit||0);if(x.debit<0||x.credit<0||(!x.debit&&!x.credit))return alert('Borç veya alacak alanlarından birine sıfırdan büyük tutar girin.');if(x.debit&&x.credit)return alert('Aynı harekette hem borç hem alacak girilemez.');if(!x.debit||!x.due)delete x.due;db.ledger.push(x);save('ledger');e.target.reset();render()};
 $('incomeForm').onsubmit=e=>{e.preventDefault();let x=formData(e);if(window.rcDupGelir&&window.rcDupGelir(x))return;if(x.category==='Açıklamalı gider'&&!String(x.description||'').trim())return alert('Açıklamalı gider için açıklama giriniz.');x.amount=Number(x.amount);db.income.push(x);save('income');if(x.plate){db.moves.push({date:x.date,plate:x.plate,type:x.type,category:x.category,description:x.description,code:x.code,document:x.document,income:x.type==='Gelir'?x.amount:0,expense:x.type==='Gider'?x.amount:0,currency:x.currency});save('moves')}e.target.reset();render()};
 $('vehicleMoveForm').onsubmit=e=>{e.preventDefault();let x=formData(e);x.income=Number(x.income||0);x.expense=Number(x.expense||0);db.moves.push(x);save('moves');e.target.reset();render()};
@@ -2964,6 +2964,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fdOverride)closeFor
 function printRentalFromForm(){const c=$('rentalForm').elements.contract.value.trim();
  if(db.rentals.some(r=>r.contract===c))return openFormPreview(c,'contract');
  if(confirm('Bu sözleşme numarası henüz kayıtlı değil. Elle doldurulacak BOŞ sözleşme formu açılsın mı?\n(Dolu çıktı için önce "Sözleşme kaydet" butonuna basın.)'))openFormPreview('','contract')}
+function kgKayitSonrasi(c,stage){
+ const d=$('rentalCheckForm').closest('.drawer');
+ if(d)[...d.querySelectorAll('.head button')].filter(b=>b.textContent.trim()==='✕ Kapat').forEach(b=>b.click());
+ const o=document.createElement('div');
+ o.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+ o.innerHTML='<div role="dialog" aria-modal="true" style="background:#fff;color:#0f172a;border-radius:14px;padding:22px;max-width:360px;width:100%;text-align:center"><h3 style="margin:0 0 16px">'+(stage==='İade'?'İade':'Teslim')+' işlemi eklendi</h3><button type="button" class="btn primary" data-y>🖨 Yazdır</button> <button type="button" class="btn" data-k>✕ Kapat</button></div>';
+ o.querySelector('[data-y]').onclick=()=>{o.remove();openFormPreview(c,stage==='İade'?'return':'delivery')};
+ o.querySelector('[data-k]').onclick=()=>o.remove();
+ document.body.appendChild(o);
+}
 function printCheckFromForm(){const f=$('rentalCheckForm'),c=f.elements.contract.value,k=f.elements.stage.value==='İade'?'return':'delivery';
  if(c)return openFormPreview(c,k);
  if(confirm('Sözleşme seçilmedi. Elle doldurulacak BOŞ '+(k==='return'?'iade':'teslim')+' formu açılsın mı?'))openFormPreview('',k)}
@@ -6246,7 +6256,7 @@ DR.forEach(([fid,label])=>{const f=$(fid);if(!f)return;const p=f.closest('.panel
  const nb=document.createElement('button');nb.type='button';nb.className='btn'+(fid==='rentalCheckForm'?'':' primary');nb.textContent=label;
  nb.onclick=()=>{cancelEdit(p);openD(p);setTimeout(()=>{const i=f.querySelector('input:not([type=hidden]):not([disabled]),select:not([disabled])');if(i)i.focus({preventScroll:true})},120)};
  bar.appendChild(nb);
- f.addEventListener('submit',()=>setTimeout(()=>{if(openP===p&&f.checkValidity())closeD()},120));
+ if(fid!=='rentalCheckForm')f.addEventListener('submit',()=>setTimeout(()=>{if(openP===p&&f.checkValidity())closeD()},120));
  p.querySelectorAll('[id$="CancelBtn"]').forEach(b=>b.addEventListener('click',()=>{if(openP===p){openP=null;p.classList.remove('open');bg.style.display='none';document.body.classList.remove('noscroll')}}));
 });
 const remForm=$('reminderForm');
@@ -12790,7 +12800,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v86 · 24.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v91 · 25.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
