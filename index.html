@@ -8147,7 +8147,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     function updTotals(){
       const t=calc(),sel=hgsSelected(),hs=sumAmt(sel);
       let ex=0;body.querySelectorAll('[data-rac-extra-line]').forEach(row=>{const i=row.dataset.racExtraLine;const v=Number(form.elements['extraAmount_'+i]?.value);if(Number.isFinite(v)&&v>0)ex+=v});
-      byId('racTotals').innerHTML='Kira uzatma: <b>'+money2(t.amount,r.currency||'TRY')+'</b> · HGS: <b>'+money2(hs,'TRY')+'</b> ('+sel.length+' geçiş) · Ek kalemler: <b>'+money2(ex,'TRY')+'</b>';
+      byId('racTotals').innerHTML='Kira uzatma: <b>'+money2(t.amount,r.currency||'TRY')+'</b> · HGS: <b>'+money2(hs,'TRY')+'</b> ('+sel.length+' geçiş'+(sel.length&&[...body.querySelectorAll('[data-rac-extra-line]')].some(w=>{const i=w.dataset.racExtraLine;return form.elements['extraType_'+i]?.value==='HGS hareketi'&&Number(form.elements['extraAmount_'+i]?.value)>0})?', borca eklenmeyecek: elle tutar geçerli':'')+') · Ek kalemler: <b>'+money2(ex,'TRY')+'</b>';
     }
     function drawHgs(){
       const el=byId('racHgsList'),list=hgsRange();
@@ -8258,7 +8258,9 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
         entries.push({date:x.date,code:current.code,kind:x.type,lineType:x.type,description:`${x.type} – ${current.plate}${x.note?' ('+x.note+')':''} – ${current.contract}`,debit:x.amount,credit:0,currency:'TRY',rate:1,method:'Cari borçlandırma',status:'Aktif',plate:current.plate,contract:current.contract,extensionId,createdAt:now,...(isFine?{fine:{plate:current.plate,contract:current.contract,note:x.note||''}}:{})});
       });
       const hgsPrev=new Map();
+      const hgsElle=extras.some(x=>x.type==='HGS hareketi');
       if(hgsSel.length&&hgsTotal>0){
+        if(!hgsElle)
         entries.push({_id:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now()+'-'+Math.random().toString(16).slice(2)),date:today(),code:current.code,kind:'HGS hareketi',lineType:'HGS hareketi',description:`HGS geçişleri (${hgsSel.length} kayıt) – ${current.plate} – ${dtr(fromI.value)} / ${dtr(toI.value)} – ${current.contract}`,debit:hgsTotal,credit:0,currency:'TRY',rate:1,method:'Cari borçlandırma',status:'Aktif',plate:current.plate,contract:current.contract,extensionId,createdAt:now,fine:{plate:current.plate,contract:current.contract,note:'HGS raporu '+fromI.value+' – '+toI.value}});
         hgsSel.forEach(x=>{hgsPrev.set(x,x.chargedTo);x.chargedTo=current.contract});
       }
@@ -8281,7 +8283,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
         m.classList.remove('open');
         try{render()}catch(err){console.error(err)}
         try{const cx=document.getElementById('cxModal');if(cx&&cx.classList.contains('open')){const tb=cx.querySelector('[data-cx="tab"].primary')||cx.querySelector('[data-cx="tab"][data-t="rent"]');if(tb)tb.click()}}catch(err){console.error(err)}
-        alert('Kiralama uzatıldı. '+result.label+' eklendi; uzatma borcu '+money2(extensionAmount,currency)+' olarak cari hesaba işlendi.'+(extras.length?' '+extras.length+' ek HGS / ceza / gider kalemi de ayrı borçlandırıldı.':'')+(hgsPrev.size?' HGS raporundan '+hgsSel.length+' geçiş ('+money2(hgsTotal,'TRY')+') ayrıca cariye borç yazıldı.':''));
+        alert('Kiralama uzatıldı. '+result.label+' eklendi; uzatma borcu '+money2(extensionAmount,currency)+' olarak cari hesaba işlendi.'+(extras.length?' '+extras.length+' ek HGS / ceza / gider kalemi de ayrı borçlandırıldı.':'')+(hgsPrev.size?(hgsElle?' HGS için elle girdiğiniz tutar yazıldı; rapor tutarı ('+money2(hgsTotal,'TRY')+') ayrıca eklenmedi.':' HGS raporundan '+hgsSel.length+' geçiş ('+money2(hgsTotal,'TRY')+') cariye borç yazıldı.'):''));
       }catch(err){
         Object.keys(current).forEach(k=>delete current[k]);Object.assign(current,oldRental);
         db.ledger.splice(oldLedgerLength);
@@ -12832,7 +12834,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v95 · 25.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v96 · 25.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13308,7 +13310,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v95',D='25.12.2026';
+  var V='v96',D='25.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
