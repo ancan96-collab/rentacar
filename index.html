@@ -1790,7 +1790,7 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
       history.replaceState(null, '', location.pathname);
     }
     const { data } = await sb.auth.getSession();
-    if (!data.session) { var lk = document.getElementById('kgAuthLock'); if (lk && getComputedStyle(lk).display !== 'none') { global.rcSbSignIn = async function (em, pw) { var r = await sb.auth.signInWithPassword({ email: em, password: pw }); if (r.error) return false; return init(url, anonKey); }; return false; }
+    if (!data.session) {
       // E-posta + şifre ile giriş (bağlantı yok). İlk kez kullanıcı yoksa hesap oluşturulur.
       const email = (global.prompt('E-posta adresinizi yazın:') || '').trim();
       if (!email) return false;
@@ -7687,7 +7687,7 @@ new MutationObserver(()=>{const f=$('cxF');if(f&&!f.dataset.mk&&f.querySelector(
 document.addEventListener('submit',e=>{const f=e.target;if(!f||!M())return;if(f.id!=='cashReceiptForm'&&!(f.id==='cxF'&&f.querySelector('[name="invMode"]')))return;
  const ri=f.querySelector('.mk-ref'),ref=ri?ri.value.trim():'',auto=val('autoPrint'),p=db.ledger.push;let got=null;
  db.ledger.push=function(...a){a.forEach(x=>{if(!got&&Number(x.credit)>0){got=x;if(ref&&!x.reference)x.reference=ref;if(!x.receiptNo)window.__ensureNo(x,1)}});return p.apply(this,a)};
- setTimeout(()=>{delete db.ledger.push;if(got)setTimeout(()=>{if(db.ledger.includes(got)&&!got.cancelledAt&&got.status!=='İptal')window.rcAskPrint(()=>M().printVouchers([M().cashVoucher(got)]))},900)},0)},true);
+ setTimeout(()=>{delete db.ledger.push;if(got&&auto)setTimeout(()=>{if(db.ledger.includes(got)&&!got.cancelledAt&&got.status!=='İptal')M().printVouchers([M().cashVoucher(got)])},900)},0)},true);
 document.addEventListener('submit',e=>{const f=$('incomeForm');if(e.target!==f||!$('incRel')||$('incRel').value!=='diger')return;f.elements.code.value='';f.elements.plate.value='';f.elements.type.value='Gider';if(!f.elements.group.value.trim())f.elements.group.value='Genel gider (masraf)'},true);
 }catch(err){console.error('Makbuz modülü yüklenemedi:',err)}})();
 </script>
@@ -12810,7 +12810,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v90 · 24.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v86 · 24.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13207,7 +13207,8 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
       if(!isTahsilat(x))return;
       const k=keyOf(x);if(known.has(k))return;
       known.add(k);
-      if(Array.isArray(x.allocations)||x.plate)return; /* v88: plaka formda işlenir; kayıt sonrası pencere kapatıldı */
+      if(Array.isArray(x.allocations)||x.plate)return;
+      queue.push(x);
     });
     next();
   }
@@ -13285,7 +13286,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v90',D='24.12.2026';
+  var V='v86',D='24.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
@@ -14276,154 +14277,6 @@ html.kg-dark .rc-isk td{background:#2a2412}
   };
 })();
 </script>
-
-<style id="rc-kabis-ui">
-/* EGM/KABİS paneli: sade, kalıcı, kompakt */
-#kabisFabBtn{display:none!important}
-#kabisCloseDrawer{display:none!important}
-.kabis-drawer{width:330px!important;max-height:58vh!important;right:14px!important;bottom:14px!important;border-radius:14px!important;font-size:12px!important}
-.kabis-drawer.rc-pin{display:flex!important}
-.kabis-drawer-head{padding:9px 12px!important;font-size:12.5px!important;font-weight:600}
-.kabis-job-list{gap:6px!important;padding:8px!important}
-.kabis-job-item{padding:7px 9px!important;border-radius:8px!important;font-size:11.5px!important;border-color:#eef2f7!important;box-shadow:none!important}
-.rc-kab-hidden{display:none!important}
-</style>
-<script id="rc-kabis-ui-js">
-(function(){
-  var MAX = 15, seen = null;
-  function drawer(){ return document.getElementById('kabisDrawer'); }
-  function list(){ return document.getElementById('kabisJobList'); }
-  function items(){ var l = list(); return l ? [].slice.call(l.children).filter(function(el){ return el.classList.contains('kabis-job-item'); }) : []; }
-  function isNoise(t){ return /OTURUM/.test(t) && /SUCCESS|Tamamlandı/.test(t); }
-  function syncPin(){
-    var fab = document.getElementById('kabisFabBtn'), d = drawer();
-    if (!fab || !d) return;
-    var on = !!(fab.style.display && fab.style.display !== 'none');
-    d.classList.toggle('rc-pin', on);
-  }
-  function tidy(){
-    var shown = 0;
-    items().forEach(function(el){
-      var t = (el.textContent || '').replace(/\s+/g, ' ');
-      el.classList.remove('rc-kab-hidden');
-      if (isNoise(t)) { el.classList.add('rc-kab-hidden'); return; }
-      shown++;
-      if (shown > MAX) el.classList.add('rc-kab-hidden');
-    });
-  }
-  function notify(){
-    var keys = items().map(function(el){ return (el.textContent || '').replace(/\s+/g, ' ').trim(); });
-    if (seen === null) { seen = new Set(keys); return; }
-    var fresh = keys.filter(function(k){ return !seen.has(k); });
-    keys.forEach(function(k){ seen.add(k); });
-    if (seen.size > 800) seen = new Set(keys);
-    fresh.filter(function(k){ return !/OTURUM/.test(k); }).slice(0, 2).forEach(function(k){
-      if (window.rcToast) window.rcToast(k.slice(0, 110), 3200);
-    });
-  }
-  function run(){ tidy(); notify(); }
-  var lst = list();
-  if (lst) new MutationObserver(run).observe(lst, {childList: true});
-  var fab = document.getElementById('kabisFabBtn');
-  if (fab) new MutationObserver(syncPin).observe(fab, {attributes: true, attributeFilter: ['style']});
-  syncPin(); run();
-})();
-</script>
-
-<script id="rc-print-ask">
-/* v89: tahsilat / gelir / gider kaydından sonra "yazdırılsın mı?" sorusu. Evet ise makbuz yazdırılır. */
-(function(){
-  function css(){
-    if (document.getElementById('rc-ask-css')) return;
-    var st=document.createElement('style'); st.id='rc-ask-css';
-    st.textContent='#rcAsk{position:fixed;inset:0;background:rgba(15,29,46,.35);z-index:9950;display:flex;align-items:center;justify-content:center;padding:16px}'+
-      '#rcAsk .rc-ask-box{background:#fff;color:#17324d;border-radius:14px;padding:16px 18px;width:min(340px,100%);box-shadow:0 16px 40px rgba(0,0,0,.25);font:13px system-ui,sans-serif}'+
-      '#rcAsk h4{margin:0 0 6px;font-size:14px}#rcAsk p{margin:0 0 12px;color:#64748b;font-size:12px}'+
-      '#rcAsk .rc-ask-act{display:flex;gap:8px;justify-content:flex-end}#rcAsk button{border-radius:8px;padding:7px 14px;border:1px solid #cfd8e3;background:#fff;cursor:pointer;font-size:13px}'+
-      '#rcAsk button.pri{background:#1769aa;color:#fff;border-color:#1769aa}';
-    document.head.appendChild(st);
-  }
-  window.rcAskPrint = function(doPrint){
-    css();
-    var old=document.getElementById('rcAsk'); if(old) old.remove();
-    var m=document.createElement('div'); m.id='rcAsk';
-    m.innerHTML='<div class="rc-ask-box"><h4>Makbuz yazdırılsın mı?</h4><p>Kayıt tamamlandı.</p><div class="rc-ask-act"><button type="button" data-a="no">Hayır</button><button type="button" class="pri" data-a="yes">Evet, yazdır</button></div></div>';
-    document.body.appendChild(m);
-    m.addEventListener('click', function(e){
-      var b=e.target.closest('[data-a]'); if(!b) return;
-      m.remove();
-      if(b.dataset.a==='yes'){ try{ doPrint(); }catch(err){ console.warn('rcAskPrint', err); } }
-    });
-  };
-  function incV(x){
-    var g = x.type==='Gelir';
-    var f = [[g?'Ödeyen':'Ödenen firma / kişi', x.supName||'', 1],['Kategori',x.category],['Plaka',x.plate],['Belge / fatura no',x.invoiceNo||x.document],['Ödeme şekli',x.method],['Banka / hesap',x.bankAccount],['Açıklama',x.description,1]];
-    return {title:g?'GELİR MAKBUZU':'GİDER FİŞİ / TEDİYE MAKBUZU', no:x.invoiceNo||x.document||'', date:x.date, fields:f, amount:Number(x.amount)||0, currency:x.currency||'TRY', kdv:null, signL:g?'TAHSİL EDEN':'ÖDEMEYİ YAPAN', signR:g?'ÖDEYEN':'TESLİM ALAN', amountLabel:g?'Gelir tutarı':'Ödenen tutar'};
-  }
-  // Gelir/gider formu gönderildiğinde yalnızca yeni tek kaydı yakala
-  document.addEventListener('submit', function(e){
-    var f=e.target; if(!f || f.id!=='incomeForm') return;
-    var before = (window.db && db.income) ? db.income.length : 0;
-    setTimeout(function(){
-      var list = (window.db && db.income) ? db.income : [];
-      if (list.length !== before + 1) return;
-      var x = list[list.length-1];
-      if (!x || x.firmPay || x.supMovId) return;
-      window.rcAskPrint(function(){ window.__mk && window.__mk.printVouchers([incV(x)]); });
-    }, 500);
-  }, true);
-})();
-</script>
-
-<script id="rc-v90">
-/* v90: (1) Kiralamalar bölümünde üst "+ Yeni" sihirbazı açar. (2) Genel Bakış'ta KABİS kartı. */
-(function(){
-  // (1) Kiralamalar açıkken "+ Yeni" -> kiralama sihirbazı
-  document.addEventListener('click', function(e){
-    var b = e.target.closest && e.target.closest('button');
-    if (!b) return;
-    if (!/^[+＋]\s*Yeni$/.test((b.textContent||'').trim())) return;
-    var rs = document.getElementById('rentals');
-    if (!rs || !rs.classList.contains('active')) return;
-    var kw = document.getElementById('kwBtn');
-    if (!kw) return;
-    e.stopImmediatePropagation(); e.preventDefault();
-    kw.click();
-  }, true);
-
-  // (2) Genel Bakış: KABİS kartı
-  function card(){
-    if (document.getElementById('rcKabisCard')) return;
-    var dash = document.getElementById('dashboard'); if (!dash) return;
-    var h = dash.querySelector('h1'); if (!h) return;
-    var c = document.createElement('div'); c.id = 'rcKabisCard';
-    c.style.cssText = 'margin:10px 0 14px;padding:12px 14px;border:1px solid #e3e8ef;border-radius:14px;background:#fff;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between';
-    c.innerHTML = '<div style="min-width:200px"><div style="font-weight:700;font-size:13px;color:#17324d">EGM / KABİS</div><div id="rcKabisState" style="font-size:12px;color:#64748b;margin-top:2px">Durum okunuyor…</div></div>'+
-      '<div style="display:flex;gap:8px;align-items:center"><button type="button" id="rcKabisConnect" style="border:1px solid #cfd8e3;background:#fff;border-radius:9px;padding:7px 12px;cursor:pointer;font-size:12.5px">KABİS bağlan</button>'+
-      '<button type="button" id="rcKabisOpen" style="border:none;background:#1769aa;color:#fff;border-radius:9px;padding:7px 12px;cursor:pointer;font-size:12.5px">İşlemleri aç</button></div>'+
-      '<div id="rcKabisRecent" style="width:100%;font-size:11.5px;color:#334155;border-top:1px solid #eef2f7;padding-top:8px"></div>';
-    h.insertAdjacentElement('afterend', c);
-    document.getElementById('rcKabisConnect').onclick = function(){ var r = document.getElementById('btnKabisReg'); if (r) r.click(); };
-    document.getElementById('rcKabisOpen').onclick = function(){ var d = document.getElementById('kabisDrawer'); if (d) d.scrollIntoView({behavior:'smooth',block:'nearest'}); };
-    sync();
-  }
-  function sync(){
-    var st = document.getElementById('rcKabisState'), rc = document.getElementById('rcKabisRecent');
-    if (!st || !rc) return;
-    var list = document.getElementById('kabisJobList');
-    var items = list ? [].slice.call(list.children).filter(function(el){ return el.classList.contains('kabis-job-item'); }) : [];
-    var reg = document.getElementById('btnKabisReg');
-    var regText = reg ? (reg.textContent||'').replace(/\s+/g,' ').trim() : '';
-    var pend = items.filter(function(el){ return /Bekliyor|PENDING|AWAITING|APPROVED|Onay/i.test(el.textContent||''); }).length;
-    st.textContent = (regText || 'Bağlantı durumu bilinmiyor') + ' · bekleyen iş: ' + pend;
-    var last = items.filter(function(el){ return !/OTURUM/.test(el.textContent||''); }).slice(0,4);
-    rc.innerHTML = last.length ? last.map(function(el){ var t=(el.textContent||'').replace(/\s+/g,' ').trim(); return '<div style="padding:3px 0;border-bottom:1px dashed #eef2f7">'+t.replace(/[<>&]/g,'')+'</div>'; }).join('') : '<div style="color:#94a3b8">Henüz iş yok.</div>';
-  }
-  var mo = new MutationObserver(function(){ card(); sync(); });
-  mo.observe(document.body, {childList:true, subtree:true});
-  card(); sync();
-})();
-</script>
 </body></html>
 <style id="kg-v82-kabis-css">
 .kg82-kabis-btn{border-color:#b9cce0!important;color:#214e7d!important;background:#f4f8fc!important;font-weight:800!important}
@@ -14961,7 +14814,7 @@ html.kg-dark .rc-isk td{background:#2a2412}
         return { ok: r.ok, status: r.status, d: d };
       });
     }).then(function (res) {
-      if (res.ok && res.d.access_token) { ac(res.d.access_token); if (window.rcSbSignIn) window.rcSbSignIn(em, pw); return; }
+      if (res.ok && res.d.access_token) { ac(res.d.access_token); return; }
       var msg = res.d.error_description || res.d.msg || res.d.message || res.d.error;
       err.textContent = (res.status === 400 ? 'E-posta veya şifre hatalı. ' : 'Giriş başarısız (HTTP ' + res.status + '). ') + (msg ? '[' + msg + ']' : '');
       err.style.display = 'block';
