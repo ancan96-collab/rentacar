@@ -1766,7 +1766,8 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
                     description: o.description || null, plate: o.plate || null, amount: num(o.amount),
                     currency: o.currency || 'TRY', method: o.method || null, bank_account: o.bankAccount || null,
                     supplier_id: uuidOrNull(o.supId) }),
-    rentalChecks: o => ({ check_type: o.stage || o.type || 'Teslim', check_at: o.date || o.at || null,
+    rentalChecks: o => ({ rental_id: ((db.rentals || []).find(z => z && z.contract === o.contract) || {})._id || null,
+                          check_type: o.stage || o.type || 'Teslim', check_at: o.date || o.at || null,
                           km: num(o.km), fuel: o.fuel || null }),
     reminders: o => ({ due_at: o.due || o.date || null, text: o.text || null,
                        done: !!(o.completed || o.done) })
@@ -1843,7 +1844,9 @@ Diğer</textarea></div><div class="field"><label>Not</label><p class="hint">Bu l
       const json = JSON.stringify(o);
       next.set(id, json);
       if (prev.get(id) !== json) {
-        upserts.push({ id, owner_id: owner.id, ...promote[k](o), data: strip(o) });
+        const row = { id, owner_id: owner.id, ...promote[k](o), data: strip(o) };
+        if (k === 'rentalChecks' && !row.rental_id) next.delete(id);   // kiralaması bulunamayan eski kontrol diğerlerini engellemesin
+        else upserts.push(row);
       }
     }
     const removed = [...prev.keys()].filter(id => !next.has(id));
@@ -2535,7 +2538,7 @@ if(editingCustomer){
 }
 db.customers.push(c);save('customers');e.target.reset();toggleCustomerRelations();fillCustomerCode();render();if(window.__afterCustomerSave)window.__afterCustomerSave(c)};
 $('rentalForm').onsubmit=e=>{e.preventDefault();let r=formData(e);if(!r.startDT||!r.endDT||r.endDT<=r.startDT)return alert('Bitiş tarihi ve saati, başlangıçtan sonra olmalıdır.');[r.start,r.startTime]=r.startDT.split('T');[r.end,r.endTime]=r.endDT.split('T');delete r.startDT;delete r.endDT;let days=rentSpan(r.start+'T'+r.startTime,r.end+'T'+r.endTime).days;r.days=days;r.total=days*Number(r.daily||0);r.paid=Number(r.paid||0);const invOn=r.invoiceOn==='on',invTo=String(r.invoiceTo||'').trim();delete r.invoiceOn;delete r.invoiceTo;if(r.end<r.start)return alert('İade tarihi başlangıçtan önce olamaz.');if(db.rentals.some(x=>x.contract===r.contract))return alert('Sözleşme numarası zaten kayıtlı.');if(r.status==='Aktif'||r.status==='Rezervasyon'){const cf=window.rentalConflicts(r.plate,r.start,r.startTime,r.end,r.endTime);if(cf.length)return alert(window.rentalConflictMsg(r.plate,cf))}db.rentals.push(r);let v=db.vehicles.find(x=>x.plate===r.plate);if(v&&r.status==='Aktif')v.status='Kirada';save('rentals');save('vehicles');if(r.charge==='Evet'||invOn) {const rcOwner=invOn&&window.rcBillOwnerCode?window.rcBillOwnerCode(r.code,invTo):r.code;const rcDeb={_id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)),date:r.start,code:rcOwner,kind:'Kiralama borcu',description:r.plate+' plakalı araç kiralama bedeli - Sözleşme '+r.contract,plate:r.plate,contract:r.contract,lineType:'Kiralama bedeli',debit:r.total,credit:0,currency:r.currency,rate:rates[r.currency]||1,method:'Cari borçlandırma'};db.ledger.push(rcDeb);let rcPay=null;if(r.paid>0){rcPay={date:r.start,code:rcOwner,kind:'Kiralama tahsilatı',description:'Sözleşme '+r.contract+' için ilk tahsilat',debit:0,credit:r.paid,currency:r.currency,rate:rates[r.currency]||1,method:'Kiralama tahsilatı'};db.ledger.push(rcPay)}if(invOn&&window.rcIssueRental)window.rcIssueRental(r,rcDeb,rcPay,invTo);save('ledger')}e.target.reset();render();openFormPreview(r.contract,'contract')};
-$('rentalCheckForm').onsubmit=e=>{e.preventDefault();let x=formData(e);let r=db.rentals.find(z=>z.contract===x.contract);if(!r)return alert('Önce geçerli bir kiralama sözleşmesi seçiniz.');x.km=Number(x.km);db.rentalChecks.push(x);if(x.stage==='Teslim'){r.startKm=x.km;r.delivery='Teslim edildi';}else{r.endKm=x.km;r.delivery='İade alındı';r.status='Tamamlandı';kmSettle(r);let v=db.vehicles.find(z=>z.plate===r.plate);if(v){v.status='Müsait';v.km=String(x.km);}}save('rentalChecks');save('rentals');save('vehicles');e.target.reset();render();e.target.elements.contract.value=x.contract;e.target.elements.stage.value=x.stage;alert('Kontrol formu eklendi. Yazdırmak için yazdırma düğmesini kullanın.')};
+$('rentalCheckForm').onsubmit=e=>{e.preventDefault();let x=formData(e);let r=db.rentals.find(z=>z.contract===x.contract);if(!r)return alert('Önce geçerli bir kiralama sözleşmesi seçiniz.');x.km=Number(x.km);db.rentalChecks.push(x);if(x.stage==='Teslim'){r.startKm=x.km;r.delivery='Teslim edildi';}else{r.endKm=x.km;r.delivery='İade alındı';r.status='Tamamlandı';kmSettle(r);let v=db.vehicles.find(z=>z.plate===r.plate);if(v){v.status='Müsait';v.km=String(x.km);}}save('rentalChecks');save('rentals');save('vehicles');e.target.reset();render();e.target.elements.contract.value=x.contract;e.target.elements.stage.value=x.stage;alert((x.stage==='İade'?'İade':'Teslim')+' işlemi eklendi. Yazdırmak için yazdırma düğmesini kullanın.')};
 $('ledgerForm').onsubmit=e=>{e.preventDefault();let x=formData(e);x.debit=Number(x.debit||0);x.credit=Number(x.credit||0);if(x.debit<0||x.credit<0||(!x.debit&&!x.credit))return alert('Borç veya alacak alanlarından birine sıfırdan büyük tutar girin.');if(x.debit&&x.credit)return alert('Aynı harekette hem borç hem alacak girilemez.');if(!x.debit||!x.due)delete x.due;db.ledger.push(x);save('ledger');e.target.reset();render()};
 $('incomeForm').onsubmit=e=>{e.preventDefault();let x=formData(e);if(window.rcDupGelir&&window.rcDupGelir(x))return;if(x.category==='Açıklamalı gider'&&!String(x.description||'').trim())return alert('Açıklamalı gider için açıklama giriniz.');x.amount=Number(x.amount);db.income.push(x);save('income');if(x.plate){db.moves.push({date:x.date,plate:x.plate,type:x.type,category:x.category,description:x.description,code:x.code,document:x.document,income:x.type==='Gelir'?x.amount:0,expense:x.type==='Gider'?x.amount:0,currency:x.currency});save('moves')}e.target.reset();render()};
 $('vehicleMoveForm').onsubmit=e=>{e.preventDefault();let x=formData(e);x.income=Number(x.income||0);x.expense=Number(x.expense||0);db.moves.push(x);save('moves');e.target.reset();render()};
@@ -12425,9 +12428,9 @@ document.addEventListener('change',function(e){
   function panel(){
     const f=document.getElementById('rentalCheckForm'); if(!f||document.getElementById('kgCL'))return;
     const box=document.createElement('div');box.className='kg-cl';box.id='kgCL';
-    box.innerHTML='<h4>✅ Kontrol listesi (araç başında elle işaretleyin)</h4><div style="font-size:12.5px;color:#4a5565;margin-bottom:6px">Kağıt formu doldurduktan sonra buradan işaretleyin. "Forma aktar ve kaydet" ile kayıt yapılır.</div>'+
+    box.innerHTML='<h4>✅ Kontrol listesi (araç başında elle işaretleyin)</h4><div style="font-size:12.5px;color:#4a5565;margin-bottom:6px">Kağıt formu doldurduktan sonra buradan işaretleyin. En alttaki "Kaydet" düğmesiyle kayıt yapılır.</div>'+
       ITEMS.map(it=>'<div class="it" data-k="'+it[0]+'"><span>'+esc(it[1])+'</span><div class="opts">'+it[2].map(o=>'<label><input type="checkbox" data-v="'+esc(o)+'"> '+esc(o)+'</label>').join('')+'</div></div>').join('')+
-      '<div class="acts"><button class="btn" type="button" id="clClear">Temizle</button><button class="btn" type="button" id="clBlank">🖨 Boş formu yazdır</button><button class="btn primary" type="button" id="clSave">Forma aktar ve kaydet</button></div>';
+      '<div class="acts"><button class="btn" type="button" id="clClear">Temizle</button><button class="btn" type="button" id="clBlank">🖨 Boş formu yazdır</button></div>';
     f.insertAdjacentElement('beforebegin',box);
     // Tek seçim: aynı satırda yalnızca bir kutu işaretli kalsın
     box.addEventListener('change',e=>{
@@ -12436,18 +12439,18 @@ document.addEventListener('change',function(e){
     });
     box.querySelector('#clClear').onclick=()=>box.querySelectorAll('input').forEach(x=>x.checked=false);
     box.querySelector('#clBlank').onclick=printBlank;
-    box.querySelector('#clSave').onclick=()=>{
-      const missing=[];
-      ITEMS.forEach(it=>{
-        const row=box.querySelector('[data-k="'+it[0]+'"]');
-        const c=[...row.querySelectorAll('input:checked')][0];
-        if(c){ if(f.elements[it[0]]) f.elements[it[0]].value=c.dataset.v; }
-        else missing.push(it[1]);
-      });
-      if(missing.length && !confirm('İşaretlenmemiş kontrol var: '+missing.join(', ')+'. Yine de kaydedilsin mi?')) return;
-      if(!f.reportValidity()){ return }
-      f.requestSubmit();
-    };
+    box.addEventListener('change',()=>ITEMS.forEach(it=>{
+      const c=box.querySelector('[data-k="'+it[0]+'"] input:checked');
+      if(c&&f.elements[it[0]]) f.elements[it[0]].value=c.dataset.v;
+    }));
+    const simdi=()=>{const n=new Date(),p=x=>String(x).padStart(2,'0');
+      if(f.elements.date&&!f.elements.date.value)f.elements.date.value=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate());
+      if(f.elements.time&&!f.elements.time.value)f.elements.time.value=p(n.getHours())+':'+p(n.getMinutes());};
+    simdi();
+    f.addEventListener('reset',()=>setTimeout(()=>{box.querySelectorAll('input').forEach(x=>x.checked=false);simdi()},0));
+    let uyar=false;
+    f.addEventListener('invalid',e=>{if(uyar)return;uyar=true;const l=e.target.closest('.field');
+      setTimeout(()=>{uyar=false;alert('Kaydedilmedi. Eksik veya hatalı alan: '+((l&&l.querySelector('label'))?l.querySelector('label').textContent:e.target.name))},0)},true);
   }
   function printBlank(){
     const rows=ITEMS.map(it=>'<tr><td class="l">'+esc(it[1])+'</td><td>'+it[2].map(o=>'☐ '+esc(o)).join('&nbsp;&nbsp;&nbsp;')+'</td></tr>').join('');
