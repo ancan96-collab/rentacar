@@ -3484,7 +3484,7 @@ function fdBuild(){if(fdCtx().kind==='preinfo')return preInfoHtml(fdCtx());
     return (cut?`<div class="fd-cut"><span>✂ Senet — buradan kesiniz</span></div>`:'')+
     `<div class="fd-sn4 kb"><div class="kb-in"><div class="kb-side" style="display:none">${sideCols.map((t,i)=>`<span class="${i?'sc2':'sc1'}">${esc(t)}</span>`).join('')}</div><div class="kb-main">
       <div class="kb-key"><div><span>DÜZENLEME TARİHİ</span><b>${esc(fdD(r?.start)||'')}</b></div><div><span>DÜZENLEME YERİ</span><b>${esc(place)}</b></div><div><span>VADE (ÖDEME TARİHİ)</span><b>${esc(due)}</b></div><div class="amt"><span>TUTAR</span><b>${amt>0?esc(fdN(amt,cur)):''}</b></div><div><span>SENET NO / SERİ</span><b>${esc(r?.senetNo||'')}</b></div></div>
-      <div class="kb-text">${esc(txt).replace(/\u0001LEH\u0001/,'<span class="kb-leh"></span>')}</div>
+      <div class="kb-text">${esc(txt).replace(/\u0001LEH\u0001/,'<span class="kb-leh" style="display:inline-block;min-width:230px;border-bottom:1px dotted #000;padding:0 4px;text-align:center">'+(esc(lehtar)||'&nbsp;')+'</span>')}</div>
       <div class="kb-parties">${blk('BORÇLU',c?.name,c1no,idLab,c?.address,c?.phone,'Borçlu imzası / kaşe')}${blk('2. BORÇLU / MÜTESELSİL KEFİL',g2n,r?.g2Tc||gk?.tcNo||gk?.taxNo||'','TC kimlik no',r?.g2Address||gk?.address||'',r?.g2Phone||gk?.phone||'','Müteselsil kefil imzası')}</div>
     </div></div></div>`;
   }
@@ -7873,7 +7873,7 @@ function senetHtml(contract,o){
     const OLDTXT=/yaptığım araç kiralama sözleşmesinden doğan|firması ile yaptığım/;
     const raw=(!fd.senetText||fd.senetText===FD_BONO_TEXT_OLD||OLDTXT.test(fd.senetText))?FD_BONO_TEXT_INIT:String(fd.senetText);
     const place=fd.senetPlace||'Ataşehir',nm=sn.querySelector('.kb-parties .kb-p .kb-r b')?.textContent||'';
-    const v={LEHTAR:fd.company||'',ODEME_YERI:place,TUTAR:hasAmt?fdN(o.amt,cur):'…………………',TUTAR_YAZI:hasAmt?fdWords(o.amt,cur):'……………………………………',VADE:due||'…… / …… / ……',BORCLU:nm||'……………………',YER:place,TARIH:dt||'…… / …… / ……'};
+    const v={LEHTAR:fd.company||'………………………………',ODEME_YERI:place,TUTAR:hasAmt?fdN(o.amt,cur):'…………………',TUTAR_YAZI:hasAmt?fdWords(o.amt,cur):'……………………………………',VADE:due||'…… / …… / ……',BORCLU:nm||'……………………',YER:place,TARIH:dt||'…… / …… / ……'};
     txtEl.textContent=raw.replace(/\{(\w+)\}/g,(m,k)=>v[k]!==undefined?v[k]:m);
   }
   return root.outerHTML;
@@ -12835,7 +12835,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v100 · 28.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v101 · 28.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13311,7 +13311,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v100',D='28.12.2026';
+  var V='v101',D='28.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
