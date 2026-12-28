@@ -2414,7 +2414,7 @@ function updateTodayLabel(){
 function render(){
 updateTodayLabel();renderDashboardPulse();
 $('statVehicles').textContent=db.vehicles.length;$('statRented').textContent=db.vehicles.filter(v=>v.status==='Kirada').length;$('statFree').textContent=db.vehicles.filter(v=>v.status==='Müsait').length;$('statRentals').textContent=db.rentals.filter(r=>r.status==='Aktif').length;
-let inc=db.income.filter(x=>x.type==='Gelir').reduce((a,x)=>a+tl(x.amount,x.currency),0),exp=db.income.filter(x=>x.type==='Gider').reduce((a,x)=>a+tl(x.amount,x.currency),0);
+let inc=db.income.filter(x=>x.type==='Gelir'&&!x.ledgerRef).reduce((a,x)=>a+tl(x.amount,x.currency),0),exp=db.income.filter(x=>x.type==='Gider').reduce((a,x)=>a+tl(x.amount,x.currency),0);
 $('statIncome').textContent=money(inc);$('statExpense').textContent=money(exp);$('statNet').textContent=money(inc-exp);$('finIncome').textContent=money(inc);$('finExpense').textContent=money(exp);$('finNet').textContent=money(inc-exp);$('finCount').textContent=db.income.length;
 $('statReceivable').textContent=money(db.ledger.filter(x=>!x.invoiceOnly).reduce((a,x)=>a+tl(x.debit,x.currency)-tl(x.credit,x.currency),0));
 row('vehicleRows',db.vehicles.map((v,i)=>`<tr><td>${esc(v.plate)}</td><td>${esc(v.brand)} ${esc(v.model)}</td><td>${esc(v.year||'—')}</td><td>${esc(v.fuelType||'—')}</td><td>${esc(v.gear||'—')}</td><td>${esc(v.km||'—')}</td><td>${esc(v.maintenanceKm||'—')}</td><td>${esc(v.insurance||'—')}${v.insuranceCompany?'<br><small>'+esc(v.insuranceCompany)+'</small>':''}</td><td>${esc(v.casco||'—')}${v.cascoCompany?'<br><small>'+esc(v.cascoCompany)+'</small>':''}</td><td>${esc([v.registrationSerial,v.registrationNo].filter(Boolean).join(' ')||'—')}${v.registrationDate?'<br><small>'+esc(v.registrationDate)+'</small>':''}</td><td>${money(v.purchasePrice)} ${esc(v.currency)}</td><td>${pill(v.status)}</td><td><button class="btn" onclick="startEditVehicle(${i})">Düzenle</button> <button class="btn danger" onclick="del('vehicles',${i})">Sil</button></td></tr>`).join(''),13);renderVehicleCards();
@@ -2426,10 +2426,10 @@ const ledgerDebit=ledgerItems.reduce((a,x)=>a+tl(x.debit,x.currency),0),ledgerCr
 $('ledgerSummary').innerHTML=operationStat('Toplam borç',money(ledgerDebit),'Borçlandırılan tutar')+operationStat('Toplam alacak',money(ledgerCredit),'Tahsilat ve alacak')+operationStat('Net bakiye etkisi',money(ledgerDebit-ledgerCredit),'Borç eksi alacak')+operationStat('Hareket sayısı',ledgerItems.length,'Gösterilen cari hareketi');
 $('ledgerCount').textContent=`${ledgerItems.length} hareket kayıtlı`;
 row('ledgerRows',ledgerItems.map(x=>{const cust=db.customers.find(c=>c.code===x.code);const searchable=[x.code,cust?.name,x.kind,x.description,x.method,x.invoiceNo].join(' ').toLocaleLowerCase('tr-TR');return `<tr data-op-date="${esc(x.date||'')}" data-op-type="${esc(x.kind||'')}" data-op-search="${esc(searchable)}"><td>${esc(x.date)}</td><td><b>${esc(x.code)}</b><div class="hint">${esc(cust?.name||'')}</div></td><td>${pill(x.kind)}</td><td>${esc(x.description||'—')}</td><td>${money(x.debit)}</td><td>${money(x.credit)}</td><td><b>${money(tl(x.debit,x.currency)-tl(x.credit,x.currency))}</b></td><td>${esc(x.method||'—')}</td><td>${x.invoiceIssued==='Evet'?'Kesildi':'—'}</td><td>${esc(x.invoiceNo||'—')}${rcFirmTxt(x)?'<div class="hint">→ '+esc(rcFirmTxt(x))+'</div>':''}</td></tr>`}).join(''),10);
-const totalIncome=db.income.filter(x=>x.type==='Gelir').reduce((a,x)=>a+tl(x.amount,x.currency),0),totalExpense=db.income.filter(x=>x.type==='Gider').reduce((a,x)=>a+tl(x.amount,x.currency),0);
+const totalIncome=db.income.filter(x=>x.type==='Gelir'&&!x.ledgerRef).reduce((a,x)=>a+tl(x.amount,x.currency),0),totalExpense=db.income.filter(x=>x.type==='Gider').reduce((a,x)=>a+tl(x.amount,x.currency),0);
 $('incomeSummary').innerHTML=operationStat('Toplam gelir',money(totalIncome),'Gelir kayıtları • TL')+operationStat('Toplam gider',money(totalExpense),'Gider kayıtları • TL')+operationStat('Net sonuç',money(totalIncome-totalExpense),'Gelir eksi gider')+operationStat('Kayıt sayısı',db.income.length,'Gelir ve gider hareketi');
 $('incomeCount').textContent=`${db.income.length} kayıtlı işlem`;
-row('incomeRows',db.income.map(x=>{const searchable=[x.type,x.category,x.description,x.plate,x.code,x.method,x.document,x.invoiceNo].join(' ').toLocaleLowerCase('tr-TR');return `<tr data-op-date="${esc(x.date||'')}" data-op-type="${esc(x.type||'')}" data-op-search="${esc(searchable)}"><td>${esc(x.date)}</td><td>${pill(x.type)}</td><td>${esc(x.category)}</td><td>${esc(x.description||'—')}</td><td>${esc(x.plate||'—')}</td><td>${money(x.amount)} ${esc(x.currency)}</td><td><b>${money(tl(x.amount,x.currency))}</b></td><td>${esc(x.method||'—')}</td><td>${x.invoiceIssued==='Evet'?'Kesildi':'—'}</td><td>${esc(x.invoiceNo||'—')}</td></tr>`}).join(''),10);
+row('incomeRows',db.income.filter(x=>!x.ledgerRef).map(x=>{const searchable=[x.type,x.category,x.description,x.plate,x.code,x.method,x.document,x.invoiceNo].join(' ').toLocaleLowerCase('tr-TR');return `<tr data-op-date="${esc(x.date||'')}" data-op-type="${esc(x.type||'')}" data-op-search="${esc(searchable)}"><td>${esc(x.date)}</td><td>${pill(x.type)}</td><td>${esc(x.category)}</td><td>${esc(x.description||'—')}</td><td>${esc(x.plate||'—')}</td><td>${money(x.amount)} ${esc(x.currency)}</td><td><b>${money(tl(x.amount,x.currency))}</b></td><td>${esc(x.method||'—')}</td><td>${x.invoiceIssued==='Evet'?'Kesildi':'—'}</td><td>${esc(x.invoiceNo||'—')}</td></tr>`}).join(''),10);
 const moveIncome=db.moves.reduce((a,x)=>a+tl(x.income,x.currency),0),moveExpense=db.moves.reduce((a,x)=>a+tl(x.expense,x.currency),0);
 $('moveSummary').innerHTML=operationStat('Araç gelirleri',money(moveIncome),'Araç bazlı toplam • TL')+operationStat('Araç giderleri',money(moveExpense),'Araç bazlı toplam • TL')+operationStat('Net araç etkisi',money(moveIncome-moveExpense),'Gelir eksi gider')+operationStat('Hareket sayısı',db.moves.length,'Araç hareket kaydı');
 $('moveCount').textContent=`${db.moves.length} araç hareketi kayıtlı`;
@@ -4255,7 +4255,7 @@ window.completeRental=function(i){const r=db.rentals[i];if(r)returnVehicle(r.con
     const methods={};rows.filter(okR).forEach(x=>methods[x.method||'Diğer']=(methods[x.method||'Diğer']||0)+tl(x.credit,x.currency));
     const rfs=window.__refs?window.__refs():[];rfs.forEach(x=>{const k=x.method||'Diğer';methods[k]=(methods[k]||0)-tl(x.debit,x.currency)});
     const total2=total-rfs.reduce((a,x)=>a+tl(x.debit,x.currency),0),mN=methods['Nakit']||0,mK=(methods['Kredi kartı']||0)+(methods['Mail Order']||0),mH=methods['Banka havalesi']||0;
-    const incRows=(db.income||[]).filter(x=>x.status!=='Silindi');
+    const incRows=(db.income||[]).filter(x=>x.status!=='Silindi'&&!x.ledgerRef);
     const sumInc=t=>incRows.filter(x=>x.type===t).reduce((a,x)=>a+tl(x.amount,x.currency),0);
     const gelirKayit=sumInc('Gelir'), giderKayit=sumInc('Gider');
     const gelirToplam=total2+gelirKayit, giderToplam=giderKayit, net=gelirToplam-giderToplam;
@@ -4705,7 +4705,7 @@ function newEntry(code,kind,openInv,preDebt){
   if(kOn){const dec=(e,z)=>{e.kdv={mode:kMode,rate:z.k.rate,net:z.k.net,kdv:z.k.kdv,gross:z.k.gross};if(z.reason)e.kdv.reason=z.reason;e.description+=' (KDV %'+z.k.rate+': '+nf(z.k.kdv)+(z.k.rate===0?' — '+z.reason:'')+')'};dec(entry,kRows[0]);extras.forEach((e,i)=>dec(e,kRows[i+1]))}
   let invIt=null;
   if(debit&&f.invOn==='on'){const _n=String(f.invNo||'').trim(),_d=_n&&window.rcInvDup?window.rcInvDup(_n):'';if(_d){alert('Bu fatura numarası zaten kayıtlı: '+_d);return false}entry._id=nid();{const _c=cust(code),_o=billOwner(_c,billInfo(_c,f.billTo));entry.code=_o.code;if(_o!==_c)entry.description+=' ('+(_c.name||_c.code)+')';extras.forEach(e=>{e._id=nid();e.code=_o.code;if(_o!==_c)e.description+=' ('+(_c.name||_c.code)+')'})}db.ledger.push(entry,...extras);invIt=issueInvoice(cust(code),{date:f.date,no:_n,billName:f.billTo,cur:f.currency,desc:((entry.plate?entry.plate+' ':'')+description),lines:[{x:entry,a:+A1.toFixed(2)}].concat(extras.map(e=>({x:e,a:+e.debit.toFixed(2)})))});if(kOn){const S=ivSummary(kRows.map(z=>({amt:z.amt,rate:z.rate})),kMode);invIt.kdvMode=kMode;invIt.rows=kRows.map(z=>({desc:noCtr(z.d),net:z.k.net,rate:z.k.rate,kdv:z.k.kdv,gross:z.k.gross,reason:z.reason}));invIt.kdv={net:S.t.net,kdv:S.t.kdv,gross:S.t.gross,byRate:S.by}}}else{ if(!debit){ const isInst=['Çek','Vadeli çek','Senet'].includes(f.method); if(isInst){ entry.instrument={no:f.instNo||'',bank:f.instBank||'',drawer:f.instDrawer||'',vade:f.instVade||''}; entry.description=(entry.description||'')+' · '+f.method+(f.instNo?' no '+f.instNo:'')+(f.instVade?' · vade '+f.instVade:''); entry.status=(f.instVade&&f.instVade>new Date().toISOString().slice(0,10))?'Vadeli':'Aktif'; } if(f.method==='İskonto / indirim'){ entry.method='İskonto'; entry.cashboxReceipt=false; entry.description='İskonto (indirim)'+(entry.description?' · '+entry.description:''); } const dsc=(f.method==='İskonto / indirim')?0:(Number(String(f.discount||'').replace(',','.'))||0); if(dsc>0){ extras.push({_id:nid(),date:entry.date,code:entry.code,kind:'Tahsilat',lineType:'İskonto',description:'İskonto (indirim) · '+(entry.description||''),credit:+dsc.toFixed(2),debit:0,currency:entry.currency,rate:entry.rate||1,method:'İskonto',cashboxReceipt:false,status:'Aktif',createdAt:new Date().toISOString()}); } } db.ledger.push(entry,...extras); }
-  const plateInc=(!debit&&f.plateOn==='on'&&f.gelirPlate&&f.gelirPlate!=='—')?{_id:nid(),date:f.date,type:'Gelir',category:'Kiralama tahsilatı',description:description+' · '+((cust(code)||{}).name||code),plate:f.gelirPlate,amount:+(num(f.gelirAmt)>0?num(f.gelirAmt):a).toFixed(2),currency:f.currency,method:f.method,status:'Aktif',tahsilatLink:true,tahsilatCode:code,createdAt:new Date().toISOString()}:null;
+  if(!entry._id)entry._id=nid();const plateInc=(!debit&&f.plateOn==='on'&&f.gelirPlate&&f.gelirPlate!=='—')?{_id:nid(),ledgerRef:entry._id,date:f.date,type:'Gelir',category:'Kiralama tahsilatı',description:description+' · '+((cust(code)||{}).name||code),plate:f.gelirPlate,amount:+(num(f.gelirAmt)>0?num(f.gelirAmt):a).toFixed(2),currency:f.currency,method:f.method,status:'Aktif',tahsilatLink:true,tahsilatCode:code,createdAt:new Date().toISOString()}:null;
   const undo=()=>{[entry,...extras].forEach(en=>{const i=db.ledger.indexOf(en);if(i>=0)db.ledger.splice(i,1)});if(invIt)dropInv(invIt,cust(code))};
   const pre=(allocs.length||invIt)?Promise.resolve(save('customers')):Promise.resolve(true);
   return pre.then(ok0=>{
@@ -5034,7 +5034,7 @@ function invoiceFirmBal(c){
  return c&&typeof window.invoiceBalance==='function'?Number(window.invoiceBalance(c.code))||0:0;
 }
 function list(){const q=tr($('fhQ').value).trim(),qd=dg(q),words=q.split(/\s+/).filter(Boolean),lg=$('fhLg').checked;
- return db.customers.filter(c=>{if(!lg&&c.legal&&c.legal.active)return false;if(!q)return true;
+ return db.customers.filter(c=>{if(!q)return true;
   const txt=tr([c.name,c.code,c.taxNo,c.tcNo,c.invoiceName,c.notes,c.phone].join(' '));
   return words.every(w=>txt.includes(w))||(qd.length>=3&&dg(c.phone).includes(qd))}).sort((a,b)=>(a.name||'').localeCompare(b.name||'','tr'))}
 function book(){if(!$('bookBody'))return;const all=list(),letters=[...new Set(all.map(first))],rows=all.filter(c=>!L||first(c)===L);let cur='';
@@ -7685,12 +7685,12 @@ document.addEventListener('submit',e=>{const f=$('incomeForm');if(e.target!==f||
 /* Toplam gelire tahsilatlar (kiralama, cari, kasa) dahil + Kasa'da tüm tahsilatlar */
 (function(){try{
 const $=id=>document.getElementById(id),live=x=>x.status!=='İptal'&&!x.cancelledAt;
-window.__colls=()=>db.ledger.filter(x=>live(x)&&Number(x.credit)>0&&!x.invoiceOnly&&!x.refundOf&&x.method!=='İskonto'&&(x.cashboxReceipt===true||x.kind==='Tahsilat'||x.kind==='Kiralama tahsilatı'));
-window.__refs=()=>db.ledger.filter(x=>live(x)&&x.kind==='Tahsilat İadesi'&&!x.invoiceOnly);
+window.__colls=()=>db.ledger.filter(x=>live(x)&&Number(x.credit)>0&&!x.refundOf&&x.method!=='İskonto'&&(x.cashboxReceipt===true||x.kind==='Tahsilat'||x.kind==='Kiralama tahsilatı'));
+window.__refs=()=>db.ledger.filter(x=>live(x)&&x.kind==='Tahsilat İadesi');
 const ok=x=>!x.cheque||x.cheque.status==='Tahsil edildi'||x.cheque.status==='Ciro edildi';
 window.__gelirTot=()=>{const C=window.__colls().filter(ok),R=window.__refs(),lk=new Set();
  C.forEach(x=>{if(x.stockMovId)lk.add('s'+x.stockMovId);if(x.saleId)lk.add('v'+x.saleId)});
- const I=db.income.filter(x=>live(x)&&x.type==='Gelir'&&!((x.stockMovId||x.saleId)&&(x.method==='Cari borçlandırma'||lk.has(x.stockMovId?'s'+x.stockMovId:'v'+x.saleId))));
+ const I=db.income.filter(x=>live(x)&&x.type==='Gelir'&&!x.ledgerRef&&!((x.stockMovId||x.saleId)&&(x.method==='Cari borçlandırma'||lk.has(x.stockMovId?'s'+x.stockMovId:'v'+x.saleId))));
  const inc=I.reduce((a,x)=>a+tl(x.amount,x.currency),0),col=C.reduce((a,x)=>a+tl(Number(x.credit||0)-(window.allocSum?window.allocSum(x):Number(x.plateAmount||0)),x.currency),0),ref=R.reduce((a,x)=>a+tl(x.debit,x.currency),0);
  return {inc,col,ref,C,n:C.length,total:inc+col-ref}};
 const r0=window.render;
@@ -12835,7 +12835,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v98 · 25.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v100 · 28.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13311,7 +13311,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v98',D='25.12.2026';
+  var V='v100',D='28.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
@@ -14902,4 +14902,3 @@ html.kg-dark .rc-isk td{background:#2a2412}
 })();
 </script>
 
-<script src="./egm-panel.js?v=3"></script>
