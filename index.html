@@ -8682,7 +8682,7 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     if(tb){tahGoster=!tahGoster;ciz();return}
     const t=e.target.closest&&e.target.closest('#kpAy,#kpYil,#kpTemiz');
     if(t){
-      if(t.id==='kpTemiz'){per.bas='';per.bit='';ciz();return}
+      if(t.id==='kpTemiz'){per.m='';per.y='';per.bas='';per.bit='';secim=null;if($$('kpBas'))$$('kpBas').value='';if($$('kpBit'))$$('kpBit').value='';ciz();return}
       secimAc(t.id==='kpAy'?'m':'y');
     }
     const nav=e.target.closest&&e.target.closest('button[data-page="cashbox"]');
@@ -8697,6 +8697,17 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     }
   });
 
+  (function(){
+    const sec=document.getElementById('cashbox');
+    if(!sec)return;
+    new MutationObserver(()=>{
+      if(sec.classList.contains('active'))return;
+      if(!(per.m||per.y||per.bas||per.bit||secim))return;
+      per.m='';per.y='';per.bas='';per.bit='';secim=null;
+      if($$('kpBas'))$$('kpBas').value='';
+      if($$('kpBit'))$$('kpBit').value='';
+    }).observe(sec,{attributes:true,attributeFilter:['class','style']});
+  })();
   const r=window.render;
   window.render=function(){
     const v=r.apply(this,arguments);
@@ -12838,7 +12849,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v102 · 28.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v103 · 28.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13314,7 +13325,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v102',D='28.12.2026';
+  var V='v103',D='28.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
