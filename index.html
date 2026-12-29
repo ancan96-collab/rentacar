@@ -7726,10 +7726,10 @@ function normHgs(){db.ledger.forEach(x=>{if(!x)return;if(x.kind==='HGS / OGS'||(
 /* 2) Gelir / Gider sayfası: tahsilatlar gelir olarak */
 function incomeFix(){
  if(typeof window.__gelirTot!=='function')return;
- const g=window.__gelirTot(),I=db.income.filter(live);
+ const kp=window.__kpUygun||(()=>true),gs=!!(window.__kpGoster&&window.__kpGoster()),fm=x=>gs?money(x):'—',g=window.__gelirTot(kp),I=db.income.filter(x=>live(x)&&kp(x.date));
  const ie=I.filter(x=>x.type==='Gider').reduce((a,x)=>a+tl(x.amount,x.currency),0);
  const s=$('incomeSummary');
- if(s)s.innerHTML=operationStat('Toplam gelir',money(g.total),'Gelir kayıtları + tahsilatlar • TL')+operationStat('Toplam gider',money(ie),'Aktif gider kayıtları • TL')+operationStat('Net sonuç',money(g.total-ie),'Gelir eksi gider')+operationStat('Kayıt sayısı',I.length+g.n,'Gelir/gider + tahsilat hareketi');
+ if(s)s.innerHTML=operationStat('Toplam gelir',fm(g.total),'Gelir kayıtları + tahsilatlar • TL')+operationStat('Toplam gider',fm(ie),'Aktif gider kayıtları • TL')+operationStat('Net sonuç',fm(g.total-ie),'Gelir eksi gider')+operationStat('Kayıt sayısı',I.length+g.n,'Gelir/gider + tahsilat hareketi');
  const cnt=$('incomeCount');if(cnt)cnt.textContent=(I.length+g.n)+' kayıtlı işlem';
  const body=$('incomeRows');if(!body)return;
  body.querySelectorAll('tr[data-tahs]').forEach(r=>r.remove());
@@ -8699,36 +8699,37 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     }
   });
 
-  (function(){
-    const sec=document.getElementById('finance');
+  ['finance','income'].forEach(function(sid){
+    const pf=sid==='finance'?'fz':'gz';
+    const sec=document.getElementById(sid);
     if(!sec)return;
     const bar=document.createElement('div');
-    bar.id='finBar';
+    bar.id=pf+'Bar';
     bar.className='toolbar';
     bar.style.cssText='gap:8px;flex-wrap:wrap;margin:8px 0';
     bar.innerHTML=
-      '<select id="finAy"><option value="">Ay: Tümü</option>'+AYLAR.map((a,i)=>'<option value="'+String(i+1).padStart(2,'0')+'">'+a+'</option>').join('')+'</select>'
-     +'<select id="finYil"><option value="">Yıl: Tümü</option>'+yillar().map(y=>'<option value="'+y+'">'+y+'</option>').join('')+'</select>'
-     +'<label>Başlangıç <input type="date" id="finBas"></label>'
-     +'<label>Bitiş <input type="date" id="finBit"></label>'
-     +'<button type="button" class="btn" id="finTemiz">Aralığı temizle</button>';
+      '<select id="'+pf+'Ay"><option value="">Ay: Tümü</option>'+AYLAR.map((a,i)=>'<option value="'+String(i+1).padStart(2,'0')+'">'+a+'</option>').join('')+'</select>'
+     +'<select id="'+pf+'Yil"><option value="">Yıl: Tümü</option>'+yillar().map(y=>'<option value="'+y+'">'+y+'</option>').join('')+'</select>'
+     +'<label>Başlangıç <input type="date" id="'+pf+'Bas"></label>'
+     +'<label>Bitiş <input type="date" id="'+pf+'Bit"></label>'
+     +'<button type="button" class="btn" id="'+pf+'Temiz">Aralığı temizle</button>';
     const cards=sec.querySelector('.cards');
     if(cards)cards.before(bar);else sec.appendChild(bar);
-    const sync=()=>{$$('finAy').value=per.m||'';$$('finYil').value=per.y||'';$$('finBas').value=per.bas||'';$$('finBit').value=per.bit||''};
+    const sync=()=>{$$(pf+'Ay').value=per.m||'';$$(pf+'Yil').value=per.y||'';$$(pf+'Bas').value=per.bas||'';$$(pf+'Bit').value=per.bit||''};
     const yenile=()=>{sync();if(window.render)window.render()};
     const sirala=()=>{if(per.bas&&per.bit&&per.bas>per.bit){const x=per.bas;per.bas=per.bit;per.bit=x}};
-    $$('finAy').addEventListener('change',e=>{per.m=e.target.value;yenile()});
-    $$('finYil').addEventListener('change',e=>{per.y=e.target.value;yenile()});
-    $$('finBas').addEventListener('change',e=>{per.bas=e.target.value;sirala();yenile()});
-    $$('finBit').addEventListener('change',e=>{per.bit=e.target.value;sirala();yenile()});
-    $$('finTemiz').addEventListener('click',()=>{per.m='';per.y='';per.bas='';per.bit='';secim=null;yenile()});
+    $$(pf+'Ay').addEventListener('change',e=>{per.m=e.target.value;yenile()});
+    $$(pf+'Yil').addEventListener('change',e=>{per.y=e.target.value;yenile()});
+    $$(pf+'Bas').addEventListener('change',e=>{per.bas=e.target.value;sirala();yenile()});
+    $$(pf+'Bit').addEventListener('change',e=>{per.bit=e.target.value;sirala();yenile()});
+    $$(pf+'Temiz').addEventListener('click',()=>{per.m='';per.y='';per.bas='';per.bit='';secim=null;yenile()});
     new MutationObserver(()=>{
       if(sec.classList.contains('active')){sync();return}
       if(!(per.m||per.y||per.bas||per.bit))return;
       per.m='';per.y='';per.bas='';per.bit='';sync();
       if(window.render)window.render();
     }).observe(sec,{attributes:true,attributeFilter:['class','style']});
-  })();
+  });
   (function(){
     const sec=document.getElementById('cashbox');
     if(!sec)return;
@@ -12881,7 +12882,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v104 · 28.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v105 · 28.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13357,7 +13358,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v104',D='28.12.2026';
+  var V='v105',D='28.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
