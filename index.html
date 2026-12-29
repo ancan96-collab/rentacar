@@ -8630,13 +8630,16 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
       if(sub)sub.after(p);else sec.prepend(p);
     }
     const v=hesapla();
-    const kart=(k,l,x)=>`<div class="card" data-k="${k}"><small>${l}</small><div class="num">${money(x)}</div></div>`;
-    const kartS=(l,x)=>`<div class="card"><small>${l}</small><div class="num">${money(x)}</div></div>`;
+    const goster=!!(per.m||per.y||per.bas||per.bit);
+    const fm=x=>goster?money(x):'—';
+    const kart=(k,l,x)=>`<div class="card" data-k="${k}"><small>${l}</small><div class="num">${fm(x)}</div></div>`;
+    const kartS=(l,x)=>`<div class="card"><small>${l}</small><div class="num">${fm(x)}</div></div>`;
     $$('kpCards').innerHTML=
-      `<div class="kp-fin">`
-      +`<div class="card kp-gelir" data-k="tin"><small>GELİR</small><div class="num">${money(v.gelir)}</div><span>Tahsilatlar + gelir kayıtları${v.dupN?' · '+v.dupN+' mükerrer kayıt hariç':''} · detay için tıklayın</span></div>`
-      +`<div class="card kp-gider" data-k="tout"><small>GİDER</small><div class="num">${money(v.gider)}</div><span>Ofis, firma, bakım, sigorta ve diğer tüm giderler · detay için tıklayın</span></div>`
-      +`<div class="card kp-net"><small>${v.net>=0?'NET KAR':'NET ZARAR'}</small><div class="num">${money(v.net)}</div><span>Gelir eksi gider</span></div>`
+      (goster?'':'<p class="hint" style="margin:0 0 8px">Tutarları görmek için ay, yıl veya tarih aralığı seçin.</p>')
+      +`<div class="kp-fin">`
+      +`<div class="card kp-gelir" data-k="tin"><small>GELİR</small><div class="num">${fm(v.gelir)}</div><span>Tahsilatlar + gelir kayıtları${v.dupN?' · '+v.dupN+' mükerrer kayıt hariç':''} · detay için tıklayın</span></div>`
+      +`<div class="card kp-gider" data-k="tout"><small>GİDER</small><div class="num">${fm(v.gider)}</div><span>Ofis, firma, bakım, sigorta ve diğer tüm giderler · detay için tıklayın</span></div>`
+      +`<div class="card kp-net"><small>${v.net>=0?'NET KAR':'NET ZARAR'}</small><div class="num">${fm(v.net)}</div><span>Gelir eksi gider</span></div>`
       +`</div><div class="kp-sep">Ödeme kanalları (tahsilat)</div>`
       +`<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">`
       +kart('nakit','Nakit',v.nakit)+kart('kart','Kart / Mail Order',v.kart)
@@ -12835,7 +12838,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v101 · 28.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v102 · 28.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13311,7 +13314,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v101',D='28.12.2026';
+  var V='v102',D='28.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
