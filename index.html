@@ -4658,7 +4658,7 @@ function newEntry(code,kind,openInv,preDebt){
  const dOpen=(!debit&&c0)?debtCalc(code).debts.filter(d=>d.rem>.004&&d.id).sort(byDue):[];
  const dTot=dOpen.reduce((s,d)=>s+d.rem,0);
  const dbHtml=(debit||openInv)?'':`<div class="field" style="grid-column:1/-1"><input type="hidden" name="dbMode" value="0"><button type="button" class="btn" id="cxDbBtn">📌 Belirli borca bağla</button><div class="hint" style="margin-top:6px">Bağlamazsanız tahsilat, vadesi en eski açık borçtan başlayarak otomatik sayılır. Açık borç: <b>${fm(dTot)}</b></div></div><div id="cxDbPanel" class="hidden" style="grid-column:1/-1">${dOpen.length?`<div style="border:1px solid #dce6ef;border-radius:10px;padding:10px;background:#f8fbff"><b>Hangi borca sayılsın?</b><div class="tablewrap" style="margin-top:8px"><table class="cx-tb"><thead><tr><th>VADE</th><th>AÇIKLAMA</th><th>KALAN</th><th>BU TAHSİLATTAN (TL)</th></tr></thead><tbody>${dOpen.map((d,i)=>`<tr><td>${td(d.due)}</td><td>${E(d.x.description||d.x.kind||'—')}</td><td>${fm(d.rem)}</td><td><input name="dal_${i}" class="cx-dal" type="number" min="0" max="${d.rem.toFixed(2)}" step="0.01" style="width:130px"></td></tr>`).join('')}</tbody></table></div><div class="toolbar" style="margin:8px 0;gap:6px"><button type="button" class="btn cx-b" id="cxDbAuto">Eskiden yeniye otomatik dağıt</button><button type="button" class="btn cx-b" id="cxDbClr">Temizle</button></div><div class="hint" id="cxDbSum"></div></div>`:`<div class="hint" style="padding:8px 10px;background:#fff7e0;border-radius:8px">Bu cariye ait açık borç yok.</div>`}</div>`;
- const invHtml=debit?'':`<div class="field" style="grid-column:1/-1"><input type="hidden" name="invMode" value="0">${openInv?'<div class="pill warn">Yalnız faturalı alacaktan tahsilat — normal cari bakiyeye işlenmez</div>':'<button type="button" class="btn" id="cxInvBtn">🧾 Faturalı bakiyeden de düş</button>'}<div class="hint" style="margin-top:6px">${openInv?'Tahsilatın tamamı açık faturalara dağıtılmalıdır. Normal cari bakiye değişmez.':'Normal tahsilat cari bakiyeden düşer; faturaya ayrılan kısmı ayrıca seçebilirsiniz.'} Faturalı bakiye: <b>${fm(totRem)}</b></div></div><div id="cxInvPanel" class="hidden" style="grid-column:1/-1">${invs.length?`<div style="border:1px solid #dce6ef;border-radius:10px;padding:10px;background:#f8fbff"><b>Faturadan ne kadar tahsilat olacak?</b><div class="tablewrap" style="margin-top:8px"><table class="cx-tb"><thead><tr><th>TARİH</th><th>FATURA NO</th><th>KALAN</th><th>TAHSİL EDİLECEK (TL)</th></tr></thead><tbody>${invs.map((o,i)=>`<tr><td>${td(o.v.date)}</td><td>${E(o.v.invoiceNo||'—')}</td><td>${fm(o.rem)}</td><td><input name="alloc_${i}" class="cx-alloc" type="number" min="0" max="${o.rem.toFixed(2)}" step="0.01" style="width:130px"></td></tr>`).join('')}</tbody></table></div><div class="toolbar" style="margin:8px 0;gap:6px"><button type="button" class="btn cx-b" id="cxInvAuto">Eskiden yeniye otomatik dağıt</button><button type="button" class="btn cx-b" id="cxInvClr">Temizle</button></div><div class="hint" id="cxInvSum"></div></div>`:`<div class="hint" style="padding:8px 10px;background:#fff7e0;border-radius:8px">Bu cariye ait açık faturalı bakiye yok. Önce cari kartındaki “Faturalı bakiye” sekmesinden faturalı borç ekleyin.</div>`}</div>`;
+ const invHtml=debit?'':`<div class="field" style="grid-column:1/-1"><input type="hidden" name="invMode" value="0">${openInv?'<div class="pill warn">Yalnız faturalı alacaktan tahsilat — cari bakiyeye ve kasaya işlenmez</div>':'<button type="button" class="btn" id="cxInvBtn">🧾 Faturalı bakiyeden de düş</button>'}<div class="hint" style="margin-top:6px">${openInv?'Tahsilatın tamamı açık faturalara dağıtılmalıdır. Cari bakiye ve kasa toplamı değişmez.':'Normal tahsilat cari bakiyeden düşer; faturaya ayrılan kısım yalnız faturalı bakiyeden düşer; cariye ve kasaya işlenmez.'} Faturalı bakiye: <b>${fm(totRem)}</b></div></div><div id="cxInvPanel" class="hidden" style="grid-column:1/-1">${invs.length?`<div style="border:1px solid #dce6ef;border-radius:10px;padding:10px;background:#f8fbff"><b>Faturadan ne kadar tahsilat olacak?</b><div class="tablewrap" style="margin-top:8px"><table class="cx-tb"><thead><tr><th>TARİH</th><th>FATURA NO</th><th>KALAN</th><th>TAHSİL EDİLECEK (TL)</th></tr></thead><tbody>${invs.map((o,i)=>`<tr><td>${td(o.v.date)}</td><td>${E(o.v.invoiceNo||'—')}</td><td>${fm(o.rem)}</td><td><input name="alloc_${i}" class="cx-alloc" type="number" min="0" max="${o.rem.toFixed(2)}" step="0.01" style="width:130px"></td></tr>`).join('')}</tbody></table></div><div class="toolbar" style="margin:8px 0;gap:6px"><button type="button" class="btn cx-b" id="cxInvAuto">Eskiden yeniye otomatik dağıt</button><button type="button" class="btn cx-b" id="cxInvClr">Temizle</button></div><div class="hint" id="cxInvSum"></div></div>`:`<div class="hint" style="padding:8px 10px;background:#fff7e0;border-radius:8px">Bu cariye ait açık faturalı bakiye yok. Önce cari kartındaki “Faturalı bakiye” sekmesinden faturalı borç ekleyin.</div>`}</div>`;
  dlg(debit?'Cari borçlandırma':'Yeni tahsilat',
  F('İşlem tarihi','date',today(),'date','required')+
  F('Tutar','amount','','number','min="0.01" step="0.01" required')+
@@ -4707,7 +4707,7 @@ function newEntry(code,kind,openInv,preDebt){
   if(debit&&f.invOn==='on'){const _n=String(f.invNo||'').trim(),_d=_n&&window.rcInvDup?window.rcInvDup(_n):'';if(_d){alert('Bu fatura numarası zaten kayıtlı: '+_d);return false}entry._id=nid();{const _c=cust(code),_o=billOwner(_c,billInfo(_c,f.billTo));entry.code=_o.code;if(_o!==_c)entry.description+=' ('+(_c.name||_c.code)+')';extras.forEach(e=>{e._id=nid();e.code=_o.code;if(_o!==_c)e.description+=' ('+(_c.name||_c.code)+')'})}db.ledger.push(entry,...extras);invIt=issueInvoice(cust(code),{date:f.date,no:_n,billName:f.billTo,cur:f.currency,desc:((entry.plate?entry.plate+' ':'')+description),lines:[{x:entry,a:+A1.toFixed(2)}].concat(extras.map(e=>({x:e,a:+e.debit.toFixed(2)})))});if(kOn){const S=ivSummary(kRows.map(z=>({amt:z.amt,rate:z.rate})),kMode);invIt.kdvMode=kMode;invIt.rows=kRows.map(z=>({desc:noCtr(z.d),net:z.k.net,rate:z.k.rate,kdv:z.k.kdv,gross:z.k.gross,reason:z.reason}));invIt.kdv={net:S.t.net,kdv:S.t.kdv,gross:S.t.gross,byRate:S.by}}}else{ if(!debit){ const isInst=['Çek','Vadeli çek','Senet'].includes(f.method); if(isInst){ entry.instrument={no:f.instNo||'',bank:f.instBank||'',drawer:f.instDrawer||'',vade:f.instVade||''}; entry.description=(entry.description||'')+' · '+f.method+(f.instNo?' no '+f.instNo:'')+(f.instVade?' · vade '+f.instVade:''); entry.status=(f.instVade&&f.instVade>new Date().toISOString().slice(0,10))?'Vadeli':'Aktif'; } if(f.method==='İskonto / indirim'){ entry.method='İskonto'; entry.cashboxReceipt=false; entry.description='İskonto (indirim)'+(entry.description?' · '+entry.description:''); } const dsc=(f.method==='İskonto / indirim')?0:(Number(String(f.discount||'').replace(',','.'))||0); if(dsc>0){ extras.push({_id:nid(),date:entry.date,code:entry.code,kind:'Tahsilat',lineType:'İskonto',description:'İskonto (indirim) · '+(entry.description||''),credit:+dsc.toFixed(2),debit:0,currency:entry.currency,rate:entry.rate||1,method:'İskonto',cashboxReceipt:false,status:'Aktif',createdAt:new Date().toISOString()}); } }
   if(!debit&&allocs.length){const _fat=Math.min(sumA,a);const _kal=+(a-_fat).toFixed(2);entry.invoiceOnly=true;entry.credit=+_fat.toFixed(2);if(_kal>.005){extras.push({date:f.date,code,kind:'Tahsilat',invoiceOnly:false,receiptNo:nextCollectionNo(),description:description+' (faturasız kalan)',debit:0,credit:_kal,currency:f.currency,rate:rates[f.currency]||1,method:f.method,status:'Aktif',createdAt:new Date().toISOString()})}}
   db.ledger.push(entry,...extras); }
-  if(!entry._id)entry._id=nid();const plateInc=(!debit&&f.plateOn==='on'&&f.gelirPlate&&f.gelirPlate!=='—')?{_id:nid(),ledgerRef:entry._id,date:f.date,type:'Gelir',category:'Kiralama tahsilatı',description:description+' · '+((cust(code)||{}).name||code),plate:f.gelirPlate,amount:+(num(f.gelirAmt)>0?num(f.gelirAmt):a).toFixed(2),currency:f.currency,method:f.method,status:'Aktif',tahsilatLink:true,tahsilatCode:code,createdAt:new Date().toISOString()}:null;
+  if(!entry._id)entry._id=nid();const plateInc=(!debit&&!entry.invoiceOnly&&f.plateOn==='on'&&f.gelirPlate&&f.gelirPlate!=='—')?{_id:nid(),ledgerRef:entry._id,date:f.date,type:'Gelir',category:'Kiralama tahsilatı',description:description+' · '+((cust(code)||{}).name||code),plate:f.gelirPlate,amount:+(num(f.gelirAmt)>0?num(f.gelirAmt):a).toFixed(2),currency:f.currency,method:f.method,status:'Aktif',tahsilatLink:true,tahsilatCode:code,createdAt:new Date().toISOString()}:null;
   const undo=()=>{[entry,...extras].forEach(en=>{const i=db.ledger.indexOf(en);if(i>=0)db.ledger.splice(i,1)});if(invIt)dropInv(invIt,cust(code))};
   const pre=(allocs.length||invIt)?Promise.resolve(save('customers')):Promise.resolve(true);
   return pre.then(ok0=>{
@@ -5047,7 +5047,7 @@ function list(){const q=tr($('fhQ').value).trim(),qd=dg(q),words=q.split(/\s+/).
   function avBal(c,t){
     const L=c&&c.legal; if(!L||!L.active)return 0;
     const from=String(L.date||'');
-    const tah=db.ledger.filter(x=>canli(x)&&x.code===c.code&&x.kind==='Tahsilat'&&Number(x.credit)>0&&String(x.date)>=from&&(!t||String(x.date)<=t)).reduce((s,x)=>s+tl(x.credit,x.currency),0);
+    const tah=db.ledger.filter(x=>canli(x)&&x.code===c.code&&!x.invoiceOnly&&x.kind==='Tahsilat'&&Number(x.credit)>0&&String(x.date)>=from&&(!t||String(x.date)<=t)).reduce((s,x)=>s+tl(x.credit,x.currency),0);
     return Math.max(0,(Number(L.amount)||0)-tah);
   }
   // Cari bakiye (faturalı hariç), t tarihine kadar
@@ -6026,7 +6026,7 @@ function draw(){
  let p=$('csSum');
  if(!p){const w=rows.closest('.panel')||rows.parentElement;w.insertAdjacentHTML('beforebegin','<div id="csSum"></div>');p=$('csSum')}
  const today=iso(new Date()),ym=today.slice(0,7),G={};
- db.ledger.filter(x=>x.cashboxReceipt===true).forEach(x=>{
+ db.ledger.filter(x=>x.cashboxReceipt===true&&!x.invoiceOnly).forEach(x=>{
   const k=x.method||'Diğer',a=tl(x.credit,x.currency),g=G[k]||(G[k]={d:0,m:0,c:0});
   const dt=String(x.date||'');if(dt===today)g.d+=a;if(dt.slice(0,7)===ym){g.m+=a;g.c++}
  });
@@ -6888,7 +6888,7 @@ ${I('Şube (kendiniz yazın)','branch','text','placeholder="Örn. Kadıköy Şub
 <div class="field"><label>Para birimi</label><select name="currency">${opt(['TRY','EUR','USD'])}</select></div>
 ${I('IBAN / hesap no','iban','text','placeholder="TR..."')}
 </div><div class="actions"><button class="btn primary" type="submit">Hesabı ekle</button></div></form></div>
-<div class="panel"><div class="head"><h2>Tanımlı banka ve hesaplar</h2><span class="hint">${banks().filter(a=>a.active!=='Hayır').length} aktif hesap</span></div><div class="tablewrap"><table><thead><tr><th>BANKA</th><th>ŞUBE</th><th>HESAP ADI</th><th>TÜR</th><th>PB</th><th>IBAN / HESAP NO</th><th>TAHSİLAT</th><th>İŞLEM</th></tr></thead><tbody>${banks().map((a,i)=>{const t=db.ledger.filter(x=>x.bankAccount===a.name&&!dead(x)).reduce((s,x)=>s+tl(x.credit,x.currency),0);return `<tr><td><b>${E(a.bank||'—')}</b>${a.active==='Hayır'?' <span class="pill warn">Pasif</span>':''}</td><td>${E(a.branch||a.code||'—')}</td><td>${E(a.name||'')}</td><td>${E(a.type||'')}</td><td>${E(a.currency||'')}</td><td>${E(a.iban||'—')}</td><td>${fm(t)}</td><td><button class="btn" type="button" data-a="tog" data-i="${i}">${a.active==='Hayır'?'Aktif yap':'Pasif yap'}</button> <button class="btn danger" type="button" data-a="del" data-i="${i}">Sil</button></td></tr>`}).join('')||'<tr><td colspan="8" class="empty">Henüz banka hesabı yok. Yukarıdan banka ve şube bilgilerini girerek hesap ekleyin.</td></tr>'}</tbody></table></div></div>`}
+<div class="panel"><div class="head"><h2>Tanımlı banka ve hesaplar</h2><span class="hint">${banks().filter(a=>a.active!=='Hayır').length} aktif hesap</span></div><div class="tablewrap"><table><thead><tr><th>BANKA</th><th>ŞUBE</th><th>HESAP ADI</th><th>TÜR</th><th>PB</th><th>IBAN / HESAP NO</th><th>TAHSİLAT</th><th>İŞLEM</th></tr></thead><tbody>${banks().map((a,i)=>{const t=db.ledger.filter(x=>x.bankAccount===a.name&&!dead(x)&&!x.invoiceOnly).reduce((s,x)=>s+tl(x.credit,x.currency),0);return `<tr><td><b>${E(a.bank||'—')}</b>${a.active==='Hayır'?' <span class="pill warn">Pasif</span>':''}</td><td>${E(a.branch||a.code||'—')}</td><td>${E(a.name||'')}</td><td>${E(a.type||'')}</td><td>${E(a.currency||'')}</td><td>${E(a.iban||'—')}</td><td>${fm(t)}</td><td><button class="btn" type="button" data-a="tog" data-i="${i}">${a.active==='Hayır'?'Aktif yap':'Pasif yap'}</button> <button class="btn danger" type="button" data-a="del" data-i="${i}">Sil</button></td></tr>`}).join('')||'<tr><td colspan="8" class="empty">Henüz banka hesabı yok. Yukarıdan banka ve şube bilgilerini girerek hesap ekleyin.</td></tr>'}</tbody></table></div></div>`}
 function tSup(){const L=cfg().sup;return `${notice()}<div class="panel"><div class="head"><h2>Firma / şahıs cari tanımı</h2><span class="hint">Bakım, boya, parça, işçilik gibi ödeme yaptığınız / borçlandığınız taraflar</span></div>
 <form id="fSup"><div class="formgrid"><div class="field"><label>Tür</label><select name="kind">${opt(['Kurumsal firma','Şahıs'])}</select></div>${I('Ünvan / Ad Soyad *','name','text','required')}<div class="field"><label>Hizmet türü</label><select name="cat">${opt(['Bakım','Boya','Parça','İşçilik','Lastik','Sigorta','Diğer'])}</select></div>${I('TC / Vergi no','no')}${I('Vergi dairesi','office')}${I('Telefon','phone')}${I('IBAN','iban')}<div class="field" style="grid-column:1/-1"><label>Adres</label><input name="address"></div></div><div class="actions"><button class="btn primary">Cariyi kaydet</button></div></form></div>
 <div class="panel"><div class="tablewrap"><table><thead><tr><th>ÜNVAN</th><th>TÜR</th><th>HİZMET</th><th>TC/VERGİ</th><th>TELEFON</th><th>BORCUMUZ</th><th></th></tr></thead><tbody>${L.map(s=>`<tr><td><b>${E(s.name)}</b></td><td>${E(s.kind)}</td><td>${E(s.cat)}</td><td>${E(s.no||'')}</td><td>${E(s.phone||'')}</td><td><b>${fm(supBal(s.id))}</b></td><td><button class="btn primary" data-a="smov" data-id="${s.id}">Hareketler</button> <button class="btn danger" data-a="sdel" data-id="${s.id}">Sil</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">Henüz firma / şahıs cari tanımlanmadı.</td></tr>'}</tbody></table></div></div>`}
@@ -7775,8 +7775,8 @@ document.addEventListener('submit',e=>{const f=$('incomeForm');if(e.target!==f||
 /* Toplam gelire tahsilatlar (kiralama, cari, kasa) dahil + Kasa'da tüm tahsilatlar */
 (function(){try{
 const $=id=>document.getElementById(id),live=x=>x.status!=='İptal'&&!x.cancelledAt;
-window.__colls=()=>db.ledger.filter(x=>live(x)&&Number(x.credit)>0&&!x.refundOf&&x.method!=='İskonto'&&(x.cashboxReceipt===true||x.kind==='Tahsilat'||x.kind==='Kiralama tahsilatı'));
-window.__refs=()=>db.ledger.filter(x=>live(x)&&x.kind==='Tahsilat İadesi');
+window.__colls=()=>db.ledger.filter(x=>live(x)&&!x.invoiceOnly&&Number(x.credit)>0&&!x.refundOf&&x.method!=='İskonto'&&(x.cashboxReceipt===true||x.kind==='Tahsilat'||x.kind==='Kiralama tahsilatı'));
+window.__refs=()=>db.ledger.filter(x=>live(x)&&!x.invoiceOnly&&x.kind==='Tahsilat İadesi');
 const ok=x=>!x.cheque||x.cheque.status==='Tahsil edildi'||x.cheque.status==='Ciro edildi';
 window.__gelirTot=(pr)=>{const P=pr||(()=>true);const C=window.__colls().filter(ok).filter(x=>P(x.date)),R=window.__refs().filter(x=>P(x.date)),lk=new Set();
  C.forEach(x=>{if(x.stockMovId)lk.add('s'+x.stockMovId);if(x.saleId)lk.add('v'+x.saleId)});
@@ -7840,7 +7840,7 @@ function openKd(lab,inCs){
  const today=new Date();today.setMinutes(today.getMinutes()-today.getTimezoneOffset());const iso=today.toISOString().slice(0,10);
  let base,flt,per;const ph=inCs?'privacy-hidden':'';
  if(lab==='Portföydeki çekler'){base=db.ledger.filter(x=>live(x)&&x.cheque&&x.cheque.status==='Portföyde'&&Number(x.credit)>0);flt=()=>true;per='all'}
- else if(inCs){base=db.ledger.filter(x=>live(x)&&x.cashboxReceipt===true&&Number(x.credit)>0);flt=lab==='TOPLAM'?()=>true:x=>(x.method||'Diğer')===lab;per='month'}
+ else if(inCs){base=db.ledger.filter(x=>live(x)&&!x.invoiceOnly&&x.cashboxReceipt===true&&Number(x.credit)>0);flt=lab==='TOPLAM'?()=>true:x=>(x.method||'Diğer')===lab;per='month'}
  else if(['Toplam tahsilat','Nakit','Kart / Mail Order','Havale','Diğer'].includes(lab)){base=(window.__colls?window.__colls():[]).filter(okCh);flt=lab==='Toplam tahsilat'?()=>true:x=>ofMethod(lab,x);per='all'}
  else return;
  let m=$('kdModal');if(m)m.remove();
@@ -8605,8 +8605,9 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     const outA=a=>a.reduce((s,x)=>s+tl(x.amount,x.currency),0);
     const kanal=f=>inA(recv.filter(x=>f(x.method||'')))-rfA(rfs.filter(x=>f(x.method||'')));
     const tin=inA(recv)-rfA(rfs), tout=outA(pays);
-    const incA=t=>db.income.filter(x=>x.type===t&&!iptal(x)&&uygun(x.date)&&!(t==='Gelir'&&window.rcIsDupGelir(x))).reduce((q,x)=>q+tl(x.amount,x.currency),0);
-    const dupN=db.income.filter(x=>x.type==='Gelir'&&!iptal(x)&&uygun(x.date)&&window.rcIsDupGelir(x)).length;
+    const bagli=x=>!!(x.ledgerRef||x.tahsilatLink);
+    const incA=t=>db.income.filter(x=>x.type===t&&!iptal(x)&&uygun(x.date)&&!(t==='Gelir'&&bagli(x))&&!(t==='Gelir'&&window.rcIsDupGelir(x))).reduce((q,x)=>q+tl(x.amount,x.currency),0);
+    const dupN=db.income.filter(x=>x.type==='Gelir'&&!iptal(x)&&!bagli(x)&&uygun(x.date)&&window.rcIsDupGelir(x)).length;
     const gelir=tin+incA('Gelir'), gider=tout;
     return {
       gelir, gider, dupN, tin, nakit:kanal(m=>m==='Nakit'), kart:kanal(m=>m==='Kredi kartı'||m==='Mail Order'),
@@ -8669,8 +8670,12 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
       const rows=recv.filter(x=>f(x.method||'')).sort(desc).map(x=>
         `<tr><td>${trD(x.date)}</td><td>${esc(cariAd(x.code))}</td><td>${esc(x.method||'—')}</td><td>${esc(x.bankAccount||'—')}</td><td><b>${money(tl(x.credit,x.currency))}</b></td></tr>`).join('');
       const iade=rfs.filter(x=>f(x.method||'')).reduce((s,x)=>s+tl(x.debit,x.currency),0);
+      const ek=secim==='tin'?db.income.filter(x=>x.type==='Gelir'&&!iptal(x)&&uygun(x.date)&&!x.ledgerRef&&!x.tahsilatLink&&!window.rcIsDupGelir(x)).sort(desc):[];
+      const ekTop=ek.reduce((s,x)=>s+tl(x.amount,x.currency),0),tah=inA(recv.filter(x=>f(x.method||'')));
+      const ekRows=ek.map(x=>`<tr><td>${trD(x.date)}</td><td>${esc(x.description||x.category||'Gelir kaydı')}</td><td>${esc(x.method||'—')}</td><td>${esc(x.bankAccount||'—')}</td><td><b>${money(tl(x.amount,x.currency))}</b></td></tr>`).join('');
       html=tabloH(['TARİH','CARİ','YÖNTEM','BANKA / POS','TUTAR'],rows,'Bu dönemde tahsilat yok.')
-        +`<div class="hint" style="margin-top:6px">Toplam: <b>${money(inA(recv.filter(x=>f(x.method||''))))}</b>${iade?` · İade düşülmemiş: ${money(iade)}`:''}</div>`;
+        +(ek.length?'<h3>Gelir kayıtları</h3>'+tabloH(['TARİH','AÇIKLAMA','YÖNTEM','BANKA / POS','TUTAR'],ekRows):'')
+        +`<div class="hint" style="margin-top:6px">Tahsilat: <b>${money(tah)}</b>${secim==='tin'?` · Gelir kaydı: <b>${money(ekTop)}</b>`:''}${iade?` · İade: <b>−${money(iade)}</b>`:''} · Toplam: <b>${money(tah+ekTop-iade)}</b></div>`;
     } else if(secim==='net'){
       const ent=[
         ...recv.map(x=>({d:x.date,t:'Gelir',c:cariAd(x.code),a:x.description||'',m:x.method||'—',v:tl(x.credit,x.currency)})),
@@ -12972,7 +12977,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v113 · 29.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v115 · 29.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13448,7 +13453,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v113',D='29.12.2026';
+  var V='v115',D='29.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
