@@ -5108,6 +5108,7 @@ function list(){const q=tr($('fhQ').value).trim(),qd=dg(q),words=q.split(/\s+/).
       <button type="button" class="btn" id="dkDoc">Word</button>
      </div></div>`;
   }
+  window.tabBakiye=tabBakiye;
   document.addEventListener('click',e=>{
     const b=e.target.closest&&e.target.closest('#dkOnizle,#dkPdf,#dkXls,#dkDoc');
     if(!b)return;
@@ -6110,7 +6111,7 @@ function tabData(){const iss=[],dup=(arr,f,l)=>{const m={};arr.forEach(x=>{const
  db.vehicles.forEach(v=>{if(v.plate&&!/^\d{2}\s?[A-Z]{1,3}\s?\d{2,4}$/i.test(v.plate.trim()))iss.push(['Plaka biçimi şüpheli',v.plate,''])});
  return `<div class="actions"><button type="button" class="btn primary" data-mg="backup">⬇ Yedek indir</button><span class="hint">Geri yükleme için sayfadaki mevcut yedek çubuğunu kullanın.</span></div><div class="panel"><h3>Veri kontrolü: ${iss.length?iss.length+' sorun':'sorun bulunmadı ✓'}</h3>${iss.length?tb(['SORUN','DEĞER','KAYIT'],iss.map(i=>`<tr><td><b>${E(i[0])}</b></td><td>${E(i[1])}</td><td>${E(i[2])}</td></tr>`)):''}</div>`}
 const TABS=[['rep','📊 Raporlar'],['bakiye','🧾 Bakiye dökümleri'],['fine','🚦 Ceza / HGS'],['msg','💬 Toplu mesaj'],['audit','🕘 Denetim kaydı'],['data','🛡 Veri kontrolü']];
-function mgr(){const h=$('mgBody');if(!h)return;const f={rep:tabRep,bakiye:tabBakiye,fine:tabFine,msg:tabMsg,audit:tabAudit,data:tabData}[G.tab];
+function mgr(){const h=$('mgBody');if(!h)return;const f={rep:tabRep,bakiye:window.tabBakiye,fine:tabFine,msg:tabMsg,audit:tabAudit,data:tabData}[G.tab];
  const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#mgFine')&&G.tab==='fine')return;
  $('mgTabs').innerHTML=TABS.map(t=>`<button type="button" class="btn ${G.tab===t[0]?'primary':''}" data-mg="tab" data-t="${t[0]}">${t[1]}</button>`).join('');h.innerHTML=f();
  const fo=$('mgFine');if(fo)fo.onsubmit=e=>{e.preventDefault();const x=Object.fromEntries(new FormData(fo)),a=Number(x.amount);if(!(a>0))return alert('Geçersiz tutar.');
@@ -12969,7 +12970,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v110 · 29.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v111 · 29.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13445,7 +13446,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v110',D='29.12.2026';
+  var V='v111',D='29.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
