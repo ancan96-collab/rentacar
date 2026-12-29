@@ -5037,6 +5037,94 @@ function list(){const q=tr($('fhQ').value).trim(),qd=dg(q),words=q.split(/\s+/).
  return db.customers.filter(c=>{if(!q)return true;
   const txt=tr([c.name,c.code,c.taxNo,c.tcNo,c.invoiceName,c.notes,c.phone].join(' '));
   return words.every(w=>txt.includes(w))||(qd.length>=3&&dg(c.phone).includes(qd))}).sort((a,b)=>(a.name||'').localeCompare(b.name||'','tr'))}
+
+  /* ---- v109: Avukat bakiyesi ve bakiye dökümü ---- */
+  function canli(x){return !!x&&x.status!=='İptal'&&x.status!=='Silindi'&&!x.cancelledAt}
+  function bugunStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  // Avukattaki bakiye = takip tutarı − avukata verilme tarihinden sonra (t'ye kadar) alınan tahsilatlar
+  function avBal(c,t){
+    const L=c&&c.legal; if(!L||!L.active)return 0;
+    const from=String(L.date||'');
+    const tah=db.ledger.filter(x=>canli(x)&&x.code===c.code&&x.kind==='Tahsilat'&&Number(x.credit)>0&&String(x.date)>=from&&(!t||String(x.date)<=t)).reduce((s,x)=>s+tl(x.credit,x.currency),0);
+    return Math.max(0,(Number(L.amount)||0)-tah);
+  }
+  // Cari bakiye (faturalı hariç), t tarihine kadar
+  function cariBal(c,t){
+    return db.ledger.filter(x=>canli(x)&&x.code===c.code&&!x.invoiceOnly&&(!t||String(x.date)<=t)).reduce((s,x)=>s+tl(x.debit,x.currency)-tl(x.credit,x.currency),0);
+  }
+  function dokumSatirlari(tur,tip,mus,t,sifir){
+    const bugunMu=t===bugunStr();
+    const terimler=mus.map(m=>m.trim()).filter(Boolean);
+    const satirlar=db.customers.filter(c=>{
+      if(tip!=='Tümü'&&c.type!==tip)return false;
+      if(terimler.length&&!terimler.some(m=>String(c.code).toUpperCase()===m.toUpperCase()||String(c.name||'').toLocaleLowerCase('tr-TR').includes(m.toLocaleLowerCase('tr-TR'))))return false;
+      if(tur==='Avukat')return !!(c.legal&&c.legal.active);
+      return true;
+    }).map(c=>{
+      const base={kod:c.code,ad:c.name||'',tip:c.type||''};
+      if(tur==='Avukat')return {...base,takip:Number(c.legal.amount)||0,bakiye:avBal(c,bugunMu?null:t)};
+      if(tur==='Faturalı')return {...base,bakiye:Math.max(0,invoiceFirmBal(c))};
+      return {...base,bakiye:bugunMu?bal(c):cariBal(c,t)};
+    }).filter(r=>sifir||Math.abs(r.bakiye)>=0.005);
+    return satirlar.sort((a,b)=>b.bakiye-a.bakiye);
+  }
+  function dokumTablo(tur,rows){
+    const avukat=tur==='Avukat';
+    const bas=avukat?['Kod','Ad','Tür','Takip tutarı','Avukatta bakiye']:['Kod','Ad','Tür',tur==='Faturalı'?'Faturalı bakiye':'Cari bakiye'];
+    const top=rows.reduce((s,r)=>s+r.bakiye,0);
+    const topTakip=rows.reduce((s,r)=>s+(r.takip||0),0);
+    const govde=rows.map(r=>avukat
+      ?`<tr><td>${E(r.kod)}</td><td>${E(r.ad)}</td><td>${E(r.tip)}</td><td style="text-align:right">${fm(r.takip)}</td><td style="text-align:right"><b>${fm(r.bakiye)}</b></td></tr>`
+      :`<tr><td>${E(r.kod)}</td><td>${E(r.ad)}</td><td>${E(r.tip)}</td><td style="text-align:right"><b>${fm(r.bakiye)}</b></td></tr>`).join('');
+    const altToplam=avukat
+      ?`<tr><th colspan="3">TOPLAM</th><th style="text-align:right">${fm(topTakip)}</th><th style="text-align:right">${fm(top)}</th></tr>`
+      :`<tr><th colspan="3">TOPLAM</th><th style="text-align:right">${fm(top)}</th></tr>`;
+    return {bas,html:`<table class="cx-tb"><thead><tr>${bas.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${govde||'<tr><td colspan="5" class="hint">Kayıt yok</td></tr>'}</tbody><tfoot>${altToplam}</tfoot></table>`,top};
+  }
+  function dokumDosya(tur,t,tablo){
+    return `<html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;font-size:12px}h2{margin:0 0 4px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #888;padding:4px 6px}th{background:#eef2f7}</style></head><body><h2>Cari Bakiye Dökümü — ${tur}</h2><p>Bakiye tarihi: ${t}</p>${tablo}</body></html>`;
+  }
+  function dokumIndir(ad,mime,icerik){
+    const b=new Blob(['\ufeff'+icerik],{type:mime});
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=ad;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  }
+  let dkSon=null;
+  (function dokumPanelKur(){
+    const fb=$('fhBar'); if(!fb||$('dkAc'))return;
+    const ac=document.createElement('button');ac.type='button';ac.className='btn';ac.id='dkAc';ac.textContent='📄 Bakiye dökümü';fb.appendChild(ac);
+    const pn=document.createElement('div');pn.id='dkPanel';pn.style.cssText='display:none;margin:10px 0;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#fff';
+    pn.innerHTML=
+      '<div class="toolbar" style="gap:8px;flex-wrap:wrap">'
+     +'<label>Döküm türü <select id="dkTur"><option>Cari</option><option>Faturalı</option><option>Avukat</option></select></label>'
+     +'<label>Müşteri tipi <select id="dkTip"><option>Tümü</option><option>Bireysel</option><option>Kurumsal</option></select></label>'
+     +'<label>Müşteri (no ya da ad, virgülle) <input id="dkMus" placeholder="M0001, M0015 ya da ad"></label>'
+     +'<label>Bakiye tarihi <input type="date" id="dkTar"></label>'
+     +'<label><input type="checkbox" id="dkSif"> Sıfır bakiyeler</label>'
+     +'<button type="button" class="btn primary" id="dkOnizle">Listele</button>'
+     +'</div><div id="dkNot" class="hint" style="margin:6px 0"></div><div id="dkSonuc"></div>'
+     +'<div class="toolbar" id="dkExport" style="display:none;gap:8px;margin-top:8px">'
+     +'<button type="button" class="btn" id="dkPdf">PDF</button>'
+     +'<button type="button" class="btn" id="dkXls">Excel</button>'
+     +'<button type="button" class="btn" id="dkDoc">Word</button></div>';
+    fb.after(pn);
+    $('dkTar').value=bugunStr();
+    ac.onclick=()=>{pn.style.display=pn.style.display==='none'?'block':'none'};
+    $('dkOnizle').onclick=()=>{
+      const tur=$('dkTur').value, tip=$('dkTip').value, t=$('dkTar').value||bugunStr(), sif=$('dkSif').checked;
+      const mus=$('dkMus').value.split(',');
+      const rows=dokumSatirlari(tur,tip,mus,t,sif);
+      const tb=dokumTablo(tur,rows);
+      $('dkSonuc').innerHTML=tb.html;
+      $('dkNot').textContent=(t===bugunStr()?'':'Not: Geçmiş tarihte faturalı bakiye bugünkü değerdir. ')+(tur==='Avukat'?'Avukat bakiyesi: takip tutarı eksi avukata verilme tarihinden sonra alınan tahsilatlar.':'');
+      dkSon={tur,t,tablo:tb.html};
+      $('dkExport').style.display=rows.length?'flex':'none';
+    };
+    $('dkPdf').onclick=()=>{if(!dkSon)return;const w=window.open('','_blank');w.document.write(dokumDosya(dkSon.tur,dkSon.t,dkSon.tablo));w.document.close();setTimeout(()=>w.print(),300)};
+    $('dkXls').onclick=()=>{if(!dkSon)return;dokumIndir(`cari_bakiye_${dkSon.tur}_${dkSon.t}.xls`,'application/vnd.ms-excel',dokumDosya(dkSon.tur,dkSon.t,dkSon.tablo))};
+    $('dkDoc').onclick=()=>{if(!dkSon)return;dokumIndir(`cari_bakiye_${dkSon.tur}_${dkSon.t}.doc`,'application/msword',dokumDosya(dkSon.tur,dkSon.t,dkSon.tablo))};
+  })();
+
 function book(){if(!$('bookBody'))return;const all=list(),letters=[...new Set(all.map(first))],rows=all.filter(c=>!L||first(c)===L);let cur='';
  if(L&&!letters.includes(L))L='';
  $('fhCount').textContent=db.customers.length?`${rows.length} / ${db.customers.length} kayıt`:'Cari kayıtları yükleniyor…';
@@ -5044,7 +5132,7 @@ function book(){if(!$('bookBody'))return;const all=list(),letters=[...new Set(al
  $('bookBody').innerHTML=rows.length?`<div class="fh-grid">${rows.map(c=>{let g='';const f=first(c);if(f!==cur){cur=f;g=`<div class="fh-letter">${E(f)}</div>`}
  const w=wa(c.phone),lg=c.legal&&c.legal.active,b=bal(c);
  const cls=b>0.004?'debt':b<-0.004?'cred':'zero',cariTxt=`Cari bakiye ${fm(b)}`;
- const avTxt=lg?`Avukat ${fm(b)}`:'',fatTxt=`Faturalı ${fm(Math.max(0,invoiceFirmBal(c)))}`;
+ const avTxt=lg?`Avukat ${fm(avBal(c,null))}`:'',fatTxt=`Faturalı ${fm(Math.max(0,invoiceFirmBal(c)))}`;
  const bals=`<span class="fh-bals"><span class="fh-bal ${cls}">${cariTxt}</span><span class="fh-bal fat">${fatTxt}</span>${lg?`<span class="fh-bal av">${avTxt}</span>`:''}</span>`;
  return g+`<div class="fh-card"><div class="fh-top"><div class="fh-av">${E(f)}</div><div class="fh-info"><b class="fh-name" title="${E(c.name||'')}">${E(c.name||'—')}</b><div class="fh-sub"><span class="fh-code">${E(c.code)}</span>${lg?'<span class="pill warn">⚖ Avukatta</span>':''}</div></div></div>
  <div class="fh-phone">${c.phone?'☎ '+E(c.phone):'<span class="hint">Telefon kayıtlı değil</span>'}</div>
@@ -12882,7 +12970,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v108 · 28.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v109 · 29.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13358,7 +13446,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v108',D='28.12.2026';
+  var V='v109',D='29.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
