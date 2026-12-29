@@ -4659,7 +4659,7 @@ function newEntry(code,kind,openInv,preDebt){
  const dTot=dOpen.reduce((s,d)=>s+d.rem,0);
  const dbHtml=(debit||openInv)?'':`<div class="field" style="grid-column:1/-1"><input type="hidden" name="dbMode" value="0"><button type="button" class="btn" id="cxDbBtn">📌 Belirli borca bağla</button><div class="hint" style="margin-top:6px">Bağlamazsanız tahsilat, vadesi en eski açık borçtan başlayarak otomatik sayılır. Açık borç: <b>${fm(dTot)}</b></div></div><div id="cxDbPanel" class="hidden" style="grid-column:1/-1">${dOpen.length?`<div style="border:1px solid #dce6ef;border-radius:10px;padding:10px;background:#f8fbff"><b>Hangi borca sayılsın?</b><div class="tablewrap" style="margin-top:8px"><table class="cx-tb"><thead><tr><th>VADE</th><th>AÇIKLAMA</th><th>KALAN</th><th>BU TAHSİLATTAN (TL)</th></tr></thead><tbody>${dOpen.map((d,i)=>`<tr><td>${td(d.due)}</td><td>${E(d.x.description||d.x.kind||'—')}</td><td>${fm(d.rem)}</td><td><input name="dal_${i}" class="cx-dal" type="number" min="0" max="${d.rem.toFixed(2)}" step="0.01" style="width:130px"></td></tr>`).join('')}</tbody></table></div><div class="toolbar" style="margin:8px 0;gap:6px"><button type="button" class="btn cx-b" id="cxDbAuto">Eskiden yeniye otomatik dağıt</button><button type="button" class="btn cx-b" id="cxDbClr">Temizle</button></div><div class="hint" id="cxDbSum"></div></div>`:`<div class="hint" style="padding:8px 10px;background:#fff7e0;border-radius:8px">Bu cariye ait açık borç yok.</div>`}</div>`;
  const invHtml=debit?'':`<div class="field" style="grid-column:1/-1"><input type="hidden" name="invMode" value="0">${openInv?'<div class="pill warn">Yalnız faturalı alacaktan tahsilat — cari bakiyeye ve kasaya işlenmez</div>':'<button type="button" class="btn" id="cxInvBtn">🧾 Faturalı bakiyeden de düş</button>'}<div class="hint" style="margin-top:6px">${openInv?'Tahsilatın tamamı açık faturalara dağıtılmalıdır. Cari bakiye ve kasa toplamı değişmez.':'Normal tahsilat cari bakiyeden düşer; faturaya ayrılan kısım yalnız faturalı bakiyeden düşer; cariye ve kasaya işlenmez.'} Faturalı bakiye: <b>${fm(totRem)}</b></div></div><div id="cxInvPanel" class="hidden" style="grid-column:1/-1">${invs.length?`<div style="border:1px solid #dce6ef;border-radius:10px;padding:10px;background:#f8fbff"><b>Faturadan ne kadar tahsilat olacak?</b><div class="tablewrap" style="margin-top:8px"><table class="cx-tb"><thead><tr><th>TARİH</th><th>FATURA NO</th><th>KALAN</th><th>TAHSİL EDİLECEK (TL)</th></tr></thead><tbody>${invs.map((o,i)=>`<tr><td>${td(o.v.date)}</td><td>${E(o.v.invoiceNo||'—')}</td><td>${fm(o.rem)}</td><td><input name="alloc_${i}" class="cx-alloc" type="number" min="0" max="${o.rem.toFixed(2)}" step="0.01" style="width:130px"></td></tr>`).join('')}</tbody></table></div><div class="toolbar" style="margin:8px 0;gap:6px"><button type="button" class="btn cx-b" id="cxInvAuto">Eskiden yeniye otomatik dağıt</button><button type="button" class="btn cx-b" id="cxInvClr">Temizle</button></div><div class="hint" id="cxInvSum"></div></div>`:`<div class="hint" style="padding:8px 10px;background:#fff7e0;border-radius:8px">Bu cariye ait açık faturalı bakiye yok. Önce cari kartındaki “Faturalı bakiye” sekmesinden faturalı borç ekleyin.</div>`}</div>`;
- dlg(debit?'Cari borçlandırma':'Yeni tahsilat',
+ dlg(debit?'Cari borçlandırma':openInv?'Faturalı alacak tahsilatı':'Yeni tahsilat',
  F('İşlem tarihi','date',today(),'date','required')+
  F('Tutar','amount','','number','min="0.01" step="0.01" required')+
  SEL('Para birimi','currency',CUR,'TRY')+
@@ -4735,7 +4735,7 @@ function newEntry(code,kind,openInv,preDebt){
    const au=$('cxInvAuto'),cl=$('cxInvClr');
    if(au)au.onclick=()=>{manual=false;auto()};
    if(cl)cl.onclick=()=>{inputs().forEach(i=>i.value='');manual=true;upd()};
-   if(openInv){setOn(true);if(btn){btn.disabled=true;btn.textContent='🧾 Yalnız faturalı alacaktan tahsilat';}}
+   if(openInv){setOn(true);const gizle=el=>{const k=el&&el.closest('.field');if(k)k.style.display='none'};gizle(btn);gizle(F_.elements.plateOn);gizle(F_.elements.discount);if(!F_.elements.description.value)F_.elements.description.value='Faturalı tahsilat';}
   }
  }
 }
@@ -12977,7 +12977,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v115 · 29.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v116 · 29.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13453,7 +13453,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v115',D='29.12.2026';
+  var V='v116',D='29.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
