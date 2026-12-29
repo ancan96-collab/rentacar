@@ -7688,14 +7688,14 @@ const $=id=>document.getElementById(id),live=x=>x.status!=='İptal'&&!x.cancelle
 window.__colls=()=>db.ledger.filter(x=>live(x)&&Number(x.credit)>0&&!x.refundOf&&x.method!=='İskonto'&&(x.cashboxReceipt===true||x.kind==='Tahsilat'||x.kind==='Kiralama tahsilatı'));
 window.__refs=()=>db.ledger.filter(x=>live(x)&&x.kind==='Tahsilat İadesi');
 const ok=x=>!x.cheque||x.cheque.status==='Tahsil edildi'||x.cheque.status==='Ciro edildi';
-window.__gelirTot=()=>{const C=window.__colls().filter(ok),R=window.__refs(),lk=new Set();
+window.__gelirTot=(pr)=>{const P=pr||(()=>true);const C=window.__colls().filter(ok).filter(x=>P(x.date)),R=window.__refs().filter(x=>P(x.date)),lk=new Set();
  C.forEach(x=>{if(x.stockMovId)lk.add('s'+x.stockMovId);if(x.saleId)lk.add('v'+x.saleId)});
- const I=db.income.filter(x=>live(x)&&x.type==='Gelir'&&!x.ledgerRef&&!((x.stockMovId||x.saleId)&&(x.method==='Cari borçlandırma'||lk.has(x.stockMovId?'s'+x.stockMovId:'v'+x.saleId))));
+ const I=db.income.filter(x=>live(x)&&x.type==='Gelir'&&P(x.date)&&!x.ledgerRef&&!((x.stockMovId||x.saleId)&&(x.method==='Cari borçlandırma'||lk.has(x.stockMovId?'s'+x.stockMovId:'v'+x.saleId))));
  const inc=I.reduce((a,x)=>a+tl(x.amount,x.currency),0),col=C.reduce((a,x)=>a+tl(Number(x.credit||0)-(window.allocSum?window.allocSum(x):Number(x.plateAmount||0)),x.currency),0),ref=R.reduce((a,x)=>a+tl(x.debit,x.currency),0);
  return {inc,col,ref,C,n:C.length,total:inc+col-ref}};
 const r0=window.render;
-window.render=function(){const v=r0.apply(this,arguments);try{const g=window.__gelirTot(),ie=db.income.filter(x=>live(x)&&x.type==='Gider').reduce((a,x)=>a+tl(x.amount,x.currency),0),set=(i,t)=>{const e=$(i);if(e)e.textContent=t};
- set('statIncome',money(g.total));set('statNet',money(g.total-ie));set('finIncome',money(g.total));set('finNet',money(g.total-ie));
+window.render=function(){const v=r0.apply(this,arguments);try{const kp=window.__kpUygun||(()=>true),gs=!!(window.__kpGoster&&window.__kpGoster()),g=window.__gelirTot(kp),ie=db.income.filter(x=>live(x)&&x.type==='Gider'&&kp(x.date)).reduce((a,x)=>a+tl(x.amount,x.currency),0),fm=x=>gs?money(x):'—',set=(i,t)=>{const e=$(i);if(e)e.textContent=t};
+ set('statIncome',fm(g.total));set('statNet',fm(g.total-ie));set('finIncome',fm(g.total));set('finNet',fm(g.total-ie));set('statExpense',fm(ie));set('finExpense',fm(ie));
  const tip='Gelir kayıtları '+money(g.inc)+' + tahsilatlar '+money(g.col-g.ref);['statIncome','finIncome'].forEach(i=>{const e=$(i);if(e)e.title=tip});
  const fr=$('financeRows');if(fr&&!fr.querySelector('[data-tah]'))fr.insertAdjacentHTML('afterbegin',`<tr data-tah="1"><td><b>🧾 Tahsilatlar</b> <span class="hint">(kiralama, cari ve kasa)</span></td><td>${money(g.col-g.ref)}</td><td>—</td><td>${money(g.col-g.ref)}</td><td>${g.n}</td></tr>`)
 }catch(e){console.error('Gelir/tahsilat:',e)}return v};
@@ -8487,6 +8487,8 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
       &&(!per.bas||s>=per.bas)
       &&(!per.bit||s<=per.bit);
   }
+  window.__kpUygun=uygun;
+  window.__kpGoster=()=>!!(per.m||per.y||per.bas||per.bit);
 
   function kaynaklar(){
     const recv=(window.__colls?window.__colls():db.ledger.filter(x=>x.cashboxReceipt===true)).filter(x=>!x.cheque||x.cheque.status==='Tahsil edildi');
@@ -8697,6 +8699,36 @@ const ser=f.elements.registrationSerial;if(ser)ser.addEventListener('input',()=>
     }
   });
 
+  (function(){
+    const sec=document.getElementById('finance');
+    if(!sec)return;
+    const bar=document.createElement('div');
+    bar.id='finBar';
+    bar.className='toolbar';
+    bar.style.cssText='gap:8px;flex-wrap:wrap;margin:8px 0';
+    bar.innerHTML=
+      '<select id="finAy"><option value="">Ay: Tümü</option>'+AYLAR.map((a,i)=>'<option value="'+String(i+1).padStart(2,'0')+'">'+a+'</option>').join('')+'</select>'
+     +'<select id="finYil"><option value="">Yıl: Tümü</option>'+yillar().map(y=>'<option value="'+y+'">'+y+'</option>').join('')+'</select>'
+     +'<label>Başlangıç <input type="date" id="finBas"></label>'
+     +'<label>Bitiş <input type="date" id="finBit"></label>'
+     +'<button type="button" class="btn" id="finTemiz">Aralığı temizle</button>';
+    const cards=sec.querySelector('.cards');
+    if(cards)cards.before(bar);else sec.appendChild(bar);
+    const sync=()=>{$$('finAy').value=per.m||'';$$('finYil').value=per.y||'';$$('finBas').value=per.bas||'';$$('finBit').value=per.bit||''};
+    const yenile=()=>{sync();if(window.render)window.render()};
+    const sirala=()=>{if(per.bas&&per.bit&&per.bas>per.bit){const x=per.bas;per.bas=per.bit;per.bit=x}};
+    $$('finAy').addEventListener('change',e=>{per.m=e.target.value;yenile()});
+    $$('finYil').addEventListener('change',e=>{per.y=e.target.value;yenile()});
+    $$('finBas').addEventListener('change',e=>{per.bas=e.target.value;sirala();yenile()});
+    $$('finBit').addEventListener('change',e=>{per.bit=e.target.value;sirala();yenile()});
+    $$('finTemiz').addEventListener('click',()=>{per.m='';per.y='';per.bas='';per.bit='';secim=null;yenile()});
+    new MutationObserver(()=>{
+      if(sec.classList.contains('active')){sync();return}
+      if(!(per.m||per.y||per.bas||per.bit))return;
+      per.m='';per.y='';per.bas='';per.bit='';sync();
+      if(window.render)window.render();
+    }).observe(sec,{attributes:true,attributeFilter:['class','style']});
+  })();
   (function(){
     const sec=document.getElementById('cashbox');
     if(!sec)return;
@@ -12849,7 +12881,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v103 · 28.12.2026</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v104 · 28.12.2026</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13325,7 +13357,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v103',D='28.12.2026';
+  var V='v104',D='28.12.2026';
   function put(){
     document.querySelectorAll('.app-ver').forEach(function(e){e.remove()});
     document.querySelectorAll('body *').forEach(function(e){if(e.id==='kgAppVer'||e.children.length)return;if(/^\s*v\d+\s*[·•-]\s*\d{2}\.\d{2}\.\d{4}\s*$/i.test(e.textContent||''))e.style.display='none'});
