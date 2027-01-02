@@ -2156,7 +2156,7 @@ function save(k){
       }));
       saveQueues[k]=q;
       q.then(done);
-    },150);
+    },400);
   });
   saveWaiters[k]=p;
   return p;
@@ -14962,6 +14962,68 @@ html.kg-dark .rc-isk td{background:#2a2412}
   },true);
   setInterval(decorate,1500);
   setTimeout(decorate,600);
+})();
+</script>
+
+<script id="rc-speed-1">
+/* Veri girişi hızlandırma: plaka/TC otomatik doldurma, Ctrl+Enter ile kaydet, yinelenen kayıt uyarısı.
+   Mevcut alanları ezmez: yalnızca boş alanları doldurur. */
+(function () {
+  function toast(msg) {
+    var el = document.getElementById('rcSpeedToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'rcSpeedToast';
+      el.style.cssText = 'position:fixed;bottom:18px;right:18px;z-index:2147483646;max-width:360px;padding:10px 14px;border-radius:10px;font:600 13px system-ui,sans-serif;color:#fff;background:#0f172a;box-shadow:0 6px 20px rgba(0,0,0,.2);display:none';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(window.__rcSpeedT);
+    window.__rcSpeedT = setTimeout(function () { el.style.display = 'none'; }, 4000);
+  }
+  function normPlate(x) { return String(x || '').replace(/\s+/g, '').toUpperCase(); }
+  function normTc(x) { return String(x || '').replace(/\D/g, ''); }
+  function isEditing() {
+    var t = document.getElementById('customerFormTitle');
+    return !!(t && /düzenle/i.test(t.textContent || ''));
+  }
+
+  /* 1) Plaka girilince kayıtlı araçtan boş alanları doldur */
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (!el || el.name !== 'plate' || !el.form || el.tagName !== 'INPUT') return;
+    var key = normPlate(el.value);
+    if (!key || typeof db === 'undefined' || !db.vehicles) return;
+    var v = db.vehicles.find(function (x) { return x && normPlate(x.plate) === key; });
+    if (!v) return;
+    var filled = 0;
+    ['brand', 'model', 'year', 'fuelType', 'gear', 'engine', 'package'].forEach(function (n) {
+      var f = el.form.elements[n];
+      if (f && !f.value && v[n] !== undefined && v[n] !== null && v[n] !== '') { f.value = v[n]; filled++; }
+    });
+    if (filled) toast('Araç bilgileri kayıtlı karttan dolduruldu (' + filled + ' alan).');
+  });
+
+  /* 2) TC girilince aynı TC'li cari var mı? (yeni kayıtta çift kaydı önler) */
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (!el || el.name !== 'tcNo' || !el.form || el.form.id !== 'customerForm') return;
+    var tc = normTc(el.value);
+    if (tc.length !== 11 || isEditing() || typeof db === 'undefined' || !db.customers) return;
+    var c = db.customers.find(function (x) { return x && normTc(x.tcNo) === tc; });
+    if (c) toast('Bu TC ile kayıtlı cari var: ' + (c.code || '') + ' · ' + (c.name || '') + '. Çift kayıt oluşturmayın.');
+  });
+
+  /* 3) Ctrl+Enter (Mac: Cmd+Enter): bulunduğunuz formu kaydet */
+  document.addEventListener('keydown', function (e) {
+    if (!((e.ctrlKey || e.metaKey) && e.key === 'Enter')) return;
+    var f = e.target && e.target.closest ? e.target.closest('form') : null;
+    if (!f) return;
+    e.preventDefault();
+    if (typeof f.requestSubmit === 'function') f.requestSubmit();
+    else f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+  });
 })();
 </script>
 </body></html>
