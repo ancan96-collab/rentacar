@@ -1,5 +1,22 @@
 <!doctype html>
 <html lang="tr"><head>
+<script id="perf-observer-batch">
+(function(){
+  var Native=window.MutationObserver; if(!Native)return;
+  function Batched(cb){
+    var queue=[],t=null,obs;
+    obs=new Native(function(recs){
+      for(var i=0;i<recs.length;i++)queue.push(recs[i]);
+      if(t)return;
+      t=setTimeout(function(){t=null;var all=queue;queue=[];try{cb(all,obs)}catch(e){console.error(e)}},120);
+    });
+    return obs;
+  }
+  Batched.prototype=Native.prototype;
+  window.MutationObserver=Batched;
+})();
+</script>
+
 <script id="rc-perf-1">
 /* Adım 1: Sekme arka plandayken zamanlayıcı geri çağrılarını atla.
    Görünür sekmede davranış aynı kalır. window.rcTimers ile aktif zamanlayıcı sayısı izlenir. */
@@ -2124,17 +2141,27 @@ function setSync(state,message){const bar=$('syncBar');if(!bar)return;bar.classL
 function save(k){
   db[k].forEach(x=>{if(!x._id)x._id=(window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2));});
   if(!cloudReady){setSync('error','bulut veritabanı bağlantısı hazır değil. Kayıt yapılmadı; bağlantı hazır olunca tekrar deneyin.');return Promise.resolve(false);}
-  const payload=JSON.stringify(db[k]);
-  saveQueues[k]=(saveQueues[k]||Promise.resolve()).then(()=>new Promise((resolve)=>{
-    setSync('busy',k+' kayıtları buluta kaydediliyor…');
-    google.script.run.withSuccessHandler(res=>{
-      if(res&&res.ok){revisions[k]=res.revision;setSync('ok','Tüm değişiklikler buluta kaydedildi. Son kayıt: '+new Date().toLocaleTimeString('tr-TR'));resolve(true);}
-      else if(res&&res.conflict){setSync('error','Bu liste başka bir kullanıcı tarafından değiştirilmiş. Veri kaybını önlemek için Yenile’ye basın.');alert('Eşzamanlı değişiklik algılandı. Başka bir kullanıcı aynı kayıt grubunu değiştirmiş. Lütfen Yenile’ye basıp işlemi tekrar kontrol edin.');resolve(false);}
-      else{setSync('error','Kayıt yapılamadı: '+((res&&res.message)||'Bilinmeyen hata'));resolve(false);}
-    }).withFailureHandler(err=>{setSync('error','Sunucu hatası: '+(err&&err.message?err.message:err));resolve(false);}).saveDataset(k,payload,revisions[k]);
-  }));
-  return saveQueues[k];
+  if(saveWaiters[k])return saveWaiters[k];
+  const p=new Promise(done=>{
+    setTimeout(()=>{
+      delete saveWaiters[k];
+      const payload=JSON.stringify(db[k]);
+      const q=(saveQueues[k]||Promise.resolve()).then(()=>new Promise((resolve)=>{
+        setSync('busy',k+' kayıtları buluta kaydediliyor…');
+        google.script.run.withSuccessHandler(res=>{
+          if(res&&res.ok){revisions[k]=res.revision;setSync('ok','Tüm değişiklikler buluta kaydedildi. Son kayıt: '+new Date().toLocaleTimeString('tr-TR'));resolve(true);}
+          else if(res&&res.conflict){setSync('error','Bu liste başka bir kullanıcı tarafından değiştirilmiş. Veri kaybını önlemek için Yenile’ye basın.');alert('Eşzamanlı değişiklik algılandı. Başka bir kullanıcı aynı kayıt grubunu değiştirmiş. Lütfen Yenile’ye basıp işlemi tekrar kontrol edin.');resolve(false);}
+          else{setSync('error','Kayıt yapılamadı: '+((res&&res.message)||'Bilinmeyen hata'));resolve(false);}
+        }).withFailureHandler(err=>{setSync('error','Sunucu hatası: '+(err&&err.message?err.message:err));resolve(false);}).saveDataset(k,payload,revisions[k]);
+      }));
+      saveQueues[k]=q;
+      q.then(done);
+    },150);
+  });
+  saveWaiters[k]=p;
+  return p;
 }
+const saveWaiters={};
 function autoBackup(){/* Merkezi veritabanı yedeği bulut tarafında yönetilir. */}
 function applyBootstrap(data){
   keys.forEach(k=>{db[k]=Array.isArray(data.data[k])?data.data[k]:[];revisions[k]=Number(data.revisions[k]||0);});
@@ -13006,7 +13033,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v123 · 02.01.2027</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v125 · 02.01.2027</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13482,7 +13509,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v123',D='02.01.2027';
+  var V='v125',D='02.01.2027';
   document.title='Kirala Go! '+V+' · '+D;
   try{console.info('Kirala Go! sürüm',V,D)}catch(_){}
   function put(){
@@ -14935,6 +14962,47 @@ html.kg-dark .rc-isk td{background:#2a2412}
   },true);
   setInterval(decorate,1500);
   setTimeout(decorate,600);
+})();
+</script>
+<script id="backup-export-v1">
+(function(){
+  'use strict';
+  /* Salt okunur yedek: veriyi değiştirmez, yalnızca JSON olarak indirir. */
+  function exportData(){
+    try{
+      var counts={};
+      keys.forEach(function(k){counts[k]=(db[k]||[]).length});
+      var payload={
+        exportedAt:new Date().toISOString(),
+        appVersion:'v125 · 02.01.2027',
+        counts:counts,
+        revisions:revisions,
+        settings:{rates:rates,lists:lists},
+        data:db
+      };
+      var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+      var a=document.createElement('a');
+      var stamp=new Date().toISOString().slice(0,16).replace(/[:T]/g,'-');
+      a.href=URL.createObjectURL(blob);
+      a.download='kirala-go-yedek-'+stamp+'.json';
+      document.body.appendChild(a);a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
+      var lines=Object.keys(counts).map(function(k){return k+': '+counts[k]}).join('\n');
+      alert('Yedek indirildi.\n\n'+lines+'\n\nBu dosya kişisel veri içerir; güvenli bir yerde saklayın.');
+    }catch(err){
+      alert('Yedek alınamadı: '+(err&&err.message?err.message:err));
+    }
+  }
+  function addButton(){
+    if(document.getElementById('backupExportBtn'))return;
+    var b=document.createElement('button');
+    b.id='backupExportBtn';b.type='button';b.textContent='⬇ Yedek al (JSON)';
+    b.title='Tüm verileri JSON olarak indirir. Veriyi değiştirmez.';
+    b.style.cssText='position:fixed;right:8px;bottom:4px;z-index:9400;font:600 11px system-ui,sans-serif;padding:4px 8px;border:1px solid #cfd8e3;border-radius:6px;background:#fff;color:#1d3554;cursor:pointer';
+    b.addEventListener('click',exportData);
+    document.body.appendChild(b);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addButton);else addButton();
 })();
 </script>
 </body></html>
