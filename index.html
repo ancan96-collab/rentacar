@@ -13033,7 +13033,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v125 · 02.01.2027</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v124 · 02.01.2027</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13509,7 +13509,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v125',D='02.01.2027';
+  var V='v124',D='02.01.2027';
   document.title='Kirala Go! '+V+' · '+D;
   try{console.info('Kirala Go! sürüm',V,D)}catch(_){}
   function put(){
@@ -14964,47 +14964,6 @@ html.kg-dark .rc-isk td{background:#2a2412}
   setTimeout(decorate,600);
 })();
 </script>
-<script id="backup-export-v1">
-(function(){
-  'use strict';
-  /* Salt okunur yedek: veriyi değiştirmez, yalnızca JSON olarak indirir. */
-  function exportData(){
-    try{
-      var counts={};
-      keys.forEach(function(k){counts[k]=(db[k]||[]).length});
-      var payload={
-        exportedAt:new Date().toISOString(),
-        appVersion:'v125 · 02.01.2027',
-        counts:counts,
-        revisions:revisions,
-        settings:{rates:rates,lists:lists},
-        data:db
-      };
-      var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
-      var a=document.createElement('a');
-      var stamp=new Date().toISOString().slice(0,16).replace(/[:T]/g,'-');
-      a.href=URL.createObjectURL(blob);
-      a.download='kirala-go-yedek-'+stamp+'.json';
-      document.body.appendChild(a);a.click();
-      setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
-      var lines=Object.keys(counts).map(function(k){return k+': '+counts[k]}).join('\n');
-      alert('Yedek indirildi.\n\n'+lines+'\n\nBu dosya kişisel veri içerir; güvenli bir yerde saklayın.');
-    }catch(err){
-      alert('Yedek alınamadı: '+(err&&err.message?err.message:err));
-    }
-  }
-  function addButton(){
-    if(document.getElementById('backupExportBtn'))return;
-    var b=document.createElement('button');
-    b.id='backupExportBtn';b.type='button';b.textContent='⬇ Yedek al (JSON)';
-    b.title='Tüm verileri JSON olarak indirir. Veriyi değiştirmez.';
-    b.style.cssText='position:fixed;right:8px;bottom:4px;z-index:9400;font:600 11px system-ui,sans-serif;padding:4px 8px;border:1px solid #cfd8e3;border-radius:6px;background:#fff;color:#1d3554;cursor:pointer';
-    b.addEventListener('click',exportData);
-    document.body.appendChild(b);
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addButton);else addButton();
-})();
-</script>
 </body></html>
 <style id="kg-v82-kabis-css">
 .kg82-kabis-btn{border-color:#b9cce0!important;color:#214e7d!important;background:#f4f8fc!important;font-weight:800!important}
@@ -15111,6 +15070,7 @@ html.kg-dark .rc-isk td{background:#2a2412}
   var started = false;
   var chal = null;          // aktif 2FA isteği (uuid)
   var polling = false;
+  var AUTO_WATCH = false;   // false: olay izleyici kapalı, KABİS işleri yalnızca manuel gönderilir
   var modal = { mode: null, ctx: null };  // mode: 'job' | 'otp'
 
   var ACT = {
@@ -15323,7 +15283,7 @@ html.kg-dark .rc-isk td{background:#2a2412}
   function ready() { return typeof db !== 'undefined' && !!db && typeof cloudReady !== 'undefined' && !!cloudReady; }
 
   function watch() {
-    if (durduruldu() || !token || !ready()) return;
+    if (!AUTO_WATCH || durduruldu() || !token || !ready()) return;
     var V = (db.vehicles || []).filter(function (v) { return v && v.plate; });
     var R = (db.rentals || []).filter(function (r) { return r && r.contract; });
     var snap = loadSnap();
@@ -15482,7 +15442,7 @@ html.kg-dark .rc-isk td{background:#2a2412}
   function start() {
     if (started) return;
     started = true;
-    timers.push(setInterval(watch, 2000));
+    if (AUTO_WATCH) timers.push(setInterval(watch, 2000));
     timers.push(setInterval(loadJobs, 2500));
     loadJobs();
   }
@@ -15494,6 +15454,87 @@ html.kg-dark .rc-isk td{background:#2a2412}
   }
 
   /* ---------- olay bağlama (bir kez) ---------- */
+
+  /* ---------- MANUEL KABİS GÖNDERİMİ (otomatik izleyici kapalı) ---------- */
+  function manualReady() {
+    if (!token) { bildirim('Önce uygulamaya giriş yapın.', 'err'); return false; }
+    if (durduruldu()) { bildirim('KABİS durdurulmuş. Önce "KABİS’i yeniden aç" deyin.', 'err'); return false; }
+    return true;
+  }
+
+  function pickItem(title, items, onOk) {
+    var wrap = document.createElement('div');
+    wrap.className = 'kabis-modal-backdrop open';
+    var opts = items.length
+      ? items.map(function (it, i) { return '<option value="' + i + '">' + esc(it.label) + '</option>'; }).join('')
+      : '<option value="">Kayıt bulunamadı</option>';
+    wrap.innerHTML =
+      '<div class="kabis-modal" style="max-width:440px">' +
+        '<div class="kabis-modal-head"><h3 style="margin:0;font-size:15px">' + esc(title) + '</h3></div>' +
+        '<div style="padding:12px 16px">' +
+          '<select id="kmPickSel" style="width:100%;padding:8px;font-size:13px">' + opts + '</select>' +
+          '<div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">' +
+            '<button type="button" id="kmPickCancel" class="kabis-btn" style="background:#e2e8f0;color:#0f172a">Vazgeç</button>' +
+            '<button type="button" id="kmPickOk" class="kabis-btn" style="background:#16a34a;color:#fff">Kuyruğa ekle</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+    function close() { wrap.remove(); }
+    wrap.addEventListener('click', function (e) { if (e.target === wrap) close(); });
+    wrap.querySelector('#kmPickCancel').onclick = close;
+    wrap.querySelector('#kmPickOk').onclick = function () {
+      var v = wrap.querySelector('#kmPickSel').value;
+      close();
+      if (v !== '' && items[v]) onOk(items[v]);
+    };
+  }
+
+  function vehItems() {
+    return (db.vehicles || []).filter(function (v) { return v && v.plate; }).map(function (v) {
+      return { label: norm(v.plate) + ' · ' + (v.brand || '') + ' ' + (v.model || ''), v: v };
+    });
+  }
+  function rentItems() {
+    return (db.rentals || []).filter(function (r) { return r && r.contract; }).map(function (r) {
+      return { label: r.contract + ' · ' + norm(r.plate) + ' · ' + (r.status || ''), r: r };
+    });
+  }
+
+  function bindManual(id, fn) { var b = document.getElementById(id); if (b) b.onclick = fn; }
+
+  bindManual('btnManStart', function () {
+    if (!manualReady()) return;
+    pickItem('Kiralama bildirimi: sözleşme seçin', rentItems(), function (it) {
+      var r = it.r, c = (db.customers || []).find(function (x) { return x && x.code === r.code; }) || {};
+      enqueue('RENTAL_START', r.plate, String(r.contract), rentPayload(r, c), 'START:' + r.contract + ':' + todayKey());
+    });
+  });
+
+  bindManual('btnManRet', function () {
+    if (!manualReady()) return;
+    pickItem('İade bildirimi: sözleşme seçin', rentItems(), function (it) {
+      var r = it.r, c = (db.customers || []).find(function (x) { return x && x.code === r.code; }) || {};
+      enqueue('RENTAL_RETURN', r.plate, String(r.contract), rentPayload(r, c), 'RETURN:' + r.contract + ':' + todayKey());
+    });
+  });
+
+  bindManual('btnManAdd', function () {
+    if (!manualReady()) return;
+    pickItem('Araç ekleme: araç seçin', vehItems(), function (it) {
+      var v = it.v;
+      enqueue('VEHICLE_ADD', v.plate, null, vehPayload(v), 'ADD:' + norm(v.plate) + ':' + todayKey());
+    });
+  });
+
+  bindManual('btnManDel', function () {
+    if (!manualReady()) return;
+    pickItem('Araç silme: araç seçin', vehItems(), function (it) {
+      var v = it.v;
+      enqueue('VEHICLE_DELETE', v.plate, null, vehPayload(v), 'DEL:' + norm(v.plate) + ':' + todayKey());
+    });
+  });
+
   $('kabisFabBtn').onclick = function () { $('kabisDrawer').classList.toggle('open'); };
   $('kabisCloseDrawer').onclick = function () { $('kabisDrawer').classList.remove('open'); };
 
