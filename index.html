@@ -1364,7 +1364,9 @@ html.kg-dark .kg-kb th{background:#1a2844;color:#cbd8ee}
 .kg-kb .btn2{border:1px solid #d6dde6;background:#fff;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;color:inherit}
 html.kg-dark .kg-kb .btn2{background:#18263f;border-color:#2a3d62}
 .kg-kb .pill{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 10px;background:#e6f4ea;color:#17683a}
-</style></head><body>
+</style><meta name="app-version" content="v132">
+<meta name="app-build-date" content="2027-01-02">
+<style id="rc-version-badge-css">#rcVersionBadge{position:fixed;left:10px;bottom:4px;z-index:9980;pointer-events:none;font:600 11px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;color:#475569;background:rgba(248,250,252,.92);border:1px solid #e2e8f0;border-radius:6px;padding:3px 8px;letter-spacing:.2px;user-select:none}</style></head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
 <div class="nav-caption">GENEL YÖNETİM</div><button class="active" data-page="dashboard" data-short="▦">▦ Genel Bakış</button><button data-page="vehicles" data-short="🚘">🚘 Araçlar</button><button data-page="customers" data-short="♙">♙ Cariler / Müşteriler</button><button data-page="phonebook" data-short="📒">📒 Cari Fihrist</button><button data-page="rentals" data-short="▣">▣ Kiralamalar</button><button data-page="calendar" data-short="📅">📅 Araç Takvimi</button><button data-page="cashbox" data-short="₺">₺ Kasa</button><div class="nav-caption">FİNANS & RAPORLAMA</div><button data-page="ledger" data-short="⇄">⇄ Cari Hareketler</button><button data-page="income" data-short="₺">₺ Gelir / Gider</button><button data-page="vehicleledger" data-short="↗">↗ Araç Hareketleri</button><button data-page="statements" data-short="▤">▤ Ekstreler</button><button data-page="aging" data-short="⏱">⏱ Alacak Yaşlandırma</button><button data-page="legal" data-short="⚖">⚖ Avukat Takibi</button><button data-page="mgmt" data-short="📊">📊 Yönetim Merkezi</button><button data-page="svc" data-short="🧰">🧰 Hizmet & Servis</button><button data-page="finance" data-short="◷">◷ Finansal Özet</button><div class="nav-caption">SİSTEM</div><button data-page="formdesign" data-short="✎">✎ Form Tasarımı</button><button data-page="settings" data-short="⚙">⚙ Kurlar / Listeler</button><button data-page="help" data-short="ⓘ">ⓘ Kullanım</button>
@@ -14966,8 +14968,6 @@ html.kg-dark .rc-isk td{background:#2a2412}
 </script>
 
 <script id="rc-speed-1">
-/* Veri girişi hızlandırma: plaka/TC otomatik doldurma, Ctrl+Enter ile kaydet, yinelenen kayıt uyarısı.
-   Mevcut alanları ezmez: yalnızca boş alanları doldurur. */
 (function () {
   function toast(msg) {
     var el = document.getElementById('rcSpeedToast');
@@ -14988,8 +14988,6 @@ html.kg-dark .rc-isk td{background:#2a2412}
     var t = document.getElementById('customerFormTitle');
     return !!(t && /düzenle/i.test(t.textContent || ''));
   }
-
-  /* 1) Plaka girilince kayıtlı araçtan boş alanları doldur */
   document.addEventListener('change', function (e) {
     var el = e.target;
     if (!el || el.name !== 'plate' || !el.form || el.tagName !== 'INPUT') return;
@@ -15004,8 +15002,6 @@ html.kg-dark .rc-isk td{background:#2a2412}
     });
     if (filled) toast('Araç bilgileri kayıtlı karttan dolduruldu (' + filled + ' alan).');
   });
-
-  /* 2) TC girilince aynı TC'li cari var mı? (yeni kayıtta çift kaydı önler) */
   document.addEventListener('change', function (e) {
     var el = e.target;
     if (!el || el.name !== 'tcNo' || !el.form || el.form.id !== 'customerForm') return;
@@ -15014,8 +15010,6 @@ html.kg-dark .rc-isk td{background:#2a2412}
     var c = db.customers.find(function (x) { return x && normTc(x.tcNo) === tc; });
     if (c) toast('Bu TC ile kayıtlı cari var: ' + (c.code || '') + ' · ' + (c.name || '') + '. Çift kayıt oluşturmayın.');
   });
-
-  /* 3) Ctrl+Enter (Mac: Cmd+Enter): bulunduğunuz formu kaydet */
   document.addEventListener('keydown', function (e) {
     if (!((e.ctrlKey || e.metaKey) && e.key === 'Enter')) return;
     var f = e.target && e.target.closest ? e.target.closest('form') : null;
@@ -15024,6 +15018,22 @@ html.kg-dark .rc-isk td{background:#2a2412}
     if (typeof f.requestSubmit === 'function') f.requestSubmit();
     else f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
   });
+})();
+</script>
+
+<script id="rc-version-badge">
+/* Sürüm etiketi (sol alt köşe). Her yeni sürümde RC_VERSION ve RC_BUILD_DATE güncellenir. */
+(function () {
+  var RC_VERSION = 'v132';
+  var RC_BUILD_DATE = '02.01.2027';
+  function put() {
+    if (document.getElementById('rcVersionBadge')) return;
+    var el = document.createElement('div');
+    el.id = 'rcVersionBadge';
+    el.textContent = RC_VERSION + ' · ' + RC_BUILD_DATE;
+    document.body.appendChild(el);
+  }
+  if (document.body) put(); else document.addEventListener('DOMContentLoaded', put);
 })();
 </script>
 </body></html>
