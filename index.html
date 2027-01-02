@@ -13006,7 +13006,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
   queue();
 })();
 </script>
-<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v122 · 02.01.2027</div>
+<div id="versionTag" style="position:fixed;left:6px;bottom:4px;z-index:9500;font:600 10px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none">v123 · 02.01.2027</div>
 <script id="kg-tire-v27">
 (function(){
   const TIRE_LIMIT=45000;
@@ -13482,7 +13482,7 @@ window.openVh=function(p){if(window.rcVehicleDetay)window.rcVehicleDetay(p)};
 <style id="kg-ver-css">.kg-appver{position:fixed;left:8px;bottom:3px;z-index:8000;font:600 11px/1.2 system-ui,sans-serif;color:#6b7785;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 6px;pointer-events:none;letter-spacing:.02em}@media print{.kg-appver{display:none}}</style>
 <script id="kg-ver">
 (function(){
-  var V='v122',D='02.01.2027';
+  var V='v123',D='02.01.2027';
   document.title='Kirala Go! '+V+' · '+D;
   try{console.info('Kirala Go! sürüm',V,D)}catch(_){}
   function put(){
@@ -14780,6 +14780,161 @@ html.kg-dark .rc-isk td{background:#2a2412}
   observer.observe(document.body,{childList:true,subtree:true});
   setInterval(()=>{decorate();injectExtHgs()},1200);
   setTimeout(()=>{decorate();injectExtHgs()},500);
+})();
+</script>
+<style id="rent-edit-css">
+#racEditModal{z-index:12060}
+#racEditModal .dash-box{max-width:860px;max-height:92vh;overflow:auto}
+#racEditModal .re-sec{border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:12px;margin-top:12px}
+#racEditModal .re-chk{display:grid;grid-template-columns:1fr .8fr .8fr .8fr 1.6fr auto;gap:6px;align-items:center;margin:6px 0;padding:8px;background:#fff;border:1px solid #e6ebf2;border-radius:9px}
+#racEditModal .re-chk input,#racEditModal .re-chk select{width:100%;min-width:0;padding:7px;border:1px solid #dfe5ec;border-radius:8px;font:inherit;font-size:12px}
+#racEditModal .re-warn{font-size:12px;color:#8a5a00;background:#fff8e6;border:1px solid #f2dfad;border-radius:8px;padding:8px 10px;margin-bottom:8px}
+@media(max-width:700px){#racEditModal .re-chk{grid-template-columns:1fr 1fr}#racEditModal .re-chk button{grid-column:1/-1}}
+</style>
+<script id="rent-edit-v1">
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const FIELDS=[
+    ['plate','Plaka','text'],['start','Başlangıç tarihi','date'],['startTime','Başlangıç saati','time'],
+    ['end','İade tarihi','date'],['endTime','İade saati','time'],['days','Gün sayısı','number'],
+    ['daily','Günlük bedel','number'],['total','Toplam kira','number'],['deposit','Depozito','number'],
+    ['currency','Para birimi','text'],['startKm','Çıkış km','number'],['endKm','İade km','number'],
+    ['kmType','Km tipi (Günlük / Aylık)','text'],['kmLimit','Km limiti','number'],['kmOverFee','Km aşım birim bedeli','number'],
+    ['kaskoType','Kasko türü','text'],['deductible','Muafiyet','number'],
+    ['exName','Sürücü adı','text'],['exPhone','Sürücü telefonu','text'],['exAddress','Sürücü adresi','text']
+  ];
+  const findRental=c=>(db.rentals||[]).find(x=>String(x.contract)===String(c));
+  const newId=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now()+'-'+Math.random().toString(16).slice(2));
+  let lastContract=null;
+
+  function ensure(){
+    let m=$('racEditModal'); if(m)return m;
+    m=document.createElement('div');m.id='racEditModal';m.className='dash-modal';
+    m.innerHTML='<div class="dash-box"><div class="head"><div><h2 style="margin:0;color:var(--navy)">✎ Sözleşme ve teslim / iade düzenleme</h2><div class="hint">Kayıtlar düzeltilir; tutarlar cari hesapta ayrıca güncellenmez</div></div><button type="button" class="btn" data-re-close>Kapat ✕</button></div><div id="racEditBody"></div></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click',e=>{
+      if(e.target===m||e.target.closest('[data-re-close]')){m.classList.remove('open');return}
+      const sv=e.target.closest('[data-re-saveck]');
+      if(sv){saveCheck(m,Number(sv.dataset.reSaveck));return}
+      const sc=e.target.closest('[data-re-savec]');
+      if(sc){saveContract(m);return}
+    });
+    return m;
+  }
+
+  function fieldVal(v,t){return v==null?'':(t==='number'?String(v):String(v))}
+
+  function show(contract){
+    const r=findRental(contract); if(!r)return alert('Kiralama sözleşmesi bulunamadı.');
+    lastContract=String(r.contract);
+    const c=(db.customers||[]).find(x=>x.code===r.code);
+    const m=ensure();
+    const checks=(db.rentalChecks||[]).filter(x=>String(x.contract)===String(r.contract))
+      .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.time||'').localeCompare(String(b.time||'')));
+    const fields=FIELDS.map(([k,label,t])=>'<div class="field"><label>'+esc(label)+'</label><input name="f_'+k+'" type="'+(t==='number'?'number':t)+'"'+(t==='number'?' step="0.01"':'')+' value="'+esc(fieldVal(r[k],t))+'"></div>').join('');
+    const chk=checks.length?checks.map((x,i)=>{
+      const idx=(db.rentalChecks||[]).indexOf(x);
+      return '<div class="re-chk" data-idx="'+idx+'">'+
+        '<input type="date" name="c_date" value="'+esc(x.date||'')+'">'+
+        '<input type="time" name="c_time" value="'+esc(x.time||'')+'">'+
+        '<input type="number" step="1" name="c_km" value="'+esc(x.km??'')+'" placeholder="Km">'+
+        '<select name="c_fuel">'+['Dolu','Eksik','Boş'].map(f=>'<option'+(f===x.fuel?' selected':'')+'>'+f+'</option>').join('')+'</select>'+
+        '<input name="c_notes" value="'+esc(x.notes||'')+'" placeholder="Not">'+
+        '<button type="button" class="btn primary" data-re-saveck="'+idx+'">Kaydet</button>'+
+        '<div style="grid-column:1/-1;font-size:11px;color:#718096">'+esc(x.stage||'')+' kaydı</div></div>';
+    }).join(''):'<div class="hint">Bu sözleşmeye ait teslim / iade kaydı yok.</div>';
+    $('racEditBody').innerHTML=
+      '<div class="hint" style="margin-bottom:8px">Sözleşme <b>'+esc(r.contract)+'</b> · Kiralayan: <b>'+esc(c?c.name:(r.code||'—'))+'</b></div>'+
+      '<form id="racEditForm"><div class="formgrid">'+fields+'</div>'+
+      '<div style="display:flex;justify-content:flex-end;margin-top:10px"><button type="button" class="btn primary" data-re-savec>Sözleşmeyi kaydet</button></div></form>'+
+      '<div class="re-sec"><b>Teslim / iade kayıtları</b><div class="re-warn" style="margin-top:6px">Bir kaydın km değeri değişirse sözleşmenin çıkış veya iade km alanı da güncellenir. Km aşım bedeli cari hesaba otomatik yeniden yazılmaz.</div>'+chk+'</div>';
+    m.classList.add('open');
+  }
+
+  async function persist(keys){
+    for(const k of keys){
+      if(await save(k)===false)throw new Error(k+' buluta yazılamadı.');
+    }
+  }
+
+  async function saveContract(m){
+    const r=findRental(lastContract); if(!r)return alert('Sözleşme bulunamadı.');
+    if(typeof cloudReady!=='undefined'&&!cloudReady)return alert('Bulut bağlantısı hazır değil. Bağlantı hazır olunca tekrar deneyin.');
+    const f=m.querySelector('#racEditForm');
+    const changes=[];
+    const snap=JSON.parse(JSON.stringify(r));
+    FIELDS.forEach(([k,label,t])=>{
+      const raw=f.elements['f_'+k].value;
+      const nv=t==='number'?(raw===''?null:Number(raw)):raw;
+      if(t==='number'&&raw!==''&&!Number.isFinite(nv))return;
+      const ov=r[k]==null?null:r[k];
+      if(String(ov??'')!==String(nv??'')){changes.push({f:k,from:ov,to:nv});r[k]=nv}
+    });
+    if(!changes.length)return alert('Değişiklik yok.');
+    if(!confirm(changes.length+' alan güncellenecek. Devam edilsin mi?')){Object.keys(r).forEach(k=>delete r[k]);Object.assign(r,snap);return}
+    r.editHistory=(Array.isArray(r.editHistory)?r.editHistory:[]).concat([{at:new Date().toISOString(),changes}]);
+    r.updatedAt=new Date().toISOString();
+    try{
+      await persist(['rentals']);
+      try{render()}catch(e){console.error(e)}
+      alert('Sözleşme güncellendi ('+changes.length+' alan).');
+      show(r.contract);
+    }catch(err){
+      Object.keys(r).forEach(k=>delete r[k]);Object.assign(r,snap);
+      try{render()}catch(e){}
+      alert('Kaydedilemedi: '+(err?.message||err)+' Önceki kayıt geri yüklendi.');
+    }
+  }
+
+  async function saveCheck(m,idx){
+    const x=(db.rentalChecks||[])[idx]; if(!x)return alert('Kayıt bulunamadı.');
+    const row=m.querySelector('.re-chk[data-idx="'+idx+'"]');
+    const date=row.querySelector('[name="c_date"]').value,time=row.querySelector('[name="c_time"]').value;
+    const kmRaw=row.querySelector('[name="c_km"]').value,fuel=row.querySelector('[name="c_fuel"]').value,notes=row.querySelector('[name="c_notes"]').value;
+    if(!date)return alert('Tarih girin.');
+    const km=kmRaw===''?null:Number(kmRaw);
+    if(km!==null&&!Number.isFinite(km))return alert('Geçerli bir km girin.');
+    const snapX=JSON.parse(JSON.stringify(x));
+    const r=findRental(x.contract);
+    const snapR=r?JSON.parse(JSON.stringify(r)):null;
+    Object.assign(x,{date,time,km,fuel,notes,updatedAt:new Date().toISOString()});
+    if(r&&km!==null){
+      if(x.stage==='Teslim')r.startKm=km;
+      else if(x.stage==='İade'){r.endKm=km}
+    }
+    try{
+      await persist(r&&km!==null?['rentalChecks','rentals']:['rentalChecks']);
+      try{render()}catch(e){console.error(e)}
+      show(x.contract);
+    }catch(err){
+      Object.keys(x).forEach(k=>delete x[k]);Object.assign(x,snapX);
+      if(r&&snapR){Object.keys(r).forEach(k=>delete r[k]);Object.assign(r,snapR)}
+      alert('Kaydedilemedi: '+(err?.message||err)+' Önceki kayıt geri yüklendi.');
+    }
+  }
+
+  function addBtn(host,contract){
+    if(!host)return;
+    if([...host.querySelectorAll('[data-rre-open]')].some(x=>x.dataset.rreOpen===String(contract)))return;
+    const b=document.createElement('button');
+    b.type='button';b.className='btn';b.dataset.rreOpen=String(contract);b.textContent='✎ Düzenle';b.style.marginLeft='4px';
+    b.title='Sözleşme, teslim ve iade kayıtlarını düzenle';
+    host.appendChild(b);
+  }
+  function decorate(){
+    document.querySelectorAll('#cxModal tr').forEach(row=>{
+      const p=row.querySelector('[data-cx="print"]');const contract=p?.dataset.id;if(!contract)return;
+      if(findRental(contract))addBtn(row.cells[row.cells.length-1],contract);
+    });
+  }
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-rre-open]');
+    if(b){e.preventDefault();e.stopPropagation();show(b.dataset.rreOpen)}
+  },true);
+  setInterval(decorate,1500);
+  setTimeout(decorate,600);
 })();
 </script>
 </body></html>
