@@ -1364,9 +1364,41 @@ html.kg-dark .kg-kb th{background:#1a2844;color:#cbd8ee}
 .kg-kb .btn2{border:1px solid #d6dde6;background:#fff;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;color:inherit}
 html.kg-dark .kg-kb .btn2{background:#18263f;border-color:#2a3d62}
 .kg-kb .pill{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 10px;background:#e6f4ea;color:#17683a}
-</style><meta name="app-version" content="v132">
+</style><meta name="app-version" content="v134">
 <meta name="app-build-date" content="2027-01-02">
-<style id="rc-version-badge-css">#rcVersionBadge{position:fixed;left:10px;bottom:4px;z-index:9980;pointer-events:none;font:600 11px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;color:#475569;background:rgba(248,250,252,.92);border:1px solid #e2e8f0;border-radius:6px;padding:3px 8px;letter-spacing:.2px;user-select:none}</style></head><body>
+<style id="rc-version-badge-css">#rcVersionBadge{position:fixed;left:10px;bottom:4px;z-index:9980;pointer-events:none;font:600 11px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;color:#475569;background:rgba(248,250,252,.92);border:1px solid #e2e8f0;border-radius:6px;padding:3px 8px;letter-spacing:.2px;user-select:none}</style>
+<style id="rc-exit-css">
+#rcExitBtn{position:fixed;top:10px;right:12px;z-index:9985;background:#0f172a;color:#fff;border:none;border-radius:8px;padding:7px 12px;font:600 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(15,23,42,.25)}
+#rcExitBack{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:2147483645;display:none;align-items:center;justify-content:center;padding:16px}
+#rcExitBack.open{display:flex}
+#rcExitBox{background:#fff;border-radius:12px;max-width:420px;width:100%;padding:18px 20px;font:13px/1.5 system-ui,sans-serif;color:#0f172a;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+#rcExitBox h3{margin:0 0 6px;font-size:15px}
+#rcExitBox .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px}
+#rcExitBox button{border:none;border-radius:8px;padding:8px 12px;font:600 12px system-ui,sans-serif;cursor:pointer}
+#rcExitDone{display:none;position:fixed;inset:0;background:#0f172a;color:#fff;z-index:2147483646;align-items:center;justify-content:center;font:600 16px system-ui,sans-serif;text-align:center;padding:24px}
+</style>
+
+<style id="rc-fix-css">
+#rcFixOpen{position:fixed;top:10px;right:96px;z-index:9985;background:#7c2d12;color:#fff;border:none;border-radius:8px;padding:7px 12px;font:600 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(15,23,42,.25)}
+#rcFixBack{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:2147483640;display:none;align-items:flex-start;justify-content:center;padding:28px 12px;overflow:auto}
+#rcFixBack.open{display:flex}
+#rcFixBox{background:#fff;border-radius:12px;width:min(880px,100%);padding:16px 18px;font:13px/1.45 system-ui,sans-serif;color:#0f172a;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+#rcFixBox .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#rcFixBox .hd b{font-size:15px}
+#rcFixBox .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+#rcFixBox .tabs button,#rcFixBox .btnx{border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;padding:6px 10px;font:600 12px system-ui,sans-serif;cursor:pointer}
+#rcFixBox .tabs button.on{background:#0f172a;color:#fff;border-color:#0f172a}
+#rcFixBox .card{border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:10px}
+#rcFixBox input,#rcFixBox select{padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font:13px system-ui,sans-serif;margin:2px 4px 2px 0}
+#rcFixBox .go{background:#16a34a;color:#fff;border:none;border-radius:6px;padding:6px 10px;font:600 12px system-ui,sans-serif;cursor:pointer}
+#rcFixBox .bad{background:#dc2626;color:#fff;border:none;border-radius:6px;padding:4px 9px;font:600 11px system-ui,sans-serif;cursor:pointer}
+#rcFixBox .tag{display:inline-block;font:700 10px system-ui,sans-serif;padding:2px 6px;border-radius:999px;margin-left:4px}
+#rcFixBox table{width:100%;border-collapse:collapse;font-size:12px}
+#rcFixBox td,#rcFixBox th{border-bottom:1px solid #e2e8f0;padding:6px 5px;text-align:left;vertical-align:top}
+#rcFixBox tr.dead td{color:#94a3b8;text-decoration:line-through}
+#rcFixBox tr.dead td:last-child{text-decoration:none}
+</style>
+</head><body>
 <header><div class="brand"><div class="logo">🚘</div><div><b class="kg-brand">KİRALA GO!</b><small>Filo • Kiralama • Cari • Finans</small></div></div><div class="toolbar"><button class="btn nav-toggle" type="button" onclick="toggleSidebar()" title="Menüyü daralt / genişlet">☰</button><input id="globalSearch" class="search global-search" placeholder="⌕  Bu sayfada hızlı ara…" oninput="globalQuickSearch(this.value)"><span class="date-chip" id="todayLabel" aria-live="polite"></span><span class="user-chip" id="userEmail">Google hesabı</span><button class="btn" onclick="refreshCloud()">↻ Yenile</button><button class="btn" onclick="exportBackup()">Yedek indir</button><label class="btn" for="backupFile">Yedek yükle</label><input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)"></div></header>
 <div class="wrap"><div class="layout"><nav class="side" id="nav">
 <div class="nav-caption">GENEL YÖNETİM</div><button class="active" data-page="dashboard" data-short="▦">▦ Genel Bakış</button><button data-page="vehicles" data-short="🚘">🚘 Araçlar</button><button data-page="customers" data-short="♙">♙ Cariler / Müşteriler</button><button data-page="phonebook" data-short="📒">📒 Cari Fihrist</button><button data-page="rentals" data-short="▣">▣ Kiralamalar</button><button data-page="calendar" data-short="📅">📅 Araç Takvimi</button><button data-page="cashbox" data-short="₺">₺ Kasa</button><div class="nav-caption">FİNANS & RAPORLAMA</div><button data-page="ledger" data-short="⇄">⇄ Cari Hareketler</button><button data-page="income" data-short="₺">₺ Gelir / Gider</button><button data-page="vehicleledger" data-short="↗">↗ Araç Hareketleri</button><button data-page="statements" data-short="▤">▤ Ekstreler</button><button data-page="aging" data-short="⏱">⏱ Alacak Yaşlandırma</button><button data-page="legal" data-short="⚖">⚖ Avukat Takibi</button><button data-page="mgmt" data-short="📊">📊 Yönetim Merkezi</button><button data-page="svc" data-short="🧰">🧰 Hizmet & Servis</button><button data-page="finance" data-short="◷">◷ Finansal Özet</button><div class="nav-caption">SİSTEM</div><button data-page="formdesign" data-short="✎">✎ Form Tasarımı</button><button data-page="settings" data-short="⚙">⚙ Kurlar / Listeler</button><button data-page="help" data-short="ⓘ">ⓘ Kullanım</button>
@@ -4018,7 +4050,7 @@ function fdNat(c){
     if(!confirm('Kaydedilmemiş değişiklikler var.\n\nKaydetmeden çıkmak istediğinize emin misiniz?'))return false;
     d.forEach(f=>dirty.delete(f));return true;
   }
-  window.addEventListener('beforeunload',e=>{if(anyDirty()){e.preventDefault();e.returnValue='';return '';}});
+  window.addEventListener('beforeunload',e=>{if(!window.__rcForceLeave&&anyDirty()){e.preventDefault();e.returnValue='';return '';}});
 
   const stack=[];let cur='dashboard';
   document.querySelectorAll('#nav button').forEach(b=>{const old=b.onclick;b.onclick=function(ev){
@@ -4606,7 +4638,7 @@ function allocOf(x,id){if(dead(x)||!x.invoiceAlloc)return 0;const amt=amtOf(x)||
 function invTotal(v){return tl(v.amount,v.currency)}
 function invPaid(c,v){/* Fatura şirket hesabında toplansa da tahsilat hangi cariden yapılmış olursa olsun aynı fatura ID'sine bağlı tahsilat hesaba katılır. */return db.ledger.reduce((s,x)=>s+allocOf(x,v.id),0)}
 function invRemain(c,v){return Math.max(0,invTotal(v)-invPaid(c,v))}
-function invBalOf(c){return invList(c).reduce((s,v)=>s+invRemain(c,v),0)}
+function invBalOf(c){return invList(c).filter(v=>!(v.status==='İptal'||v.cancelledAt)).reduce((s,v)=>s+invRemain(c,v),0)}
 window.invoiceBalance=code=>{const c=cust(code);return c?invBalOf(c):0};
 /* v10: Faturalı hareket detayı — fatura (borç) ve faturaya bağlı tahsilatlar (alacak) tarih sırasıyla, yürüyen bakiyeyle */
 window.invTotal=invTotal;window.invPaid=invPaid;window.invRemain=invRemain;
@@ -15024,7 +15056,7 @@ html.kg-dark .rc-isk td{background:#2a2412}
 <script id="rc-version-badge">
 /* Sürüm etiketi (sol alt köşe). Her yeni sürümde RC_VERSION ve RC_BUILD_DATE güncellenir. */
 (function () {
-  var RC_VERSION = 'v132';
+  var RC_VERSION = 'v134';
   var RC_BUILD_DATE = '02.01.2027';
   function put() {
     if (document.getElementById('rcVersionBadge')) return;
@@ -15034,6 +15066,350 @@ html.kg-dark .rc-isk td{background:#2a2412}
     document.body.appendChild(el);
   }
   if (document.body) put(); else document.addEventListener('DOMContentLoaded', put);
+})();
+</script>
+
+<button type="button" id="rcExitBtn">Çıkış</button>
+<div id="rcExitBack"><div id="rcExitBox">
+  <h3>Sayfadan çıkılsın mı?</h3>
+  <div id="rcExitMsg">Kaydedilmemiş değişiklik olabilir.</div>
+  <div class="row">
+    <button type="button" id="rcExitCancel" style="background:#e2e8f0;color:#0f172a">Vazgeç</button>
+    <button type="button" id="rcExitNoSave" style="background:#fee2e2;color:#b91c1c">Kaydetmeden çık</button>
+    <button type="button" id="rcExitSave" style="background:#16a34a;color:#fff">Kaydet ve çık</button>
+  </div>
+</div></div>
+<div id="rcExitDone">Kaydedildi. Bu sekmeyi kapatabilirsiniz.</div>
+
+<script id="rc-exit">
+(function () {
+  var back = document.getElementById('rcExitBack');
+  function dirtyForms() {
+    return [].slice.call(document.querySelectorAll('form')).filter(function (f) {
+      return f.dataset && f.dataset.rcDirty === '1';
+    });
+  }
+  /* Kirli form takibi (mevcut dirty kümesi yerine form üzerinde işaret) */
+  document.addEventListener('input', function (e) {
+    var f = e.target && e.target.closest ? e.target.closest('form') : null;
+    if (f) f.dataset.rcDirty = '1';
+  }, true);
+  document.addEventListener('change', function (e) {
+    var f = e.target && e.target.closest ? e.target.closest('form') : null;
+    if (f) f.dataset.rcDirty = '1';
+  }, true);
+  document.addEventListener('submit', function (e) {
+    if (e.target && e.target.dataset) delete e.target.dataset.rcDirty;
+  }, true);
+
+  function leave() {
+    window.__rcForceLeave = true;
+    try { window.close(); } catch (e) {}
+    setTimeout(function () {
+      if (!window.closed) document.getElementById('rcExitDone').style.display = 'flex';
+    }, 300);
+  }
+  function saveAll(then) {
+    var forms = dirtyForms();
+    var blocked = [];
+    forms.forEach(function (f) {
+      if (typeof f.reportValidity === 'function' && !f.reportValidity()) { blocked.push(f); return; }
+      if (typeof f.requestSubmit === 'function') f.requestSubmit(); else f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    });
+    /* Bulut kuyruğu (400 ms gecikme + yazma) tamamlansın diye bekle */
+    setTimeout(function () {
+      var still = dirtyForms();
+      if (blocked.length || still.length) {
+        back.classList.remove('open');
+        alert('Bazı formlarda zorunlu alan eksik veya kayıt tamamlanamadı. Formları kontrol edip tekrar deneyin.');
+        return;
+      }
+      then();
+    }, 2500);
+  }
+
+  document.getElementById('rcExitBtn').onclick = function () {
+    var n = dirtyForms().length;
+    document.getElementById('rcExitMsg').textContent = n
+      ? n + ' formda kaydedilmemiş değişiklik var. Kaydedip mi çıkmak istersiniz?'
+      : 'Kaydedilmemiş değişiklik görünmüyor. Çıkmak istiyor musunuz?';
+    back.classList.add('open');
+  };
+  document.getElementById('rcExitCancel').onclick = function () { back.classList.remove('open'); };
+  document.getElementById('rcExitNoSave').onclick = function () { leave(); };
+  document.getElementById('rcExitSave').onclick = function () {
+    back.classList.remove('open');
+    saveAll(leave);
+  };
+})();
+</script>
+
+<script id="rc-plate-upper">
+(function () {
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (!el || el.tagName !== 'INPUT' || el.name !== 'plate' || el.type === 'hidden') return;
+    var up = String(el.value || '').toLocaleUpperCase('tr-TR');
+    if (up === el.value) return;
+    var pos = el.selectionStart;
+    el.value = up;
+    try { el.setSelectionRange(pos, pos); } catch (err) {}
+  }, true);
+})();
+</script>
+
+<button type="button" id="rcFixOpen">Düzeltme · İade · İptal</button>
+<div id="rcFixBack"><div id="rcFixBox">
+  <div class="hd"><b>Düzeltme · İade · İptal</b><button type="button" class="btnx" id="rcFixClose">Kapat</button></div>
+  <div class="tabs">
+    <button type="button" data-t="rent" class="on">Sözleşme</button>
+    <button type="button" data-t="gl">Gelir / Gider</button>
+    <button type="button" data-t="inv">Fatura</button>
+  </div>
+  <div id="rcFixBody"></div>
+</div></div>
+
+<script id="rc-fix">
+(function () {
+  var back = document.getElementById('rcFixBack');
+  var bodyEl = document.getElementById('rcFixBody');
+  var tab = 'rent';
+
+  function today() { return typeof localTodayISO === 'function' ? localTodayISO() : new Date().toISOString().slice(0, 10); }
+  function uid() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2); }
+  function dead(x) { return !!x && (x.status === 'İptal' || !!x.cancelledAt); }
+  function num(v) { var n = Number(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : 0; }
+  function r2(n) { return Math.round(n * 100) / 100; }
+  function fmt(n) { return (Number(n) || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function isReversal(x) { return !!x && !!x.reversalOf; }
+
+  function ledgerPush(e) {
+    var row = Object.assign({ _id: uid(), status: 'Aktif', currency: 'TRY', rate: 1, date: today() }, e);
+    db.ledger.push(row);
+    return row;
+  }
+
+  /* ---------- SÖZLEŞME: kira düzeltmesi ve kısmi iade ---------- */
+  function rentalOf(contract) {
+    return db.rentals.find(function (r) { return r && String(r.contract) === String(contract); });
+  }
+  function adjustRental(contract, newTotal, reason) {
+    var r = rentalOf(contract);
+    if (!r) return alert('Sözleşme bulunamadı.');
+    var oldTotal = num(r.total);
+    var delta = r2(newTotal - oldTotal);
+    if (!delta) return alert('Yeni tutar mevcut tutarla aynı.');
+    if (newTotal < 0) return alert('Tutar negatif olamaz.');
+    ledgerPush({
+      code: r.code, kind: 'Kiralama borcu', lineType: 'Kira düzeltmesi',
+      description: 'Kira düzeltmesi ' + fmt(oldTotal) + ' → ' + fmt(newTotal) + (reason ? ' · ' + reason : ''),
+      plate: r.plate, contract: r.contract, currency: r.currency || 'TRY',
+      debit: delta > 0 ? delta : 0, credit: delta < 0 ? -delta : 0
+    });
+    r.total = newTotal;
+    r.adjustments = (r.adjustments || []).concat([{ date: today(), from: oldTotal, to: newTotal, reason: reason || '' }]);
+    save('ledger'); save('rentals');
+    alert('Kira düzeltmesi kaydedildi.');
+    render();
+  }
+  function partialRefund(contract, amount, cash, method, reason) {
+    var r = rentalOf(contract);
+    if (!r) return alert('Sözleşme bulunamadı.');
+    if (amount <= 0) return alert('İade tutarı 0’dan büyük olmalı.');
+    if (amount > num(r.total)) return alert('İade tutarı sözleşme toplamını aşamaz.');
+    var cur = r.currency || 'TRY';
+    var note = reason ? ' · ' + reason : '';
+    /* 1) Kira düzeltmesi: toplam ve cari borç azalır */
+    ledgerPush({
+      code: r.code, kind: 'Kiralama borcu', lineType: 'Kısmi iade',
+      description: 'Kısmi iade (kira indirimi) ' + fmt(amount) + note,
+      plate: r.plate, contract: r.contract, currency: cur, debit: 0, credit: amount
+    });
+    /* 2) Nakit/banka ile iade yapıldıysa: cariden çıkan para borç olarak yazılır */
+    if (cash) {
+      ledgerPush({
+        code: r.code, kind: 'Kiralama borcu', lineType: 'İade (ödeme)',
+        description: 'İade ödemesi ' + fmt(amount) + ' · ' + (method || 'Nakit') + note,
+        plate: r.plate, contract: r.contract, currency: cur, method: method || 'Nakit', debit: amount, credit: 0
+      });
+      r.paid = r2(num(r.paid) - amount);
+    }
+    r.total = r2(num(r.total) - amount);
+    r.adjustments = (r.adjustments || []).concat([{ date: today(), from: num(r.total) + amount, to: r.total, reason: 'Kısmi iade' + note, refund: amount, cash: !!cash }]);
+    save('ledger'); save('rentals');
+    alert('Kısmi iade kaydedildi.');
+    render();
+  }
+
+  /* ---------- GELİR / GİDER: ters kayıt ---------- */
+  function reverseLedger(x) {
+    if (dead(x)) return alert('İptal edilmiş kayıt ters kayda alınamaz.');
+    if (x.reversedBy) return alert('Bu kayıt zaten ters kayıtla kapatılmış.');
+    if (isReversal(x)) return alert('Ters kayıt bir daha ters kayda alınamaz.');
+    if (x.invoiceLines && x.invoiceLines.length) return alert('Bu kayda bağlı fatura var. Önce faturayı iptal edin.');
+    if (!confirm('Bu kayda ters kayıt eklensin mi? Orijinal kayıt silinmez, listede görünmeye devam eder.')) return;
+    if (!x._id) x._id = uid();
+    var rev = ledgerPush({
+      code: x.code, kind: x.kind, lineType: x.lineType,
+      description: 'Ters kayıt: ' + (x.description || x.kind || ''),
+      plate: x.plate, contract: x.contract, currency: x.currency || 'TRY', rate: x.rate || 1,
+      method: x.method, bankAccount: x.bankAccount, reference: x.reference,
+      invoiceOnly: !!x.invoiceOnly, debit: num(x.credit), credit: num(x.debit),
+      refundOf: x._id, reversalOf: x._id
+    });
+    x.reversedBy = rev._id;
+    save('ledger');
+    render();
+  }
+  function reverseIncome(x) {
+    if (dead(x)) return alert('İptal edilmiş kayıt ters kayda alınamaz.');
+    if (x.reversedBy) return alert('Bu kayıt zaten ters kayıtla kapatılmış.');
+    if (isReversal(x)) return alert('Ters kayıt bir daha ters kayda alınamaz.');
+    if (x.type !== 'Gelir' && x.type !== 'Gider') return alert('Bu kayıt türü ters kayda alınamaz.');
+    if (!confirm('Bu gelir/gider kaydına ters kayıt eklensin mi?')) return;
+    if (!x._id) x._id = uid();
+    var id = uid();
+    db.income.push({
+      _id: id, date: today(), type: x.type === 'Gelir' ? 'Gider' : 'Gelir', category: x.category,
+      description: 'Ters kayıt: ' + (x.description || ''), plate: x.plate, amount: num(x.amount),
+      currency: x.currency || 'TRY', method: x.method, bankAccount: x.bankAccount,
+      supplierId: x.supplierId || null, reversalOf: x._id
+    });
+    x.reversedBy = id;
+    save('income');
+    render();
+  }
+
+  /* ---------- FATURA: iptal ---------- */
+  function cancelInvoice(c, v) {
+    if (dead(v)) return alert('Fatura zaten iptal edilmiş.');
+    var paid = typeof window.invPaid === 'function' ? num(window.invPaid(c, v)) : 0;
+    if (paid > 0.004) return alert('Bu faturaya bağlı tahsilat var (' + fmt(paid) + '). Önce tahsilatı ters kayıtla kapatın, sonra faturayı iptal edin.');
+    if (!confirm('Fatura iptal edilecek. Kayıt listede “İptal” olarak görünür ve cari toplamlarına dahil edilmez. Devam edilsin mi?')) return;
+    (v.lines || []).forEach(function (l) {
+      var x = db.ledger.find(function (z) { return z && z._id === l.ledger; });
+      if (!x) return;
+      x.invoicedAmt = Math.max(0, r2(num(x.invoicedAmt) - num(l.amount)));
+      x.invoiceLines = (x.invoiceLines || []).filter(function (q) { return q.inv !== v.id; });
+      x.invoiceNo = [].concat.apply([], [x.invoiceLines.map(function (q) { return q.no; })]).filter(Boolean).join(', ');
+      if (!x.invoiceLines.length) x.invoiceIssued = 'Hayır';
+    });
+    v.status = 'İptal';
+    v.cancelledAt = new Date().toISOString();
+    save('ledger'); save('customers');
+    render();
+  }
+
+  /* ---------- çizim ---------- */
+  function renderRent() {
+    var opts = db.rentals.filter(function (r) { return r && r.contract; }).map(function (r) {
+      return '<option value="' + esc(r.contract) + '">' + esc(r.contract + ' · ' + (r.plate || '') + ' · ' + (r.code || '') + ' · ' + (r.status || '') + ' · toplam ' + fmt(r.total)) + '</option>';
+    }).join('');
+    bodyEl.innerHTML =
+      '<div class="card"><label>Sözleşme <select id="fxC">' + (opts || '<option value="">Sözleşme yok</option>') + '</select></label></div>' +
+      '<div class="card"><b>Kira düzeltmesi</b><div style="margin-top:6px">Yeni toplam kira: <input id="fxNew" type="number" step="0.01"> ' +
+        '<input id="fxNewReason" placeholder="Sebep (isteğe bağlı)" style="width:220px"> <button class="go" id="fxAdj">Düzeltmeyi uygula</button></div></div>' +
+      '<div class="card"><b>Kısmi iade</b><div style="margin-top:6px">İade tutarı: <input id="fxPart" type="number" step="0.01"> ' +
+        '<label><input type="checkbox" id="fxCash" checked style="width:auto"> nakit/banka ile iade edildi</label> ' +
+        '<select id="fxMethod"><option>Nakit</option><option>Banka</option><option>Kredi kartı</option></select></div>' +
+        '<div style="margin-top:6px"><input id="fxPartReason" placeholder="Sebep (isteğe bağlı)" style="width:260px"> <button class="go" id="fxPartBtn">Kısmi iadeyi uygula</button></div>' +
+        '<div class="hint" style="color:#64748b;margin-top:6px">Kısmi iade: sözleşme toplamı iade kadar düşer; nakit iade işaretliyse ödeme de cariden düşülür.</div></div>';
+    var sel = document.getElementById('fxC');
+    function fillDefault() { var r = rentalOf(sel.value); document.getElementById('fxNew').value = r ? num(r.total) : ''; }
+    sel.onchange = fillDefault; fillDefault();
+    document.getElementById('fxAdj').onclick = function () {
+      adjustRental(sel.value, num(document.getElementById('fxNew').value), document.getElementById('fxNewReason').value.trim());
+    };
+    document.getElementById('fxPartBtn').onclick = function () {
+      partialRefund(sel.value, num(document.getElementById('fxPart').value), document.getElementById('fxCash').checked,
+        document.getElementById('fxMethod').value, document.getElementById('fxPartReason').value.trim());
+    };
+  }
+
+  function renderGl() {
+    bodyEl.innerHTML = '<div class="card"><input id="fxGq" placeholder="Ara: plaka, sözleşme, açıklama, cari kodu" style="width:100%"></div><div id="fxGl"></div>';
+    var q = document.getElementById('fxGq');
+    function draw() {
+      var t = String(q.value || '').toLocaleLowerCase('tr-TR').trim();
+      var rows = [];
+      db.ledger.forEach(function (x) {
+        if (!x) return;
+        rows.push({ k: 'L', x: x, date: x.date || '', text: [x.kind, x.lineType, x.description, x.plate, x.contract, x.code].join(' '),
+          amt: num(x.debit) - num(x.credit), label: (x.kind || '') + (x.lineType ? ' · ' + x.lineType : '') + (x.code ? ' · ' + x.code : '') });
+      });
+      db.income.forEach(function (x) {
+        if (!x) return;
+        rows.push({ k: 'I', x: x, date: x.date || '', text: [x.type, x.category, x.description, x.plate].join(' '),
+          amt: (x.type === 'Gelir' ? 1 : -1) * num(x.amount), label: (x.type || '') + (x.category ? ' · ' + x.category : '') });
+      });
+      rows = rows.filter(function (r) { return !t || String(r.text).toLocaleLowerCase('tr-TR').indexOf(t) >= 0; })
+        .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 200);
+      var html = rows.map(function (r) {
+        var x = r.x, isDead = dead(x), rev = isReversal(x), closed = !!x.reversedBy;
+        var status = isDead ? '<span class="tag" style="background:#e2e8f0;color:#475569">İPTAL</span>'
+          : rev ? '<span class="tag" style="background:#ede9fe;color:#6d28d9">TERS KAYIT</span>'
+          : closed ? '<span class="tag" style="background:#fef3c7;color:#92400e">TERS KAYITLI</span>' : '';
+        var btn = (isDead || rev || closed) ? '' : '<button class="bad" data-rev="' + r.k + '" data-id="' + esc(x._id || '') + '">Ters kayıt</button>';
+        return '<tr class="' + (isDead ? 'dead' : '') + '"><td>' + esc(r.date) + '</td><td>' + esc(r.label) + status + '</td><td>' +
+          esc(x.description || '') + '</td><td>' + esc(x.plate || '') + '</td><td style="text-align:right">' + fmt(r.amt) + '</td><td>' + btn + '</td></tr>';
+      }).join('');
+      document.getElementById('fxGl').innerHTML = '<table><tr><th>Tarih</th><th>Tür</th><th>Açıklama</th><th>Plaka</th><th style="text-align:right">Tutar</th><th></th></tr>' +
+        (html || '<tr><td colspan="6">Kayıt yok</td></tr>') + '</table>';
+      document.querySelectorAll('#fxGl [data-rev]').forEach(function (b) {
+        b.onclick = function () {
+          var id = b.getAttribute('data-id');
+          if (b.getAttribute('data-rev') === 'L') reverseLedger(db.ledger.find(function (z) { return z && z._id === id; }));
+          else reverseIncome(db.income.find(function (z) { return z && z._id === id; }));
+        };
+      });
+    }
+    q.oninput = draw; draw();
+  }
+
+  function renderInv() {
+    var rows = [];
+    db.customers.forEach(function (c) {
+      (c.openInvoices || []).forEach(function (v) {
+        if (!v) return;
+        if (!v.id) v.id = uid();
+        rows.push({ c: c, v: v });
+      });
+    });
+    rows.sort(function (a, b) { return String(b.v.date || '').localeCompare(String(a.v.date || '')); });
+    var html = rows.slice(0, 300).map(function (row) {
+      var v = row.v, isDead = dead(v);
+      var bill = (v.billTo && v.billTo.name) || row.c.name || '';
+      var status = isDead ? '<span class="tag" style="background:#e2e8f0;color:#475569">İPTAL · toplamda yok</span>' : '';
+      var btn = isDead ? '' : '<button class="bad" data-inv="' + esc(v.id) + '" data-cust="' + esc(row.c.code) + '">İptal et</button>';
+      return '<tr class="' + (isDead ? 'dead' : '') + '"><td>' + esc(v.date || '') + '</td><td>' + esc(v.invoiceNo || '—') + '</td><td>' +
+        esc(bill) + status + '</td><td>' + esc(v.description || '') + '</td><td style="text-align:right">' + fmt(v.amount) + ' ' + esc(v.currency || 'TRY') +
+        '</td><td>' + btn + '</td></tr>';
+    }).join('');
+    bodyEl.innerHTML = '<div class="hint" style="color:#64748b;margin-bottom:8px">İptal edilen faturalar burada görünür ama cari ve faturalı bakiye toplamlarına dahil edilmez.</div>' +
+      '<table><tr><th>Tarih</th><th>Fatura no</th><th>Fatura unvanı</th><th>Açıklama</th><th style="text-align:right">Tutar</th><th></th></tr>' +
+      (html || '<tr><td colspan="6">Fatura yok</td></tr>') + '</table>';
+    document.querySelectorAll('#rcFixBody [data-inv]').forEach(function (b) {
+      b.onclick = function () {
+        var c = db.customers.find(function (z) { return z && z.code === b.getAttribute('data-cust'); });
+        var v = c && (c.openInvoices || []).find(function (z) { return z && z.id === b.getAttribute('data-inv'); });
+        if (c && v) cancelInvoice(c, v);
+      };
+    });
+  }
+
+  function render() {
+    document.querySelectorAll('#rcFixBox .tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === tab); });
+    if (tab === 'rent') renderRent();
+    else if (tab === 'gl') renderGl();
+    else renderInv();
+  }
+
+  document.getElementById('rcFixOpen').onclick = function () { back.classList.add('open'); render(); };
+  document.getElementById('rcFixClose').onclick = function () { back.classList.remove('open'); };
+  back.addEventListener('click', function (e) { if (e.target === back) back.classList.remove('open'); });
+  document.querySelectorAll('#rcFixBox .tabs button').forEach(function (b) {
+    b.onclick = function () { tab = b.getAttribute('data-t'); render(); };
+  });
 })();
 </script>
 </body></html>
